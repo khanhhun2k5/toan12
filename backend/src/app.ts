@@ -6,6 +6,7 @@ import type { ApiError } from '@toan12/shared';
 import type { AppEnv, Bindings } from './env';
 import { HttpError } from './lib/http';
 import { csrf } from './middleware/csrf';
+import { aiRoutes } from './routes/ai';
 import { assignmentRoutes } from './routes/assignments';
 import { attemptRoutes } from './routes/attempts';
 import { authRoutes } from './routes/auth';
@@ -29,6 +30,8 @@ app.use('*', async (c, next) => {
   c.header('Cache-Control', 'no-store');
   c.header('X-Content-Type-Options', 'nosniff');
   c.header('Referrer-Policy', 'same-origin');
+  c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  c.header('X-Frame-Options', 'DENY');
   await next();
 });
 app.use(
@@ -54,6 +57,7 @@ app.route('/progress', progressRoutes);
 app.route('/stats', statsRoutes);
 app.route('/parent', parentRoutes);
 app.route('/oral-reviews', oralReviews);
+app.route('/ai', aiRoutes);
 
 app.notFound((c) => c.json<ApiError>({ error: 'Không tìm thấy đường dẫn.', code: 'NOT_FOUND' }, 404));
 

@@ -3,6 +3,8 @@
   "name": "toan12",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
+  // Khoá Gemini là secret: npx wrangler secret put GEMINI_API_KEY
+  "vars": { "GEMINI_MODEL": "gemini-3.8-flash", "AI_DAILY_LIMIT": "20" },
   "d1_databases": [
     {
       "binding": "DB",

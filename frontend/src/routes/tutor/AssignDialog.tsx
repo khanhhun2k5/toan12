@@ -1,5 +1,5 @@
 // Hộp thoại giao bài: chọn học sinh (nhiều), loại, hạn nộp, ghi chú.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AssignmentKind } from '@toan12/shared';
 import { api } from '../../lib/api';
@@ -8,7 +8,8 @@ import { Button, EmptyState, ErrorState, Field, FormErrors, ListSkeleton, Segmen
 import { Dialog } from '../../components/Dialog';
 import { useToast } from '../../components/Toast';
 
-export function AssignDialog({ exam, onClose }: { exam: { id: string; title: string } | null; onClose: () => void }) {
+/** preset: chọn sẵn học sinh + loại bài (giao phiếu bài tập của một buổi học). */
+export function AssignDialog({ exam, onClose, preset }: { exam: { id: string; title: string } | null; onClose: () => void; preset?: { studentId: string; kind: AssignmentKind } }) {
   const qc = useQueryClient();
   const toast = useToast();
   const students = useQuery({ queryKey: ['students'], queryFn: api.users.students, enabled: !!exam });
@@ -17,6 +18,12 @@ export function AssignDialog({ exam, onClose }: { exam: { id: string; title: str
   const [due, setDue] = useState('');
   const [oralReview, setOralReview] = useState(false);
   const [note, setNote] = useState('');
+  useEffect(() => {
+    if (exam && preset) {
+      setPicked(new Set([preset.studentId]));
+      setKind(preset.kind);
+    }
+  }, [exam?.id, preset?.studentId, preset?.kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const send = useMutation({
     mutationFn: () => api.assignments.create({ examId: exam!.id, studentIds: [...picked], kind, oralReview, dueAt: fromLocalInput(due), note: note.trim() || undefined }),

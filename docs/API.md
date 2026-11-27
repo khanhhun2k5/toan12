@@ -126,3 +126,20 @@ Có giới hạn thời gian: nộp muộn hơn `started_at + duration + 2 phút
 | GET | `/stats/student/:id?months=6` | canViewStudent | `StudentStats` |
 | GET | `/stats/overview` | gia sư | `TutorOverview` |
 | GET | `/parent/children` | phụ huynh | `{ children: (StudentInfo & { progress: Progress, lastScore10: number\|null, pendingHomework: number })[] }` |
+
+
+## v2 (2026-11-27)
+
+| Method | Đường dẫn | Quyền | Mô tả |
+| --- | --- | --- | --- |
+| GET | `/questions?subtopic=&usage=used\|unused&notDoneBy=<hsId>` | gia sư | Lọc theo dạng bài (`~` = chưa phân dạng), đã/chưa dùng trong đề chưa xoá, câu học sinh chưa được giao. Mỗi câu có `usedIn: {examId,title}[]` |
+| GET | `/questions/topics` | gia sư | `{ topics: { topic, count, subtopics: {subtopic,count}[] }[] }` |
+| GET | `/ai/status` | gia sư | `{ configured, model, used, limit }` |
+| POST | `/ai/generate` | gia sư | `{ topic, subtopic, level, counts{mcq,tf,short} (1-20 câu), notes }` → `{ questions: QuestionInput[], dropped }`. Không lưu. 503 chưa cấu hình, 429 hết lượt |
+| POST | `/exams/auto` | gia sư | `{ title, topic, subtopic?, level?, studentId?, durationMin?, counts }` → `{ exam, shortage, reused }` |
+| GET | `/sessions/:id` | canViewStudent | Một buổi học (có `classSheet`, `homeworkSheet`) |
+| PUT | `/sessions/:id/sheets` | gia sư | `{ classExamId?, homeworkExamId? }` (null = gỡ) |
+| GET | `/salary/report?studentId&month` | gia sư | `FeeReport`: buổi, phiếu + kết quả, bài trong tháng, tổng tiền, điểm TB, thông tin chuyển khoản |
+| GET/PUT | `/settings` | gia sư | thêm `paymentInfo` (≤ 500 ký tự); PUT chỉ đổi trường có trong body |
+
+Đăng nhập: khoá 15 phút sau 5 lần sai theo cặp (tên đăng nhập, IP); mỗi IP tối đa 30 lần sai / 15 phút trên mọi tài khoản (cả `/auth/setup`).

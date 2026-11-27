@@ -1,7 +1,8 @@
 // Lương theo tháng: tổng tiền, từng học sinh, công tắc đã thanh toán (optimistic), biểu đồ 12 tháng, tin nhắn báo học phí.
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy } from '@phosphor-icons/react';
+import { Check, Copy, Receipt } from '@phosphor-icons/react';
 import { formatVnd, monthLabel, vnMonth, type SalaryMonth, type SalaryRow } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { useCopy } from '../../lib/hooks';
@@ -84,8 +85,16 @@ export function Salary() {
                         <td className="px-4 py-3">
                           <Switch checked={r.paid} onChange={(paid) => pay.mutate({ studentId: r.studentId, paid })} label={`Đã thanh toán, ${r.studentName}`} />
                         </td>
-                        <td className="px-4 py-3 text-right">
-                          <CopyMessage text={feeMessage(s.month, s.feePerSession, r)} />
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-2">
+                            <Link
+                              to={`/t/report/${r.studentId}/${s.month}`}
+                              className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-primary hover:bg-primary-soft"
+                            >
+                              <Receipt size={18} aria-hidden /> Báo cáo
+                            </Link>
+                            <CopyMessage text={feeMessage(s.month, s.feePerSession, r)} />
+                          </div>
                         </td>
                       </tr>
                     ))}

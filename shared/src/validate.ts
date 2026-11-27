@@ -44,6 +44,8 @@ export function validateQuestion(q: unknown): { ok: true; value: QuestionInput }
   if (solution.length > LIMITS.solution) e.push('Lời giải quá dài.');
   const topic = typeof x.topic === 'string' ? x.topic.trim() : '';
   if (topic.length > LIMITS.topic) e.push('Tên chủ đề quá dài.');
+  const subtopic = typeof x.subtopic === 'string' ? x.subtopic.trim() : '';
+  if (subtopic.length > LIMITS.topic) e.push('Tên dạng bài quá dài.');
   const level = Number(x.level);
   if (![1, 2, 3, 4].includes(level)) e.push('Mức độ phải từ 1 đến 4.');
   const tags = Array.isArray(x.tags)
@@ -76,6 +78,7 @@ export function validateQuestion(q: unknown): { ok: true; value: QuestionInput }
       answer: ans as QuestionInput['answer'],
       solution: solution.trim(),
       topic,
+      subtopic,
       level: level as QuestionInput['level'],
       tags,
       figures,

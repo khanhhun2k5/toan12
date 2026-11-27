@@ -182,3 +182,34 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- In / Lưu PDF (phiếu, đề, báo cáo) ---------- */
+@media print {
+  :root,
+  :root[data-theme="dark"],
+  :root:not([data-theme="light"]) {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --ink: #000000;
+    --muted: #3d3d3d;
+    --line: #9a9a9a;
+    color-scheme: light;
+  }
+  @page {
+    size: A4;
+    margin: 14mm 14mm 16mm;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-avoid {
+    break-inside: avoid;
+  }
+  .print-break {
+    break-before: page;
+  }
+}

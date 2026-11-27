@@ -11,6 +11,7 @@ import { ConfirmDialog, Dialog } from '../../components/Dialog';
 import { MonthPicker } from '../../components/MonthPicker';
 import { SessionCard } from '../../components/lists';
 import { useToast } from '../../components/Toast';
+import { SessionSheets } from './SessionSheets';
 
 export function Sessions() {
   const qc = useQueryClient();
@@ -78,6 +79,7 @@ export function Sessions() {
                       key={s.id}
                       s={s}
                       showStudent
+                      footer={<SessionSheets s={s} />}
                       actions={
                         <>
                           <IconButton label="Sửa buổi học" className="!size-9" onClick={() => setForm({ edit: s })}>

@@ -40,8 +40,8 @@ export class Client {
     private d1: FakeD1,
   ) {}
 
-  async call(method: string, path: string, body?: unknown, opts: { csrf?: boolean; rawBody?: string; cookie?: string } = {}): Promise<Res> {
-    const headers: Record<string, string> = {};
+  async call(method: string, path: string, body?: unknown, opts: { csrf?: boolean; rawBody?: string; cookie?: string; headers?: Record<string, string> } = {}): Promise<Res> {
+    const headers: Record<string, string> = { ...opts.headers };
     if (body !== undefined || opts.rawBody !== undefined) headers['Content-Type'] = 'application/json';
     if (opts.csrf !== false) headers['X-Requested-With'] = 'fetch';
     const cookie = opts.cookie ?? this.cookie;

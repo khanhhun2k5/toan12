@@ -11,6 +11,7 @@ import { Async, Button, Card, Chip, EmptyState, Field, FilterChip, FormErrors, I
 import { MathText } from '../../components/MathText';
 import { useToast } from '../../components/Toast';
 import { AssignDialog } from './AssignDialog';
+import { SheetTargetBanner, useSheetTarget } from './SessionSheets';
 
 interface Item {
   question: Question;
@@ -75,6 +76,7 @@ function Builder({ exam, seedItems }: { exam?: Exam; seedItems: Item[] }) {
       return l.map((x, i) => ({ ...x, points: i === l.length - 1 ? round2(10 - each * (l.length - 1)) : each }));
     });
 
+  const sheet = useSheetTarget();
   const save = useMutation({
     mutationFn: async () => {
       const v = validateExam({
@@ -84,7 +86,7 @@ function Builder({ exam, seedItems }: { exam?: Exam; seedItems: Item[] }) {
         questions: items.map((i) => ({ questionId: i.question.id, points: i.points })),
       });
       if (!v.ok) throw Object.assign(new Error('Đề chưa hợp lệ.'), { errors: v.errors });
-      return savedId ? api.exams.update(savedId, v.value) : api.exams.create(v.value);
+      return savedId ? api.exams.update(savedId, v.value) : api.exams.create({ ...v.value, sheet: sheet.sheetRef });
     },
     onSuccess: (r) => {
       setErrors(null);
@@ -92,13 +94,18 @@ function Builder({ exam, seedItems }: { exam?: Exam; seedItems: Item[] }) {
       toast.success('Đã lưu đề.');
       void qc.invalidateQueries({ queryKey: ['exams'] });
       void qc.invalidateQueries({ queryKey: ['exam', r.exam.id] });
-      if (!exam) navigate(`/t/exams/${r.exam.id}`, { replace: true });
+      if (!exam && sheet.target) {
+        void qc.invalidateQueries({ queryKey: ['sessions'] });
+        toast.success(`Đã gắn ${sheet.label.toLowerCase()} vào buổi học.`);
+        navigate('/t/sessions');
+      } else if (!exam) navigate(`/t/exams/${r.exam.id}`, { replace: true });
     },
     onError: (e: Error & { errors?: string[] }) => setErrors(e.errors?.length ? e.errors : [e.message]),
   });
 
   return (
     <div>
+      {sheet.target && !exam && <SheetTargetBanner label={sheet.label} />}
       <PageHeader
         title={exam ? 'Sửa đề' : 'Tạo đề mới'}
         actions={

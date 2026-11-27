@@ -70,15 +70,31 @@ export interface QuestionInput {
   answer: AnswerKey;
   solution: string;
   topic: string;
+  /** Dạng bài (cấp dưới của chủ đề); '' nếu chưa phân loại */
+  subtopic?: string;
   level: Level;
   tags: string[];
   figures: FigureMap;
 }
 
+export interface QuestionUsage {
+  examId: string;
+  title: string;
+}
+
 export interface Question extends QuestionInput {
   id: string;
+  subtopic: string;
   createdAt: string;
   updatedAt: string;
+  /** Các đề (chưa xoá) đang chứa câu này; chỉ có trong danh sách câu hỏi */
+  usedIn?: QuestionUsage[];
+}
+
+export interface TopicInfo {
+  topic: string;
+  count: number;
+  subtopics: { subtopic: string; count: number }[];
 }
 
 /** Câu hỏi gửi cho học sinh khi làm bài: KHÔNG có đáp án, lời giải. */
@@ -265,11 +281,68 @@ export interface SessionInput {
   status: SessionStatus;
 }
 
+export interface SessionSheet {
+  examId: string;
+  title: string;
+}
+
 export interface Session extends SessionInput {
   id: string;
   studentName: string;
   fee: number; // VND, chốt tại thời điểm tạo
   createdAt: string;
+  /** Phiếu học tập (làm trên lớp) */
+  classSheet: SessionSheet | null;
+  /** Phiếu bài tập (về nhà) */
+  homeworkSheet: SessionSheet | null;
+}
+
+/** Báo cáo học phí tháng của một học sinh (gửi phụ huynh). */
+export interface FeeReportSheet {
+  kind: 'class' | 'homework';
+  examId: string;
+  title: string;
+  /** Kết quả bài làm của học sinh nếu phiếu đã được giao online */
+  status: AssignmentStatus | null;
+  score10: number | null;
+}
+
+export interface FeeReportSession {
+  id: string;
+  date: string;
+  startTime: string | null;
+  durationMin: number;
+  topic: string;
+  content: string;
+  tutorNote: string;
+  status: SessionStatus;
+  fee: number;
+  sheets: FeeReportSheet[];
+}
+
+export interface FeeReportAssignment {
+  examId: string;
+  examTitle: string;
+  kind: AssignmentKind;
+  assignedAt: string;
+  status: AssignmentStatus;
+  score10: number | null;
+}
+
+export interface FeeReport {
+  month: string;
+  student: { id: string; name: string };
+  feePerSession: number;
+  paymentInfo: string;
+  sessions: FeeReportSession[];
+  /** Bài được giao trong tháng (cả bài không gắn với buổi) */
+  assignments: FeeReportAssignment[];
+  sessionsDone: number;
+  totalAmount: number;
+  paid: boolean;
+  paidAt: string | null;
+  /** Điểm trung bình (thang 10) các bài đã nộp trong tháng */
+  averageScore: number | null;
 }
 
 export interface SalaryRow {

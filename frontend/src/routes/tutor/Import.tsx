@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Info, Warning, XCircle } from '@phosphor-icons/react';
+import { Info, Sparkle, Warning, XCircle } from '@phosphor-icons/react';
 import {
   DEFAULT_POINTS,
   LIMITS,
@@ -21,6 +21,8 @@ import { renderTikz } from '../../lib/tikz';
 import { Button, Card, Chip, Field, FormErrors, PageHeader, Segmented, Select, TextArea, TextInput } from '../../components/ui';
 import { QuestionView } from '../../components/QuestionView';
 import { useToast } from '../../components/Toast';
+import { AiPanel } from './AiPanel';
+import { SheetTargetBanner, useSheetTarget } from './SessionSheets';
 
 const EXAMPLE = String.raw`\begin{ex}
 Tính đạo hàm của hàm số $y=x^3-3x$.
@@ -43,7 +45,18 @@ export default function ImportPage() {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const mode: Mode = params.get('mode') === 'exam' ? 'exam' : 'bank';
-  const setMode = (m: Mode) => setParams(m === 'exam' ? { mode: 'exam' } : {}, { replace: true });
+  const setMode = (m: Mode) =>
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        if (m === 'exam') n.set('mode', 'exam');
+        else n.delete('mode');
+        return n;
+      },
+      { replace: true },
+    );
+  const [aiOpen, setAiOpen] = useState(params.get('ai') === '1');
+  const sheet = useSheetTarget();
   const [title, setTitle] = useState('');
   const [duration, setDuration] = useState('90');
   const [description, setDescription] = useState('');
@@ -52,6 +65,7 @@ export default function ImportPage() {
   const [savedCount, setSavedCount] = useState(0);
   const [src, setSrc] = useState('');
   const [topic, setTopic] = useState('');
+  const [subtopic, setSubtopic] = useState('');
   const [level, setLevel] = useState<Level>(2);
   const [parsed, setParsed] = useState<ParseResult | null>(null);
   const [items, setItems] = useState<QuestionInput[]>([]);
@@ -59,13 +73,23 @@ export default function ImportPage() {
   const cancel = useRef(false);
 
   const analyze = () => {
-    const r = parseExTest(src, { topic: topic.trim(), level });
+    const r = parseExTest(src, { topic: topic.trim(), subtopic: subtopic.trim(), level });
     setParsed(r);
     setItems(r.questions.map((q) => q.input));
     setProgress(null);
     saved.current = [];
     setSavedCount(0);
     if (!title.trim() && topic.trim()) setTitle(topic.trim());
+  };
+
+  /** Câu AI nối vào cuối danh sách xem trước (không xoá câu đã phân tích từ LaTeX). */
+  const appendAi = (qs: QuestionInput[], dropped: number) => {
+    const warn = 'AI soạn: kiểm tra lại đáp án';
+    setParsed((p) => ({ questions: [...(p?.questions ?? []), ...qs.map((input) => ({ input, warnings: [warn] }))], errors: p?.errors ?? [] }));
+    setItems((l) => [...l, ...qs]);
+    if (!title.trim() && qs[0]?.topic) setTitle(qs[0].topic);
+    if (qs.length) toast.success(`AI đã soạn ${qs.length} câu${dropped ? `, bỏ ${dropped} câu sai định dạng` : ''}. Kéo xuống để kiểm tra.`);
+    else toast.error('AI chưa soạn được câu hợp lệ, thầy/cô bấm sinh lại.');
   };
 
   // Các hình cần render (không trùng hash) trên toàn bộ danh sách
@@ -159,6 +183,7 @@ export default function ImportPage() {
         description: description.trim(),
         durationMin,
         questions: saved.current.map((q) => ({ questionId: q.id, points: DEFAULT_POINTS[q.type] })),
+        sheet: sheet.sheetRef,
       });
       return { count: saved.current.length, examId: exam.exam.id };
     },
@@ -168,8 +193,14 @@ export default function ImportPage() {
       saved.current = [];
       if (examId) {
         void qc.invalidateQueries({ queryKey: ['exams'] });
-        toast.success(`Đã tạo đề ${count} câu, các câu cũng đã vào ngân hàng.`);
-        navigate(`/t/exams/${examId}`);
+        if (sheet.target) {
+          void qc.invalidateQueries({ queryKey: ['sessions'] });
+          toast.success(`Đã tạo ${sheet.label.toLowerCase()} ${count} câu và gắn vào buổi học.`);
+          navigate('/t/sessions');
+        } else {
+          toast.success(`Đã tạo đề ${count} câu, các câu cũng đã vào ngân hàng.`);
+          navigate(`/t/exams/${examId}`);
+        }
       } else {
         toast.success(`Đã lưu ${count} câu hỏi.`);
         navigate('/t/questions');
@@ -185,6 +216,7 @@ export default function ImportPage() {
 
   return (
     <div className="grid gap-5">
+      {sheet.target && <SheetTargetBanner label={sheet.label} />}
       <PageHeader
         title={mode === 'exam' ? 'Nhập cả đề từ LaTeX' : 'Nhập câu hỏi từ LaTeX'}
         subtitle={
@@ -193,6 +225,7 @@ export default function ImportPage() {
             : 'Dán mã ex_test, hệ thống tách thành từng câu để thầy/cô kiểm tra trước khi lưu vào ngân hàng.'
         }
         actions={
+          !sheet.target && (
           <Segmented
             label="Chế độ nhập"
             value={mode}
@@ -202,6 +235,7 @@ export default function ImportPage() {
               { value: 'bank', label: 'Chỉ vào ngân hàng' },
             ]}
           />
+          )
         }
       />
 
@@ -229,6 +263,9 @@ export default function ImportPage() {
             <Field label="Chủ đề mặc định">
               <TextInput value={topic} onChange={(e) => setTopic(e.target.value)} />
             </Field>
+            <Field label="Dạng bài mặc định">
+              <TextInput value={subtopic} onChange={(e) => setSubtopic(e.target.value)} />
+            </Field>
             <Field label="Mức độ mặc định">
               <Select value={level} onChange={(e) => setLevel(Number(e.target.value) as Level)}>
                 {([1, 2, 3, 4] as Level[]).map((l) => (
@@ -247,6 +284,11 @@ export default function ImportPage() {
             <Button variant="ghost" onClick={() => setSrc(EXAMPLE)}>
               Điền ví dụ
             </Button>
+            {!aiOpen && (
+              <Button variant="secondary" onClick={() => setAiOpen(true)}>
+                <Sparkle size={18} aria-hidden /> Sinh bằng AI
+              </Button>
+            )}
           </div>
         </Card>
 
@@ -258,9 +300,11 @@ export default function ImportPage() {
           <p><code className="font-mono">\choiceTF{'{..}{..}{..}{..}'}</code> câu đúng sai, <code className="font-mono">\True</code> cho mệnh đề đúng.</p>
           <p><code className="font-mono">\shortans{'{-1,5}'}</code> câu trả lời ngắn, tối đa 4 ký tự.</p>
           <p><code className="font-mono">\loigiai{'{...}'}</code> lời giải (không bắt buộc).</p>
-          <p className="text-muted">Mức độ và chủ đề có thể ghi ngay sau \begin{'{ex}'} dạng <code className="font-mono">%[Mức độ: 3]</code> hoặc <code className="font-mono">%[Chủ đề: Đạo hàm]</code>.</p>
+          <p className="text-muted">Mức độ và chủ đề có thể ghi ngay sau \begin{'{ex}'} dạng <code className="font-mono">%[Mức độ: 3]</code> hoặc <code className="font-mono">%[Chủ đề: Đạo hàm]</code>, dạng bài <code className="font-mono">%[Dạng: Tính đạo hàm]</code>.</p>
         </Card>
       </div>
+
+      {aiOpen && <AiPanel defaultTopic={topic} onGenerated={appendAi} />}
 
       {parsed && (
         <section aria-labelledby="preview" className="grid gap-4">
@@ -308,6 +352,7 @@ export default function ImportPage() {
                 <Chip tone="primary">{TYPE_LABELS[q.type]}</Chip>
                 <Chip>{LEVEL_LABELS[q.level]}</Chip>
                 {q.topic && <Chip>{q.topic}</Chip>}
+                {q.subtopic && <Chip>{q.subtopic}</Chip>}
                 {parsed.questions[i]?.warnings.map((w) => (
                   <Chip key={w} tone="warn">
                     <Warning size={14} aria-hidden /> {w}

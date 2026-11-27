@@ -218,12 +218,13 @@ function findCommand(src: string, name: string): number {
 
 export interface ParseDefaults {
   topic?: string;
+  subtopic?: string;
   level?: Level;
   tags?: string[];
 }
 
 /** Đọc mức độ/chủ đề từ tham số tuỳ chọn \begin{ex}%[2D1Y3-2] hoặc %[Mức độ: 3] — chỉ hỗ trợ đơn giản. */
-function readMeta(header: string, defaults: ParseDefaults): { topic: string; level: Level } {
+function readMeta(header: string, defaults: ParseDefaults): { topic: string; subtopic: string; level: Level } {
   let level: Level = defaults.level ?? 2;
   const lv = header.match(/(?:muc\s*do|mức\s*độ|level)\s*[:=]?\s*([1-4])/i);
   if (lv) level = Number(lv[1]) as Level;
@@ -231,7 +232,8 @@ function readMeta(header: string, defaults: ParseDefaults): { topic: string; lev
   const id = header.match(/\[\s*\d[A-Z]\d[A-Z]\d+-(\d)\s*\]/);
   if (id && !lv) level = Math.min(4, Math.max(1, Number(id[1]))) as Level;
   const tp = header.match(/(?:chu\s*de|chủ\s*đề|topic)\s*[:=]\s*([^\]\n%]+)/i);
-  return { topic: tp ? tp[1]!.trim() : defaults.topic ?? '', level };
+  const st = header.match(/(?:dang\s*bai|dạng\s*bài|dang|dạng|subtopic)\s*[:=]\s*([^\]\n%]+)/i);
+  return { topic: tp ? tp[1]!.trim() : defaults.topic ?? '', subtopic: st ? st[1]!.trim() : defaults.subtopic ?? '', level };
 }
 
 export function parseExTest(src: string, defaults: ParseDefaults = {}): ParseResult {
@@ -324,6 +326,7 @@ function parseOne(header: string, rawBody: string, defaults: ParseDefaults): Par
       answer,
       solution,
       topic: meta.topic,
+      subtopic: meta.subtopic,
       level: meta.level,
       tags: defaults.tags ?? [],
       figures: {},

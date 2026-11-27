@@ -1,4 +1,7 @@
-// /api/auth — thiết lập lần đầu, đăng nhập (khoá sau 5 lần sai), đăng xuất, đổi mật khẩu.
+// /api/auth: thiết lập lần đầu, đăng nhập, đăng xuất, đổi mật khẩu.
+// Chống dò mật khẩu: khoá 15 phút sau 5 lần sai theo cặp (tên đăng nhập, IP), tối đa 30 lần sai/IP (IPv6 tính cả dải /64)
+// và 50 lần sai/tài khoản trên mọi IP trong 15 phút.
+// Khoá theo cặp nên kẻ xấu gõ sai từ máy khác không khoá được chủ tài khoản.
 import { Hono } from 'hono';
 import type { AppEnv } from '../env';
 import { rowToUser, type Row, num } from '../lib/db';
@@ -7,6 +10,7 @@ import { newId } from '../lib/ids';
 import { dummyVerify, hashPassword, verifyPassword } from '../lib/password';
 import { clearSession, issueSession } from '../lib/session';
 import { requireAuth } from '../middleware/auth';
+import { assertIpAllowed, assertUserAllowed, clientIp, recordIpFailure, recordUserFailure } from '../lib/ipLimit';
 
 export const authRoutes = new Hono<AppEnv>();
 
@@ -38,8 +42,13 @@ authRoutes.post('/setup', async (c) => {
   const body = await readJson(c);
   const expected = c.env.SETUP_TOKEN ?? '';
   const token = typeof body.token === 'string' ? body.token : '';
-  // SETUP_TOKEN rỗng → luôn từ chối.
-  if (!expected || !safeEqual(token, expected)) throw forbidden('Mã thiết lập không đúng.');
+  const ip = clientIp(c);
+  await assertIpAllowed(c.env.DB, ip);
+  // SETUP_TOKEN rỗng → luôn từ chối. Sai mã cũng tính vào trần theo IP (chống dò mã).
+  if (!expected || !safeEqual(token, expected)) {
+    await recordIpFailure(c.env.DB, ip).run();
+    throw forbidden('Mã thiết lập không đúng.');
+  }
   const username = checkUsername(body.username);
   const password = checkNewPassword(body.password);
   const displayName = str(body.displayName);
@@ -70,8 +79,12 @@ authRoutes.post('/login', async (c) => {
   if (username.length > 64 || password.length > MAX_PASSWORD) throw unauthenticated(GENERIC_LOGIN_ERROR);
 
   const db = c.env.DB;
+  const ip = clientIp(c);
+  await assertIpAllowed(db, ip);
+  await assertUserAllowed(db, username);
+  const key = `${username}|${ip}`;
   const [attRes, userRes] = await db.batch<Row>([
-    db.prepare('SELECT fails, locked_until FROM login_attempts WHERE username = ?').bind(username),
+    db.prepare('SELECT fails, locked_until FROM login_attempts WHERE username = ?').bind(key),
     db.prepare('SELECT * FROM users WHERE username = ?').bind(username),
   ]);
   const att = attRes!.results[0];
@@ -95,15 +108,17 @@ authRoutes.post('/login', async (c) => {
           `INSERT INTO login_attempts (username, fails, locked_until) VALUES (?, 1, NULL)
            ON CONFLICT(username) DO UPDATE SET fails = fails + 1`,
         )
-        .bind(username),
+        .bind(key),
       // Đủ 5 lần sai → khoá và đặt lại bộ đếm (sau khi hết khoá được thử lại từ đầu).
-      db.prepare('UPDATE login_attempts SET fails = 0, locked_until = ? WHERE username = ? AND fails >= ?').bind(lockedUntil, username, MAX_FAILS),
+      db.prepare('UPDATE login_attempts SET fails = 0, locked_until = ? WHERE username = ? AND fails >= ?').bind(lockedUntil, key, MAX_FAILS),
+      recordIpFailure(db, ip, now),
+      recordUserFailure(db, username, now),
     ]);
     if (lock!.meta.changes > 0) throw rateLimited('Đăng nhập sai quá nhiều lần. Tài khoản bị khoá 15 phút.');
     throw unauthenticated(GENERIC_LOGIN_ERROR);
   }
 
-  if (att) await db.prepare('DELETE FROM login_attempts WHERE username = ?').bind(username).run();
+  if (att) await db.prepare('DELETE FROM login_attempts WHERE username = ?').bind(key).run();
   await issueSession(c, c.env.JWT_SECRET, { id: user!.id as string, role: user!.role as 'tutor', tokenVersion: num(user!.token_version) });
   return c.json({ user: rowToUser(user!) });
 });

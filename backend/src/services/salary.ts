@@ -17,6 +17,22 @@ export async function setFee(db: D1Database, fee: number): Promise<void> {
     .run();
 }
 
+const PAYMENT_KEY = 'payment_info';
+export const MAX_PAYMENT_INFO = 500;
+
+/** Thông tin nhận tiền (ngân hàng, số tài khoản, chủ tài khoản) in trên báo cáo học phí. */
+export async function getPaymentInfo(db: D1Database): Promise<string> {
+  const r = await db.prepare('SELECT value FROM settings WHERE key = ?').bind(PAYMENT_KEY).first<Row>();
+  return typeof r?.value === 'string' ? r.value : '';
+}
+
+export async function setPaymentInfo(db: D1Database, value: string): Promise<void> {
+  await db
+    .prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+    .bind(PAYMENT_KEY, value)
+    .run();
+}
+
 /** Khoảng ngày của tháng (so sánh chuỗi YYYY-MM-DD). */
 export const monthRange = (month: string): [string, string] => [`${month}-01`, `${month}-31`];
 

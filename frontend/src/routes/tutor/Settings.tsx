@@ -4,7 +4,7 @@ import { DownloadSimple } from '@phosphor-icons/react';
 import { toExTest, type Question } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { downloadText } from '../../lib/hooks';
-import { Async, Button, Card, Field, FormErrors, PageHeader, Skeleton, TextInput } from '../../components/ui';
+import { Async, Button, Card, Field, FormErrors, PageHeader, Skeleton, TextInput, TextArea } from '../../components/ui';
 import { useToast } from '../../components/Toast';
 
 export function Settings() {
@@ -12,6 +12,7 @@ export function Settings() {
     <div className="grid max-w-2xl gap-5">
       <PageHeader title="Cài đặt" />
       <FeeCard />
+      <PaymentInfoCard />
       <PasswordCard />
       <ExportCard />
     </div>
@@ -22,10 +23,10 @@ function FeeCard() {
   const qc = useQueryClient();
   const toast = useToast();
   const q = useQuery({ queryKey: ['settings'], queryFn: api.settings.get });
-  const [fee, setFee] = useState('');
+  const [fee, setFee] = useState<string | null>(null);
   useEffect(() => {
-    if (q.data) setFee(String(q.data.feePerSession));
-  }, [q.data]);
+    if (q.data && fee === null) setFee(String(q.data.feePerSession));
+  }, [q.data, fee]);
   const save = useMutation({
     mutationFn: () => api.settings.update({ feePerSession: Number(fee) }),
     onSuccess: () => {
@@ -33,7 +34,7 @@ function FeeCard() {
       void qc.invalidateQueries({ queryKey: ['settings'] });
     },
   });
-  const valid = Number.isFinite(Number(fee)) && Number(fee) >= 0 && fee !== '';
+  const valid = fee !== null && fee !== '' && Number.isFinite(Number(fee)) && Number(fee) >= 0;
   return (
     <Card>
       <h2 className="mb-3 text-lg font-semibold">Đơn giá mỗi buổi</h2>
@@ -47,12 +48,55 @@ function FeeCard() {
             }}
           >
             <Field label="Số tiền (đồng)" hint="Áp dụng cho các buổi ghi từ giờ. Buổi đã ghi giữ nguyên giá cũ.">
-              <TextInput type="number" min={0} step={1000} inputMode="numeric" value={fee} onChange={(e) => setFee(e.target.value)} className="max-w-60" />
+              <TextInput type="number" min={0} step={1000} inputMode="numeric" value={fee ?? ''} onChange={(e) => setFee(e.target.value)} className="max-w-60" />
             </Field>
             <FormErrors error={save.error} />
             <div>
               <Button type="submit" loading={save.isPending} disabled={!valid}>
                 Lưu đơn giá
+              </Button>
+            </div>
+          </form>
+        )}
+      </Async>
+    </Card>
+  );
+}
+
+function PaymentInfoCard() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const q = useQuery({ queryKey: ['settings'], queryFn: api.settings.get });
+  const [info, setInfo] = useState<string | null>(null);
+  useEffect(() => {
+    if (q.data && info === null) setInfo(q.data.paymentInfo);
+  }, [q.data, info]);
+  const save = useMutation({
+    mutationFn: () => api.settings.update({ paymentInfo: info ?? '' }),
+    onSuccess: () => {
+      toast.success('Đã lưu thông tin chuyển khoản.');
+      void qc.invalidateQueries({ queryKey: ['settings'] });
+    },
+  });
+  return (
+    <Card>
+      <h2 className="mb-3 text-lg font-semibold">Thông tin chuyển khoản</h2>
+      <Async q={q} skeleton={<Skeleton className="h-24" />}>
+        {() => (
+          <form
+            className="grid gap-3"
+            onSubmit={(e: FormEvent) => {
+              e.preventDefault();
+              save.mutate();
+            }}
+          >
+            <Field label="In ở cuối báo cáo học phí gửi phụ huynh" hint="Ví dụ: tên ngân hàng, số tài khoản, chủ tài khoản. Tối đa 500 ký tự.">
+              <TextArea rows={3} maxLength={500} value={info ?? ''} onChange={(e) => setInfo(e.target.value)} />
+            </Field>
+            <FormErrors error={save.error} />
+            <div>
+              <Button type="submit" loading={save.isPending}>
+                Lưu thông tin
               </Button>
             </div>
           </form>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, FileArrowUp, FilePlus, MagnifyingGlass, PaperPlaneTilt, PencilSimple, Presentation, Trash } from '@phosphor-icons/react';
+import { Clock, FileArrowUp, FilePlus, MagnifyingGlass, PaperPlaneTilt, PencilSimple, Presentation, Printer, Trash } from '@phosphor-icons/react';
 import { matchesSearch, type ExamSummary } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fmtDate, fmtScore } from '../../lib/format';
@@ -80,6 +80,9 @@ export function Exams() {
                       </Button>
                       <LinkButton to={`/t/present/${e.id}`} small>
                         <Presentation size={18} aria-hidden /> Trình chiếu
+                      </LinkButton>
+                      <LinkButton to={`/t/print/${e.id}`} small>
+                        <Printer size={18} aria-hidden /> In / PDF
                       </LinkButton>
                       <Link to={`/t/exams/${e.id}`} aria-label="Sửa đề" title="Sửa" className="inline-flex size-10 items-center justify-center rounded-xl hover:bg-primary-soft">
                         <PencilSimple size={20} aria-hidden />

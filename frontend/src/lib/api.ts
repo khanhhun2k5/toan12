@@ -10,6 +10,7 @@ import type {
   Exam,
   ExamInput,
   ExamSummary,
+  FeeReport,
   IntegrityEventInput,
   Paged,
   ParentInfo,
@@ -24,6 +25,7 @@ import type {
   StudentAnswer,
   StudentInfo,
   StudentStats,
+  TopicInfo,
   TutorOverview,
   User,
 } from '@toan12/shared';
@@ -127,6 +129,10 @@ export interface QuestionListParams {
   q?: string;
   type?: QuestionType | '';
   topic?: string;
+  /** undefined = mọi dạng; '~' = câu chưa phân dạng */
+  subtopic?: string;
+  usage?: 'used' | 'unused' | '';
+  notDoneBy?: string;
   level?: number | '';
   page?: number;
   pageSize?: number;
@@ -164,6 +170,33 @@ export interface AssignInput {
   note?: string;
 }
 
+export interface AppSettings {
+  feePerSession: number;
+  /** Ngân hàng, số tài khoản, chủ tài khoản: in trên báo cáo học phí */
+  paymentInfo: string;
+}
+export interface SheetRef {
+  sessionId: string;
+  slot: 'class' | 'homework';
+}
+export interface AutoSheetInput {
+  sheet?: SheetRef;
+  title: string;
+  topic: string;
+  subtopic?: string;
+  level?: number | null;
+  studentId?: string;
+  durationMin?: number | null;
+  counts: { mcq: number; tf: number; short: number };
+}
+export interface AiGenerateInput {
+  topic: string;
+  subtopic: string;
+  level: number;
+  counts: { mcq: number; tf: number; short: number };
+  notes: string;
+}
+
 export const api = {
   auth: {
     setupStatus: () => get<{ needsSetup: boolean }>('/auth/setup-status', { noAuthRedirect: true }),
@@ -184,7 +217,7 @@ export const api = {
   },
   questions: {
     list: (p: QuestionListParams = {}) => get<Paged<Question>>('/questions' + qs({ ...p })),
-    topics: () => get<{ topics: { topic: string; count: number }[] }>('/questions/topics'),
+    topics: () => get<{ topics: TopicInfo[] }>('/questions/topics'),
     get: (id: string) => get<{ question: Question }>(`/questions/${id}`),
     create: (b: QuestionInput) => post<{ question: Question }>('/questions', b),
     bulk: (questions: QuestionInput[]) => post<{ created: Question[] }>('/questions/bulk', { questions }),
@@ -194,9 +227,15 @@ export const api = {
   exams: {
     list: (q?: string) => get<{ exams: ExamSummary[] }>('/exams' + qs({ q })),
     get: (id: string) => get<{ exam: Exam }>(`/exams/${id}`),
-    create: (b: ExamInput) => post<{ exam: Exam }>('/exams', b),
+    /** sheet: gắn luôn đề vừa tạo vào buổi học (cùng một transaction) */
+    create: (b: ExamInput & { sheet?: SheetRef }) => post<{ exam: Exam }>('/exams', b),
     update: (id: string, b: ExamInput) => put<{ exam: Exam }>(`/exams/${id}`, b),
     remove: (id: string) => del<{ ok: true }>(`/exams/${id}`),
+    auto: (b: AutoSheetInput) => post<{ exam: Exam; shortage: Record<QuestionType, number>; reused: number }>('/exams/auto', b),
+  },
+  ai: {
+    status: () => get<{ configured: boolean; model: string; used: number; limit: number }>('/ai/status'),
+    generate: (b: AiGenerateInput) => post<{ questions: QuestionInput[]; dropped: number }>('/ai/generate', b),
   },
   oralReviews: {
     list: (studentId: string) => get<{ reviews: OralReview[] }>(`/oral-reviews/student/${studentId}`),
@@ -222,6 +261,8 @@ export const api = {
     create: (b: SessionInput) => post<{ session: Session }>('/sessions', b),
     update: (id: string, b: SessionInput) => put<{ session: Session }>(`/sessions/${id}`, b),
     remove: (id: string) => del<{ ok: true }>(`/sessions/${id}`),
+    get: (id: string) => get<{ session: Session }>(`/sessions/${id}`),
+    setSheets: (id: string, b: { classExamId?: string | null; homeworkExamId?: string | null }) => put<{ session: Session }>(`/sessions/${id}/sheets`, b),
   },
   salary: {
     month: (month: string) => get<SalaryMonth>('/salary' + qs({ month })),
@@ -229,10 +270,11 @@ export const api = {
     history: (months = 12) =>
       get<{ months: { month: string; sessions: number; amount: number; paidAmount: number }[] }>('/salary/history' + qs({ months })),
     setPaid: (b: { studentId: string; month: string; paid: boolean }) => put<SalaryMonth>('/salary/payments', b),
+    report: (studentId: string, month: string) => get<FeeReport>('/salary/report' + qs({ studentId, month })),
   },
   settings: {
-    get: () => get<{ feePerSession: number }>('/settings'),
-    update: (b: { feePerSession: number }) => put<{ feePerSession: number }>('/settings', b),
+    get: () => get<AppSettings>('/settings'),
+    update: (b: Partial<AppSettings>) => put<AppSettings>('/settings', b),
   },
   praises: {
     create: (b: { studentId: string; message: string; sticker: PraiseSticker }) => post<{ praise: Praise }>('/praises', b),

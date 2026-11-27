@@ -42,12 +42,13 @@ interface Form {
   short: string;
   solution: string;
   topic: string;
+  subtopic: string;
   level: Level;
   tags: string;
   figures: FigureMap;
 }
 
-const blank = (): Form => ({ type: 'mcq', content: '', options: ['', '', '', ''], mcq: 'A', tf: [false, false, false, false], short: '', solution: '', topic: '', level: 2, tags: '', figures: {} });
+const blank = (): Form => ({ type: 'mcq', content: '', options: ['', '', '', ''], mcq: 'A', tf: [false, false, false, false], short: '', solution: '', topic: '', subtopic: '', level: 2, tags: '', figures: {} });
 
 function fromQuestion(q: Question): Form {
   const f = blank();
@@ -59,6 +60,7 @@ function fromQuestion(q: Question): Form {
   if (q.answer.type === 'short') f.short = q.answer.value;
   f.solution = q.solution;
   f.topic = q.topic;
+  f.subtopic = q.subtopic ?? '';
   f.level = q.level;
   f.tags = q.tags.join(', ');
   f.figures = { ...q.figures };
@@ -81,6 +83,7 @@ function toInput(f: Form, keepHashes: Set<string>): QuestionInput {
     answer: toAnswer(f),
     solution: f.solution,
     topic: f.topic.trim(),
+    subtopic: f.subtopic.trim(),
     level: f.level,
     tags: f.tags.split(',').map((t) => t.trim()).filter(Boolean),
     figures,
@@ -257,6 +260,14 @@ function Editor({ initial, id }: { initial: Form; id?: string }) {
                 {topics.data?.topics.map((t) => (
                   <option key={t.topic} value={t.topic} />
                 ))}
+              </datalist>
+            </Field>
+            <Field label="Dạng bài">
+              <TextInput list="subtopic-list" value={f.subtopic} onChange={(e) => set('subtopic', e.target.value)} maxLength={120} placeholder="Ví dụ: Viết phương trình mặt cầu biết tâm và bán kính" />
+              <datalist id="subtopic-list">
+                {topics.data?.topics
+                  .find((t) => t.topic === f.topic.trim())
+                  ?.subtopics.map((st) => <option key={st.subtopic} value={st.subtopic} />)}
               </datalist>
             </Field>
             <Field label="Mức độ">

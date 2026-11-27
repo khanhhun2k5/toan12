@@ -249,7 +249,7 @@ describe('câu hỏi + tìm kiếm', () => {
     expect(hundred.status).toBe(200);
     expect(hundred.json.created).toHaveLength(100);
     const topics = (await tutor.get('/api/questions/topics')).json.topics as { topic: string; count: number }[];
-    expect(topics[0]).toEqual({ topic: 'Hàng loạt', count: 100 });
+    expect(topics[0]).toEqual({ topic: 'Hàng loạt', count: 100, subtopics: [] });
     expect(topics.find((t) => t.topic === 'Đạo hàm')?.count).toBe(1);
     // dọn 100 câu hàng loạt để các số liệu sau gọn
     d1.sqlite.exec("DELETE FROM questions WHERE topic = 'Hàng loạt'");
@@ -497,10 +497,10 @@ describe('buổi học + lương', () => {
   });
 
   it('đổi học phí chỉ áp dụng buổi mới; sửa trạng thái cập nhật fee đúng quy tắc', async () => {
-    expect((await tutor.get('/api/settings')).json).toEqual({ feePerSession: 200000 });
+    expect((await tutor.get('/api/settings')).json).toMatchObject({ feePerSession: 200000, paymentInfo: '' });
     expect((await tutor.put('/api/settings', { feePerSession: -5 })).status).toBe(400);
     expect((await tutor.put('/api/settings', { feePerSession: '250000' })).status).toBe(400);
-    expect((await tutor.put('/api/settings', { feePerSession: 250000 })).json).toEqual({ feePerSession: 250000 });
+    expect((await tutor.put('/api/settings', { feePerSession: 250000 })).json).toMatchObject({ feePerSession: 250000 });
     expect((await ph1.get('/api/settings')).status).toBe(403);
 
     const h2 = await tutor.post('/api/sessions', sessionBody({ studentId: ids.hs2, date: `${month}-05` }));

@@ -22,6 +22,8 @@ const ExamBuilder = lazy(() => import('./ExamBuilder'));
 const Present = lazy(() => import('./Present'));
 const StudentDetail = lazy(() => import('./StudentDetail'));
 const Result = lazy(() => import('../student/Result'));
+const PrintExam = lazy(() => import('./PrintExam'));
+const FeeReport = lazy(() => import('./FeeReport'));
 
 const NAV: NavItem[] = [
   { to: '/t', label: 'Tổng quan', icon: SquaresFour, end: true, prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['overview'], queryFn: api.stats.overview }) },
@@ -40,6 +42,9 @@ export default function TutorApp() {
       <Route element={<RequireRole role="tutor" fallback={<PageSkeleton />} />}>
         {/* Chế độ trình chiếu: toàn màn hình, không có khung điều hướng */}
         <Route path="present/:examId" element={<Present />} />
+        {/* Trang in / báo cáo: khổ A4, không khung điều hướng */}
+        <Route path="print/:examId" element={<PrintExam />} />
+        <Route path="report/:studentId/:month" element={<FeeReport />} />
         <Route element={<AppShell nav={NAV} roleLabel="Gia sư" />}>
           <Route index element={<Dashboard />} />
           <Route path="questions" element={<Questions />} />

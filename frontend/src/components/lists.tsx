@@ -58,7 +58,7 @@ export function StudentAssignments({ studentId, resultPath }: { studentId: strin
   );
 }
 
-export function SessionCard({ s, showStudent, actions }: { s: Session; showStudent?: boolean; actions?: React.ReactNode }) {
+export function SessionCard({ s, showStudent, actions, footer }: { s: Session; showStudent?: boolean; actions?: React.ReactNode; footer?: React.ReactNode }) {
   return (
     <Card raised={false} className={cx('grid gap-1.5 !p-3.5', s.status === 'cancelled' && 'opacity-70')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -77,6 +77,7 @@ export function SessionCard({ s, showStudent, actions }: { s: Session; showStude
       {s.content && <p className="leading-relaxed">{s.content}</p>}
       {s.tutorNote && <p className="leading-relaxed text-muted">Nhận xét: {s.tutorNote}</p>}
       <p className="text-sm text-muted">{s.durationMin} phút</p>
+      {footer}
     </Card>
   );
 }

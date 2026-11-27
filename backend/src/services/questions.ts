@@ -5,7 +5,7 @@ import { parseJson, type Row } from '../lib/db';
 /** plain = searchNormalize(nội dung + phương án + lời giải + chủ đề + thẻ) đã bỏ LaTeX. */
 export function buildPlain(q: QuestionInput): string {
   return searchNormalize(
-    [toPlainText(q.content), ...q.options.map(toPlainText), toPlainText(q.solution), q.topic, q.tags.join(' ')].join(' '),
+    [toPlainText(q.content), ...q.options.map(toPlainText), toPlainText(q.solution), q.topic, q.subtopic ?? '', q.tags.join(' ')].join(' '),
   );
 }
 
@@ -19,6 +19,7 @@ export function rowToQuestion(r: Row): Question {
     answer: parseJson<Question['answer']>(r.answer, { type: 'short', value: '' }),
     solution: r.solution as string,
     topic: r.topic as string,
+    subtopic: (r.subtopic as string | undefined) ?? '',
     level: Number(r.level) as Question['level'],
     tags,
     figures: parseJson<Question['figures']>(r.figures, {}),
@@ -29,7 +30,7 @@ export function rowToQuestion(r: Row): Question {
 
 /** Giá trị cột theo thứ tự INSERT_COLS. */
 export const INSERT_COLS = [
-  'id', 'type', 'content', 'options', 'answer', 'solution', 'figures', 'topic', 'level', 'tags', 'plain', 'created_at', 'updated_at',
+  'id', 'type', 'content', 'options', 'answer', 'solution', 'figures', 'topic', 'subtopic', 'level', 'tags', 'plain', 'created_at', 'updated_at',
 ];
 
 export function insertValues(id: string, q: QuestionInput, now: string): unknown[] {
@@ -42,6 +43,7 @@ export function insertValues(id: string, q: QuestionInput, now: string): unknown
     q.solution,
     JSON.stringify(q.figures),
     q.topic,
+    q.subtopic ?? '',
     q.level,
     q.tags.join(','),
     buildPlain(q),
