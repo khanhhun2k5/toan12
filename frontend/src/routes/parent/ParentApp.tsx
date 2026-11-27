@@ -1,0 +1,27 @@
+import { lazy } from 'react';
+import { Route, Routes } from 'react-router';
+import { UsersThree } from '@phosphor-icons/react';
+import { AppShell, type NavItem } from '../../components/AppShell';
+import { PageSkeleton } from '../../components/ui';
+import { RequireRole } from '../../lib/auth';
+import { NotFoundPage } from '../common/pages';
+import { ChildDetail, Children } from './pages';
+
+const Result = lazy(() => import('../student/Result'));
+
+const NAV: NavItem[] = [{ to: '/p', label: 'Con của tôi', icon: UsersThree, end: false }];
+
+export default function ParentApp() {
+  return (
+    <Routes>
+      <Route element={<RequireRole role="parent" fallback={<PageSkeleton />} />}>
+        <Route element={<AppShell nav={NAV} roleLabel="Phụ huynh" />}>
+          <Route index element={<Children />} />
+          <Route path="child/:id" element={<ChildDetail />} />
+          <Route path="result/:attemptId" element={<Result backTo="/p" backLabel="Về trang con" celebrate={false} />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Route>
+    </Routes>
+  );
+}

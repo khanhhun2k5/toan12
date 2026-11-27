@@ -1,0 +1,184 @@
+@import "tailwindcss";
+
+/* Dark mode: theo hệ thống, hoặc ép tay bằng data-theme trên <html> */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Giá trị thật của token (đổi theo giao diện) */
+:root {
+  --bg: #f6f8fc;
+  --surface: #ffffff;
+  --ink: #0f1b33;
+  --muted: #5b6b86;
+  --line: #e3e8f2;
+  --primary: #1f5fd6;
+  --primary-soft: #e6eeff;
+  --on-primary: #ffffff;
+  --good: #1e9e5a;
+  --good-soft: #ddf3de;
+  --bad: #d2483f;
+  --bad-soft: #fbe3e0;
+  --warn: #c77700;
+  --warn-soft: #fff0d6;
+  --reward: #f2b705;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1320;
+    --surface: #161d2e;
+    --ink: #e7ecf6;
+    --muted: #9aa8c2;
+    --line: #26304a;
+    --primary: #6e9bff;
+    --primary-soft: #1b2a4e;
+    --on-primary: #0e1320;
+    --good: #4cd38a;
+    --good-soft: #15352a;
+    --bad: #ff7a70;
+    --bad-soft: #3e1e22;
+    --warn: #ffb547;
+    --warn-soft: #3a2c12;
+    --reward: #ffd34d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1320;
+  --surface: #161d2e;
+  --ink: #e7ecf6;
+  --muted: #9aa8c2;
+  --line: #26304a;
+  --primary: #6e9bff;
+  --primary-soft: #1b2a4e;
+  --on-primary: #0e1320;
+  --good: #4cd38a;
+  --good-soft: #15352a;
+  --bad: #ff7a70;
+  --bad-soft: #3e1e22;
+  --warn: #ffb547;
+  --warn-soft: #3a2c12;
+  --reward: #ffd34d;
+  color-scheme: dark;
+}
+
+/* Token cho utility Tailwind: bg-surface, text-ink, border-line... */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-reward: var(--reward);
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+html {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-variant-numeric: tabular-nums;
+}
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+::selection {
+  background: var(--primary-soft);
+}
+
+/* Bộ khung xương (skeleton) */
+.skeleton {
+  background: linear-gradient(90deg, var(--line) 25%, color-mix(in srgb, var(--line) 50%, var(--surface)) 50%, var(--line) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 0.75rem;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Nội dung toán / hình TikZ */
+.math-content .katex {
+  font-size: 1.05em;
+}
+.math-content .katex-display {
+  margin: 0.6em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.math-content ul,
+.math-content ol {
+  margin: 0.4em 0 0.4em 1.4em;
+  padding: 0;
+}
+.math-content ul {
+  list-style: disc;
+}
+.math-content ol {
+  list-style: decimal;
+}
+.math-content .para + .para {
+  margin-top: 0.7em;
+}
+.math-content .figure {
+  display: block;
+  width: fit-content;
+  margin: 0.7em auto;
+  max-width: 100%;
+  overflow-x: auto;
+  background: #fff; /* hình TikZ luôn nền trắng để nét đen đọc được ở dark mode */
+  border-radius: 0.75rem;
+  padding: 0.5rem;
+  text-align: center;
+  width: fit-content;
+}
+.math-content .figure svg {
+  max-width: 100%;
+  height: auto;
+}
+.math-content .figure-missing {
+  display: block;
+  border: 1px dashed var(--line);
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+  margin: 0.7em 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.math-content .figure-missing pre {
+  margin: 0.5rem 0 0;
+  white-space: pre-wrap;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  max-height: 8rem;
+  overflow: auto;
+}
+
+/* Tôn trọng prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

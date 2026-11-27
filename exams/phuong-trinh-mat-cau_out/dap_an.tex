@@ -1,0 +1,89 @@
+% Preamble dùng chung cho đề thi tiếng Việt — biên dịch bằng XeLaTeX
+\documentclass[12pt,a4paper]{article}
+\usepackage[top=1.5cm,bottom=1.5cm,left=2cm,right=1.5cm]{geometry}
+\usepackage{fontspec}
+% Ưu tiên Times New Roman (Windows/Word), không có thì dùng TeX Gyre Termes (đủ dấu tiếng Việt)
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{tabularx,array,booktabs,longtable}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\small Trang \thepage/\pageref{LastPage}}
+\setlength{\parindent}{0pt}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.25}
+\usepackage{titlesec}
+\titleformat*{\section}{\normalsize\bfseries}
+\titleformat*{\subsection}{\normalsize\bfseries\itshape}
+\titlespacing*{\section}{0pt}{6pt}{3pt}
+\titlespacing*{\subsection}{0pt}{6pt}{3pt}
+\newcommand{\cauhoi}[1]{\textbf{Câu #1.}}
+
+\begin{document}
+
+\noindent\begin{tabularx}{\linewidth}{@{}>{\centering\arraybackslash}p{0.42\linewidth}>{\centering\arraybackslash}X@{}}
+GIA SƯ TOÁN 12 & \textbf{ĐỀ LUYỆN TẬP: PHƯƠNG TRÌNH MẶT CẦU}\\
+\textbf{LỚP HỌC TẠI NHÀ} & \textbf{Môn: Toán 12}\\
+\rule{3cm}{0.4pt} & Năm học: 2026 - 2027\\
+\textbf{ĐÁP ÁN} & \textit{Thời gian làm bài: 60 phút}\\
+\end{tabularx}
+\vspace{2mm}
+
+\section*{Bảng đáp án}
+\begin{center}\begin{longtable}{llc}
+\toprule Phần & Câu & \textbf{101}\\ \midrule \endhead
+Phần I & 1 & B\\
+Phần I & 2 & D\\
+Phần I & 3 & A\\
+Phần I & 4 & C\\
+Phần I & 5 & A\\
+Phần I & 6 & D\\
+Phần I & 7 & B\\
+Phần I & 8 & C\\
+Phần I & 9 & A\\
+Phần I & 10 & D\\
+Phần I & 11 & C\\
+Phần I & 12 & B\\
+Phần II & 1 & Đ S Đ S\\
+Phần II & 2 & S Đ S Đ\\
+Phần II & 3 & S Đ Đ S\\
+Phần II & 4 & Đ Đ S S\\
+Phần III & 1 & 6\\
+Phần III & 2 & -2\\
+Phần III & 3 & 14\\
+Phần III & 4 & 2,5\\
+Phần III & 5 & -3\\
+Phần III & 6 & 3,7\\
+\bottomrule\end{longtable}\end{center}
+\section*{Lời giải (theo thứ tự câu gốc trong ngân hàng)}
+\subsection*{PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn}
+\noindent\texttt{[mat-cau-1-1]} \textbf{Đáp án gốc: B. $I(3;-4;1)$}\par Phương trình có dạng $(x-a)^2+(y-b)^2+(z-c)^2=R^2$ nên $a=3$, $b=-4$, $c=1$. Tâm $I(3;-4;1)$.\par\medskip
+\noindent\texttt{[mat-cau-1-2]} \textbf{Đáp án gốc: D. $\sqrt{7}$}\par Vế phải là $R^2=7$ nên $R=\sqrt{7}$.\par\medskip
+\noindent\texttt{[mat-cau-1-3]} \textbf{Đáp án gốc: A. $(x+1)^2+(y-3)^2+(z+2)^2=10$}\par Mặt cầu có dạng $(x-a)^2+(y-b)^2+(z-c)^2=R^2$ với $R^2>0$, ba bình phương có hệ số bằng nhau. Phương án B thiếu bình phương ở $z$, C có vế phải âm, D có hệ số $2$ ở $(y-3)^2$. Chỉ A đúng.\par\medskip
+\noindent\texttt{[mat-cau-1-4]} \textbf{Đáp án gốc: C. $I(2;-3;1)$}\par Đối chiếu với $x^2+y^2+z^2-2ax-2by-2cz+d=0$: $-2a=-4$, $-2b=6$, $-2c=-2$ nên $a=2$, $b=-3$, $c=1$. Tâm $I(2;-3;1)$.\par\medskip
+\noindent\texttt{[mat-cau-1-5]} \textbf{Đáp án gốc: A. $4$}\par $-2a=6$, $-2b=-2$, $-2c=4$ nên $a=-3$, $b=1$, $c=-2$, $d=-2$. $R=\sqrt{a^2+b^2+c^2-d}=\sqrt{9+1+4+2}=\sqrt{16}=4$.\par\medskip
+\noindent\texttt{[mat-cau-1-6]} \textbf{Đáp án gốc: D. $(x-1)^2+(y+2)^2+(z-4)^2=4$}\par Phương trình $(x-1)^2+(y+2)^2+(z-4)^2=R^2=2^2=4$.\par\medskip
+\noindent\texttt{[mat-cau-1-7]} \textbf{Đáp án gốc: B. $x^2+y^2+z^2=64$}\par Tâm $O(0;0;0)$ nên phương trình là $x^2+y^2+z^2=R^2=64$.\par\medskip
+\noindent\texttt{[mat-cau-1-8]} \textbf{Đáp án gốc: C. $C(3;1;1)$}\par Thay tọa độ vào vế trái: $A$ cho $0$; $B$ cho $4$; $C$ cho $2^2+2^2+(-1)^2=9$; $D$ cho $8$. Chỉ $C$ cho kết quả $9$ nên $C\in(S)$.\par\medskip
+\noindent\texttt{[mat-cau-1-9]} \textbf{Đáp án gốc: A. $(x-1)^2+y^2+(z+2)^2=5$}\par $R^2=IA^2=2^2+1^2+0^2=5$. Phương trình $(x-1)^2+y^2+(z+2)^2=5$.\par\medskip
+\noindent\texttt{[mat-cau-1-10]} \textbf{Đáp án gốc: D. $(x-3)^2+y^2+(z-1)^2=6$}\par Tâm là trung điểm $I(3;0;1)$. $AB^2=2^2+2^2+4^2=24$ nên $R^2=\left(\dfrac{AB}{2}\right)^2=\dfrac{24}{4}=6$. Phương trình $(x-3)^2+y^2+(z-1)^2=6$.\par\medskip
+\noindent\texttt{[mat-cau-1-11]} \textbf{Đáp án gốc: C. $x^2+y^2+z^2-2x+4y-6z+5=0$}\par Cần hệ số của $x^2,y^2,z^2$ bằng nhau, không có tích $xy,yz,zx$ và $a^2+b^2+c^2-d>0$. A có hệ số $2y^2$; B có số hạng $2xy$; D có $a^2+b^2+c^2-d=1+4+9-15=-1<0$; C có $1+4+9-5=9>0$ nên đúng.\par\medskip
+\noindent\texttt{[mat-cau-1-12]} \textbf{Đáp án gốc: B. $(x-2)^2+(y+3)^2+(z-4)^2=16$}\par Mặt cầu tiếp xúc $(Oxy)$ có bán kính $R=d(I,(Oxy))=|z_I|=4$ nên $R^2=16$. Phương trình $(x-2)^2+(y+3)^2+(z-4)^2=16$.\par\medskip
+\subsection*{PHẦN II. Câu trắc nghiệm đúng sai}
+\noindent\texttt{[mat-cau-2-1]} \textbf{a) Đúng, b) Sai, c) Đúng, d) Sai}\par a) Đúng. b) Sai: $R^2=12$ nên $R=2\sqrt{3}$. c) Đúng: $(3-1)^2+(-1+3)^2+(4-2)^2=4+4+4=12$. d) Sai: $IO^2=1+9+4=14>12$ nên $O$ nằm ngoài mặt cầu.\par\medskip
+\noindent\texttt{[mat-cau-2-2]} \textbf{a) Sai, b) Đúng, c) Sai, d) Đúng}\par Có $-2a=-4$, $-2b=2$, $-2c=-6$, $d=-2$ nên $a=2$, $b=-1$, $c=3$. a) Sai: tâm $I(2;-1;3)$. b) Đúng: $a^2+b^2+c^2-d=4+1+9+2=16>0$, $R=4$. c) Sai: thay $O$ được $-2\ne0$. d) Đúng: $(x-2)^2+(y+1)^2+(z-3)^2=R^2=16$.\par\medskip
+\noindent\texttt{[mat-cau-2-3]} \textbf{a) Sai, b) Đúng, c) Đúng, d) Sai}\par a) Sai: trung điểm $I\left(\dfrac{2+4}{2};\dfrac{-1+3}{2};\dfrac{4+0}{2}\right)=(3;1;2)$. b) Đúng: $AB=\sqrt{2^2+4^2+(-4)^2}=6$. c) Đúng: tâm $I(3;1;2)$, $R=\dfrac{AB}{2}=3$. d) Sai: $IN^2=2^2+0^2+(-1)^2=5\ne9$.\par\medskip
+\noindent\texttt{[mat-cau-2-4]} \textbf{a) Đúng, b) Đúng, c) Sai, d) Sai}\par a) Đúng: $R=5$ nên $R^2=25$. b) Đúng: $IM^2=2^2+2^2+1^2=9<25$. c) Sai: $IN^2=4^2+3^2+2^2=29>25$ nên $N$ ngoài vùng phủ sóng. d) Sai: $IO^2=4+16+1=21<25$ nên $O$ nằm trong vùng phủ sóng.\par\medskip
+\subsection*{PHẦN III. Câu trắc nghiệm trả lời ngắn}
+\noindent\texttt{[mat-cau-3-1]} \textbf{Đáp số: 6}\par $-2a=-2$, $-2b=8$, $-2c=4$, $d=-15$ nên $a=1$, $b=-4$, $c=-2$. $R=\sqrt{1+16+4+15}=\sqrt{36}=6$.\par\medskip
+\noindent\texttt{[mat-cau-3-2]} \textbf{Đáp số: -2}\par $-2a=6$, $-2b=-10$, $-2c=8$ nên $a=-3$, $b=5$, $c=-4$. Khi đó $a+b+c=-3+5-4=-2$. (Kiểm tra: $a^2+b^2+c^2-d=9+25+16-10=40>0$.)\par\medskip
+\noindent\texttt{[mat-cau-3-3]} \textbf{Đáp số: 14}\par $R^2=IA^2=(2+1)^2+(3-2)^2+(1-3)^2=9+1+4=14$.\par\medskip
+\noindent\texttt{[mat-cau-3-4]} \textbf{Đáp số: 2,5}\par $AB=\sqrt{3^2+4^2+0^2}=5$ nên $R=\dfrac{AB}{2}=2{,}5$.\par\medskip
+\noindent\texttt{[mat-cau-3-5]} \textbf{Đáp số: -3}\par $-2a=-2$, $-2b=-4$, $-2c=2$ nên $a=1$, $b=2$, $c=-1$. $R^2=a^2+b^2+c^2-d=1+4+1-m=6-m$. $R=3$ nên $6-m=9$, suy ra $m=-3$.\par\medskip
+\noindent\texttt{[mat-cau-3-6]} \textbf{Đáp số: 3,7}\par Bán kính $R=IM=\sqrt{(4-1)^2+(3-2)^2+(5-3)^2}=\sqrt{9+1+4}=\sqrt{14}\approx3{,}7$ (km).\par\medskip
+\end{document}

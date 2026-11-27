@@ -1,0 +1,79 @@
+// Định dạng ngày giờ, điểm, thời gian theo giờ Việt Nam.
+const TZ = 'Asia/Ho_Chi_Minh';
+
+const dtf = new Intl.DateTimeFormat('vi-VN', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+const df = new Intl.DateTimeFormat('vi-VN', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric' });
+const dfShort = new Intl.DateTimeFormat('vi-VN', { timeZone: TZ, day: '2-digit', month: '2-digit' });
+const dfLong = new Intl.DateTimeFormat('vi-VN', { timeZone: TZ, weekday: 'long', day: '2-digit', month: '2-digit' });
+
+export const fmtDateTime = (iso: string | null | undefined) => (iso ? dtf.format(new Date(iso)) : '');
+export const fmtDate = (iso: string | null | undefined) => (iso ? df.format(new Date(iso)) : '');
+export const fmtDateShort = (iso: string | null | undefined) => (iso ? dfShort.format(new Date(iso)) : '');
+/** Ngày YYYY-MM-DD -> "Thứ ba, 25/11" */
+export const fmtDayLong = (ymd: string) => dfLong.format(new Date(ymd + 'T12:00:00+07:00'));
+/** Ngày YYYY-MM-DD -> dd/MM/yyyy */
+export const fmtYmd = (ymd: string) => ymd.split('-').reverse().join('/');
+
+/** Điểm thang 10: 7,5 / 10 / 6,25 (tối đa 2 chữ số thập phân) */
+export function fmtScore(n: number | null | undefined, digits = 2): string {
+  if (n === null || n === undefined || Number.isNaN(n)) return '';
+  return n.toLocaleString('vi-VN', { maximumFractionDigits: digits });
+}
+export const fmtPct = (r: number) => Math.round(r * 100) + '%';
+
+export function fmtDuration(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = Math.round(sec % 60);
+  return m > 0 ? `${m} phút ${s} giây` : `${s} giây`;
+}
+/** mm:ss hoặc h:mm:ss */
+export function fmtClock(totalSec: number): string {
+  const t = Math.max(0, Math.floor(totalSec));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const s = t % 60;
+  const p = (n: number) => String(n).padStart(2, '0');
+  return h > 0 ? `${h}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`;
+}
+
+export function greeting(d = new Date()): string {
+  const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hour12: false }).format(d)) % 24;
+  if (h < 11) return 'Chào buổi sáng';
+  if (h < 14) return 'Chào buổi trưa';
+  if (h < 18) return 'Chào buổi chiều';
+  return 'Chào buổi tối';
+}
+
+/** Tên gọi ngắn: từ cuối của họ tên ("Họ Đệm Tên" -> "Tên") */
+export function firstName(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  return parts[parts.length - 1] ?? name;
+}
+
+/** ISO UTC -> giá trị cho input datetime-local (giờ máy người dùng) */
+export function toLocalInput(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+export function fromLocalInput(v: string): string | null {
+  if (!v) return null;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+export function dueText(iso: string | null): string {
+  if (!iso) return 'Không có hạn';
+  const ms = Date.parse(iso) - Date.now();
+  if (ms < 0) return 'Quá hạn ' + fmtDateTime(iso);
+  const h = ms / 3_600_000;
+  if (h < 1) return `Còn ${Math.max(1, Math.round(ms / 60000))} phút`;
+  if (h < 24) return `Còn ${Math.floor(h)} giờ`;
+  return 'Hạn ' + fmtDateTime(iso);
+}
+export function shiftMonth(month: string, delta: number): string {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  const t = y * 12 + (m - 1) + delta;
+  return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
+}

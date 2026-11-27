@@ -1,0 +1,407 @@
+// Trang làm bài tập trung: đếm ngược, tự lưu nháp (debounce 3 s + localStorage), tự nộp khi hết giờ,
+// giám sát rời trang / sao chép (cảnh báo học sinh, ghi nhật ký cho gia sư).
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Navigate, useNavigate, useParams } from 'react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, ArrowsOut, CheckCircle, CloudArrowUp, ShieldCheck, Timer, WarningCircle } from '@phosphor-icons/react';
+import { INTEGRITY_LABELS, emptyAnswer, isAnswered, type AttemptStart, type IntegrityKind, type QuestionForStudent, type QuestionType, type StudentAnswer } from '@toan12/shared';
+import { api, ApiError } from '../../lib/api';
+import { fmtClock, fmtDuration } from '../../lib/format';
+import { useNow } from '../../lib/hooks';
+import { clearGuard, useExamGuard } from '../../lib/examGuard';
+import { Button, Card, ErrorState, PageSkeleton, cx } from '../../components/ui';
+import { ConfirmDialog, Dialog } from '../../components/Dialog';
+import { QuestionView } from '../../components/QuestionView';
+import { McqInput, ShortInput, TfInput } from '../../components/inputs';
+import { useToast } from '../../components/Toast';
+
+const DRAFT_KEY = (id: string) => `toan12:draft:${id}`;
+const WARNING_TITLES: Record<IntegrityKind, string> = {
+  hidden: 'Em vừa rời khỏi bài làm',
+  blur: 'Em vừa chuyển sang cửa sổ khác',
+  fullscreen_exit: 'Em vừa thoát toàn màn hình',
+  copy: 'Không sao chép đề được',
+};
+const SECTIONS: { type: QuestionType; title: string; hint: string }[] = [
+  { type: 'mcq', title: 'Phần I. Trắc nghiệm', hint: 'Chọn một phương án đúng.' },
+  { type: 'tf', title: 'Phần II. Đúng hoặc sai', hint: 'Mỗi câu có 4 mệnh đề, chọn Đúng hoặc Sai cho từng mệnh đề.' },
+  { type: 'short', title: 'Phần III. Trả lời ngắn', hint: 'Điền đáp án vào 4 ô, tối đa 4 ký tự.' },
+];
+
+interface Draft {
+  answers: Record<string, StudentAnswer>;
+  at: number;
+  /** true khi bản nháp này đã được lưu lên máy chủ thành công */
+  synced: boolean;
+}
+
+/**
+ * Chỉ dùng bản nháp chưa đồng bộ (thay đổi chưa kịp lên máy chủ, ví dụ rớt mạng).
+ * Bản nháp đã đồng bộ có thể cũ hơn bản trên máy chủ (em làm tiếp trên máy khác) nên bỏ qua.
+ */
+function readDraft(attemptId: string): Record<string, StudentAnswer> {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY(attemptId));
+    if (!raw) return {};
+    const d = JSON.parse(raw) as Partial<Draft>;
+    return d.synced === false ? (d.answers ?? {}) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeDraft(attemptId: string, draft: Draft) {
+  try {
+    localStorage.setItem(DRAFT_KEY(attemptId), JSON.stringify(draft));
+  } catch {
+    /* localStorage đầy hoặc bị chặn: vẫn còn bản lưu trên máy chủ */
+  }
+}
+
+export default function DoExam() {
+  const { assignmentId = '' } = useParams();
+  const q = useQuery({
+    queryKey: ['attempt-start', assignmentId],
+    queryFn: () => api.assignments.start(assignmentId),
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  if (q.isPending) return <div className="mx-auto max-w-4xl p-6"><PageSkeleton /></div>;
+  if (q.isError) {
+    const e = q.error;
+    // Bài đã nộp: chuyển thẳng sang kết quả
+    if (e instanceof ApiError && e.status === 409 && typeof e.body?.attemptId === 'string') return <Navigate to={`/s/result/${e.body.attemptId}`} replace />;
+    return (
+      <div className="mx-auto max-w-xl p-6">
+        <ErrorState message={e instanceof Error ? e.message : undefined} onRetry={() => void q.refetch()} />
+        <a href="/s" className="mt-4 inline-block font-semibold text-primary hover:underline">
+          Về trang chủ
+        </a>
+      </div>
+    );
+  }
+  return <Runner data={q.data} />;
+}
+
+type SaveState = 'saved' | 'dirty' | 'saving' | 'error';
+
+function Runner({ data }: { data: AttemptStart }) {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const attemptId = data.attemptId;
+
+  const [answers, setAnswers] = useState<Record<string, StudentAnswer>>(() => ({ ...data.answers, ...readDraft(attemptId) }));
+  const answersRef = useRef(answers);
+  const [save, setSave] = useState<SaveState>('saved');
+  const dirty = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const finished = useRef(false);
+  const [confirm, setConfirm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const guard = useExamGuard(attemptId);
+
+  // Sắp xếp theo phần, đánh số liên tục
+  const sections = useMemo(() => {
+    let n = 0;
+    return SECTIONS.map((s) => ({ ...s, items: data.questions.filter((x) => x.type === s.type).map((question) => ({ question, number: ++n })) })).filter((s) => s.items.length);
+  }, [data.questions]);
+
+  const total = data.questions.length;
+  const doneCount = data.questions.filter((x) => isAnswered(answers[x.id])).length;
+
+  const flush = useCallback(async (keepalive = false) => {
+    if (!dirty.current || finished.current) return;
+    dirty.current = false;
+    setSave('saving');
+    const sent = answersRef.current;
+    try {
+      await api.attempts.saveAnswers(attemptId, sent, keepalive);
+      // Đánh dấu đã đồng bộ nếu trong lúc gửi em không đổi thêm đáp án nào
+      if (answersRef.current === sent) writeDraft(attemptId, { answers: sent, at: Date.now(), synced: true });
+      if (!dirty.current) setSave('saved');
+    } catch {
+      dirty.current = true;
+      setSave('error');
+    }
+  }, [attemptId]);
+
+  const change = (qid: string, a: StudentAnswer) => {
+    const next = { ...answersRef.current, [qid]: a };
+    answersRef.current = next;
+    setAnswers(next);
+    writeDraft(attemptId, { answers: next, at: Date.now(), synced: false });
+    dirty.current = true;
+    setSave('dirty');
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => void flush(), 3000);
+  };
+
+  // Lưu khi rời trang / ẩn tab / đóng tab
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') void flush(true);
+    };
+    const onPageHide = () => void flush(true);
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onPageHide);
+      clearTimeout(timer.current);
+      void flush(true);
+    };
+  }, [flush]);
+
+  /** Trả về true khi đã nộp xong (hoặc máy chủ báo đã nộp trước đó). */
+  const submit = useCallback(async (opts: { silent?: boolean } = {}): Promise<boolean> => {
+    if (finished.current) return true;
+    setSubmitting(true);
+    clearTimeout(timer.current);
+    await guard.finish();
+    try {
+      const result = await api.attempts.submit(attemptId, answersRef.current);
+      finished.current = true;
+      qc.setQueryData(['attempt', attemptId], result);
+      try {
+        localStorage.removeItem(DRAFT_KEY(attemptId));
+      } catch {
+        /* bỏ qua */
+      }
+      clearGuard(attemptId);
+      void qc.invalidateQueries({ queryKey: ['assignments'] });
+      void qc.invalidateQueries({ queryKey: ['progress'] });
+      void qc.invalidateQueries({ queryKey: ['stats'] });
+      navigate(`/s/result/${attemptId}`, { replace: true });
+      return true;
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409) {
+        finished.current = true;
+        clearGuard(attemptId);
+        navigate(`/s/result/${attemptId}`, { replace: true });
+        return true;
+      }
+      if (!opts.silent) toast.error(e instanceof Error ? e.message : 'Nộp bài chưa được, em thử lại nhé.');
+      guard.resume();
+      setSubmitting(false);
+      setConfirm(false);
+      return false;
+    }
+  }, [attemptId, navigate, qc, toast, guard.finish, guard.resume]);
+
+  // Đếm ngược
+  const now = useNow(1000);
+  const deadline = data.durationMin ? Date.parse(data.startedAt) + data.durationMin * 60_000 : null;
+  const remainSec = deadline === null ? null : Math.max(0, Math.floor((deadline - now) / 1000));
+  // Hết giờ: tự nộp; lỗi mạng thì thử lại sau 3, 6, 12... giây (tối đa 30 giây) cho tới khi được.
+  const autoSubmitting = useRef(false);
+  useEffect(() => {
+    if (remainSec !== 0 || autoSubmitting.current) return;
+    autoSubmitting.current = true;
+    let cancelled = false;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    toast.success('Đã hết giờ, đang nộp bài của em...');
+    const attempt = async (n: number) => {
+      if (cancelled) return;
+      if (await submit({ silent: true })) return;
+      toast.error('Chưa nộp được vì lỗi mạng. Hệ thống sẽ tự thử lại, em đừng đóng trang nhé.');
+      retry = setTimeout(() => void attempt(n + 1), Math.min(30_000, 3000 * 2 ** n));
+    };
+    void attempt(0);
+    return () => {
+      cancelled = true;
+      clearTimeout(retry);
+      autoSubmitting.current = false;
+    };
+  }, [remainSec, submit, toast]);
+
+  const goTo = (id: string) => document.getElementById('q-' + id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+
+  return (
+    <div className="min-h-dvh pb-20">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <a href="/s" aria-label="Thoát về trang chủ (bài được lưu tự động)" className="inline-flex size-10 items-center justify-center rounded-xl hover:bg-primary-soft">
+              <ArrowLeft size={22} aria-hidden />
+            </a>
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-bold">{data.examTitle}</h1>
+              <p className="text-sm text-muted tnum">
+                {doneCount}/{total} câu
+                <SaveBadge s={save} />
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            {guard.leaveCount > 0 && (
+              <span
+                aria-label={`Đã rời trang ${guard.leaveCount} lần, gia sư xem được`}
+                className="inline-flex items-center gap-1 rounded-xl bg-warn-soft px-2.5 py-1.5 text-sm font-semibold text-warn tnum"
+              >
+                <WarningCircle size={18} weight="fill" aria-hidden />
+                <span aria-hidden>
+                  <span className="hidden sm:inline">Rời trang </span>
+                  {guard.leaveCount}
+                  <span className="hidden sm:inline"> lần</span>
+                </span>
+              </span>
+            )}
+            {remainSec !== null && (
+              <div
+                role="timer"
+                aria-label="Thời gian còn lại"
+                className={cx('inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-lg font-bold tnum', remainSec <= 60 ? 'border-bad text-bad' : remainSec <= 300 ? 'border-warn text-warn' : 'border-line')}
+              >
+                <Timer size={20} aria-hidden /> {fmtClock(remainSec)}
+              </div>
+            )}
+            <Button onClick={() => setConfirm(true)} loading={submitting}>
+              Nộp bài
+            </Button>
+          </div>
+        </div>
+        <div className="mx-auto max-w-4xl overflow-x-auto px-4 pb-3">
+          <ul className="flex gap-1.5" aria-label="Danh sách câu hỏi">
+            {sections.flatMap((s) => s.items).map(({ question, number }) => {
+              const done = isAnswered(answers[question.id]);
+              return (
+                <li key={question.id}>
+                  <button
+                    type="button"
+                    onClick={() => goTo(question.id)}
+                    aria-label={`Câu ${number}${done ? ', đã làm' : ', chưa làm'}`}
+                    className={cx('size-9 rounded-lg border text-sm font-semibold tnum transition active:scale-95', done ? 'border-primary bg-primary-soft text-primary' : 'border-line text-muted hover:text-ink')}
+                  >
+                    {number}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </header>
+
+      <main className="mx-auto grid max-w-4xl gap-8 px-4 py-6 select-none [&_input]:select-text [&_textarea]:select-text">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-primary-soft px-4 py-3 text-sm">
+          <ShieldCheck size={22} weight="fill" className="shrink-0 text-primary" aria-hidden />
+          <p className="min-w-0 flex-1 basis-64">
+            <span className="font-semibold">Bài làm có giám sát.</span> Mỗi lần em chuyển tab, mở ứng dụng khác hoặc sao chép đề, gia sư đều thấy.
+          </p>
+          {guard.canFullscreen && !guard.fullscreen && (
+            <Button variant="secondary" small onClick={guard.enterFullscreen}>
+              <ArrowsOut size={18} aria-hidden /> Toàn màn hình
+            </Button>
+          )}
+        </div>
+        {sections.map((s) => (
+          <section key={s.type} aria-labelledby={`sec-${s.type}`} className="grid gap-4">
+            <div>
+              <h2 id={`sec-${s.type}`} className="text-xl font-bold">
+                {s.title}
+              </h2>
+              <p className="text-muted">{s.hint}</p>
+            </div>
+            {s.items.map(({ question, number }) => (
+              <Card key={question.id} id={'q-' + question.id} className="scroll-mt-40">
+                <QuestionView q={question} index={number} hideMeta hideOptions />
+                <div className="mt-4">
+                  <AnswerInput question={question} value={answers[question.id]} onChange={(a) => change(question.id, a)} />
+                </div>
+              </Card>
+            ))}
+          </section>
+        ))}
+        <div className="flex justify-center">
+          <Button onClick={() => setConfirm(true)} loading={submitting} className="min-w-48">
+            Nộp bài
+          </Button>
+        </div>
+      </main>
+
+      <Dialog
+        open={!!guard.warning}
+        onClose={guard.dismissWarning}
+        title={guard.warning ? WARNING_TITLES[guard.warning.kind] : ''}
+        footer={
+          guard.warning?.kind === 'fullscreen_exit' && guard.canFullscreen ? (
+            <>
+              <Button variant="secondary" onClick={guard.dismissWarning}>
+                Làm tiếp
+              </Button>
+              <Button
+                onClick={() => {
+                  guard.dismissWarning();
+                  guard.enterFullscreen();
+                }}
+              >
+                <ArrowsOut size={18} aria-hidden /> Bật lại toàn màn hình
+              </Button>
+            </>
+          ) : (
+            <Button onClick={guard.dismissWarning}>Em hiểu, làm tiếp</Button>
+          )
+        }
+      >
+        {guard.warning && (
+          <div className="grid gap-2">
+            <p className="flex items-center gap-2 font-semibold text-warn">
+              <WarningCircle size={22} weight="fill" aria-hidden /> {INTEGRITY_LABELS[guard.warning.kind]}
+              {guard.warning.awayMs !== null && ` trong ${fmtDuration(Math.max(1, Math.round(guard.warning.awayMs / 1000)))}`}
+            </p>
+            <p>
+              Việc này đã được ghi lại cho gia sư xem.
+              {guard.leaveCount > 0 && <> Từ đầu bài, em đã rời trang <b className="tnum">{guard.leaveCount}</b> lần.</>}
+            </p>
+            <p className="text-muted">Em ở lại trang này cho tới khi nộp bài nhé.</p>
+          </div>
+        )}
+      </Dialog>
+
+      <ConfirmDialog
+        open={confirm}
+        onClose={() => setConfirm(false)}
+        onConfirm={() => void submit()}
+        loading={submitting}
+        title="Nộp bài?"
+        confirmLabel="Nộp bài"
+        cancelLabel="Làm tiếp"
+        message={
+          total - doneCount > 0 ? (
+            <p>
+              <span className="font-semibold text-warn">Em còn {total - doneCount} câu chưa làm.</span> Sau khi nộp, em không sửa được nữa. Em muốn nộp luôn chứ?
+            </p>
+          ) : (
+            <p>Em đã làm hết {total} câu. Sau khi nộp, em không sửa được nữa.</p>
+          )
+        }
+      />
+    </div>
+  );
+}
+
+function SaveBadge({ s }: { s: SaveState }) {
+  const map: Record<SaveState, { text: string; cls: string; icon: React.ReactNode }> = {
+    saved: { text: 'Đã lưu', cls: 'text-good', icon: <CheckCircle size={14} weight="fill" aria-hidden /> },
+    dirty: { text: 'Chưa lưu', cls: 'text-muted', icon: <CloudArrowUp size={14} aria-hidden /> },
+    saving: { text: 'Đang lưu', cls: 'text-muted', icon: <CloudArrowUp size={14} aria-hidden /> },
+    error: { text: 'Chưa lưu được, bài vẫn giữ trên máy', cls: 'text-warn', icon: <WarningCircle size={14} weight="fill" aria-hidden /> },
+  };
+  const m = map[s];
+  return (
+    <span className={cx('ml-2 inline-flex items-center gap-1', m.cls)} aria-live="polite">
+      {m.icon}
+      {m.text}
+    </span>
+  );
+}
+
+function AnswerInput({ question, value, onChange }: { question: QuestionForStudent; value: StudentAnswer | undefined; onChange: (a: StudentAnswer) => void }) {
+  const v = value && value.type === question.type ? value : emptyAnswer(question.type);
+  if (v.type === 'mcq') return <McqInput options={question.options} figures={question.figures} value={v.value} onChange={(x) => onChange({ type: 'mcq', value: x })} />;
+  if (v.type === 'tf') return <TfInput options={question.options} figures={question.figures} value={v.value} onChange={(x) => onChange({ type: 'tf', value: x })} />;
+  return <ShortInput value={v.value} onChange={(x) => onChange({ type: 'short', value: x })} />;
+}

@@ -1,0 +1,701 @@
+{
+  "exam": {
+    "title": "BTVN Toán 12 – Viết phương trình mặt cầu",
+    "description": "Trong không gian Oxyz. 20 câu chọn một đáp án, 5 câu đúng/sai (4 ý/câu) và 5 câu trả lời ngắn.",
+    "durationMin": 90,
+    "points": [
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.2,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.4,
+      0.4,
+      0.4,
+      0.4,
+      0.4
+    ]
+  },
+  "questions": [
+    {
+      "type": "mcq",
+      "content": "Mặt cầu tâm $I(0;0;0)$, bán kính $R=3$ có phương trình nào dưới đây?",
+      "options": [
+        "$x^2+y^2+z^2=3$",
+        "$(x-1)^2+y^2+z^2=9$",
+        "$x^2+y^2+z^2=9$",
+        "$x^2+y^2+z^2=36$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "C"
+      },
+      "solution": "Thay tâm $I(0;0;0)$ và $R^2=9$ vào dạng chuẩn, ta được $x^2+y^2+z^2=9$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 1,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Mặt cầu tâm $I(2;-1;4)$, bán kính $R=5$ có phương trình nào dưới đây?",
+      "options": [
+        "$(x-2)^2+(y+1)^2+(z-4)^2=25$",
+        "$(x-2)^2+(y+1)^2+(z-4)^2=5$",
+        "$(x-3)^2+(y+1)^2+(z-4)^2=25$",
+        "$(x-2)^2+(y+1)^2+(z-4)^2=100$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "A"
+      },
+      "solution": "Thay tâm $I(2;-1;4)$ và $R^2=25$ vào dạng chuẩn, ta được $(x-2)^2+(y+1)^2+(z-4)^2=25$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 1,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Mặt cầu tâm $I(-3;0;2)$, bán kính $R=4$ có phương trình nào dưới đây?",
+      "options": [
+        "$(x+3)^2+y^2+(z-2)^2=4$",
+        "$(x+2)^2+y^2+(z-2)^2=16$",
+        "$(x+3)^2+y^2+(z-2)^2=64$",
+        "$(x+3)^2+y^2+(z-2)^2=16$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "D"
+      },
+      "solution": "Thay tâm $I(-3;0;2)$ và $R^2=16$ vào dạng chuẩn, ta được $(x+3)^2+y^2+(z-2)^2=16$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 1,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Mặt cầu tâm $I(0;5;-1)$, bán kính $R=2$ có phương trình nào dưới đây?",
+      "options": [
+        "$x^2+(y-5)^2+(z+1)^2=2$",
+        "$x^2+(y-5)^2+(z+1)^2=4$",
+        "$(x-1)^2+(y-5)^2+(z+1)^2=4$",
+        "$x^2+(y-5)^2+(z+1)^2=16$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "B"
+      },
+      "solution": "Thay tâm $I(0;5;-1)$ và $R^2=4$ vào dạng chuẩn, ta được $x^2+(y-5)^2+(z+1)^2=4$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 1,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Mặt cầu tâm $I(-1;2;0)$ đi qua $A(2;2;4)$ có phương trình nào dưới đây?",
+      "options": [
+        "$(x+1)^2+(y-2)^2+z^2=24$",
+        "$(x+1)^2+(y-2)^2+z^2=25$",
+        "$(x-1)^2+(y+2)^2+z^2=25$",
+        "$(x+1)^2+(y-2)^2+z^2=100$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "B"
+      },
+      "solution": "Ta có $IA^2=(3)^2+(0)^2+(4)^2=25$. Phương trình là $(x+1)^2+(y-2)^2+z^2=25$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Mặt cầu tâm $I(3;-2;1)$ đi qua $A(1;1;2)$ có phương trình nào dưới đây?",
+      "options": [
+        "$(x-3)^2+(y+2)^2+(z-1)^2=6$",
+        "$(x+3)^2+(y-2)^2+(z+1)^2=14$",
+        "$(x-3)^2+(y+2)^2+(z-1)^2=56$",
+        "$(x-3)^2+(y+2)^2+(z-1)^2=14$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "D"
+      },
+      "solution": "Ta có $IA^2=(-2)^2+(3)^2+(1)^2=14$. Phương trình là $(x-3)^2+(y+2)^2+(z-1)^2=14$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Mặt cầu tâm $I(0;1;-3)$ đi qua $A(0;4;-1)$ có phương trình nào dưới đây?",
+      "options": [
+        "$x^2+(y-1)^2+(z+3)^2=13$",
+        "$x^2+(y-1)^2+(z+3)^2=17$",
+        "$x^2+(y+1)^2+(z-3)^2=13$",
+        "$x^2+(y-1)^2+(z+3)^2=52$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "A"
+      },
+      "solution": "Ta có $IA^2=(0)^2+(3)^2+(2)^2=13$. Phương trình là $x^2+(y-1)^2+(z+3)^2=13$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Mặt cầu tâm $I(-2;-1;4)$ đi qua $A(0;2;3)$ có phương trình nào dưới đây?",
+      "options": [
+        "$(x+2)^2+(y+1)^2+(z-4)^2=13$",
+        "$(x-2)^2+(y-1)^2+(z+4)^2=14$",
+        "$(x+2)^2+(y+1)^2+(z-4)^2=14$",
+        "$(x+2)^2+(y+1)^2+(z-4)^2=56$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "C"
+      },
+      "solution": "Ta có $IA^2=(2)^2+(3)^2+(-1)^2=14$. Phương trình là $(x+2)^2+(y+1)^2+(z-4)^2=14$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Mặt cầu tâm $I(4;0;-1)$ đi qua $A(3;-2;1)$ có phương trình nào dưới đây?",
+      "options": [
+        "$(x-4)^2+y^2+(z+1)^2=14$",
+        "$(x+4)^2+y^2+(z-1)^2=9$",
+        "$(x-4)^2+y^2+(z+1)^2=36$",
+        "$(x-4)^2+y^2+(z+1)^2=9$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "D"
+      },
+      "solution": "Ta có $IA^2=(-1)^2+(-2)^2+(2)^2=9$. Phương trình là $(x-4)^2+y^2+(z+1)^2=9$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Cho $A(1;2;-3)$ và $B(5;0;1)$. Mặt cầu đường kính $AB$ có phương trình nào dưới đây?",
+      "options": [
+        "$(x-3)^2+(y-1)^2+(z+1)^2=36$",
+        "$(x-3)^2+(y-1)^2+(z+1)^2=9$",
+        "$(x-1)^2+(y-2)^2+(z+3)^2=9$",
+        "$(x-5)^2+y^2+(z-1)^2=36$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "B"
+      },
+      "solution": "Trung điểm của $AB$ là $I(3;1;-1)$. Vì $R^2=AB^2/4=36/4=9$ nên phương trình là $(x-3)^2+(y-1)^2+(z+1)^2=9$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Cho $A(-3;-1;0)$ và $B(1;3;4)$. Mặt cầu đường kính $AB$ có phương trình nào dưới đây?",
+      "options": [
+        "$(x+1)^2+(y-1)^2+(z-2)^2=48$",
+        "$(x+3)^2+(y+1)^2+z^2=12$",
+        "$(x+1)^2+(y-1)^2+(z-2)^2=12$",
+        "$(x-1)^2+(y-3)^2+(z-4)^2=48$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "C"
+      },
+      "solution": "Trung điểm của $AB$ là $I(-1;1;2)$. Vì $R^2=AB^2/4=48/4=12$ nên phương trình là $(x+1)^2+(y-1)^2+(z-2)^2=12$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Cho $A(2;-4;1)$ và $B(2;2;1)$. Mặt cầu đường kính $AB$ có phương trình nào dưới đây?",
+      "options": [
+        "$(x-2)^2+(y+1)^2+(z-1)^2=9$",
+        "$(x-2)^2+(y+1)^2+(z-1)^2=36$",
+        "$(x-2)^2+(y+4)^2+(z-1)^2=9$",
+        "$(x-2)^2+(y-2)^2+(z-1)^2=36$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "A"
+      },
+      "solution": "Trung điểm của $AB$ là $I(2;-1;1)$. Vì $R^2=AB^2/4=36/4=9$ nên phương trình là $(x-2)^2+(y+1)^2+(z-1)^2=9$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Cho $A(-4;0;2)$ và $B(2;4;-2)$. Mặt cầu đường kính $AB$ có phương trình nào dưới đây?",
+      "options": [
+        "$(x+1)^2+(y-2)^2+z^2=68$",
+        "$(x+4)^2+y^2+(z-2)^2=17$",
+        "$(x+1)^2+(y-2)^2+z^2=17$",
+        "$(x-2)^2+(y-4)^2+(z+2)^2=68$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "C"
+      },
+      "solution": "Trung điểm của $AB$ là $I(-1;2;0)$. Vì $R^2=AB^2/4=68/4=17$ nên phương trình là $(x+1)^2+(y-2)^2+z^2=17$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Cho $A(1;1;3)$ và $B(3;5;7)$. Mặt cầu đường kính $AB$ có phương trình nào dưới đây?",
+      "options": [
+        "$(x-2)^2+(y-3)^2+(z-5)^2=36$",
+        "$(x-1)^2+(y-1)^2+(z-3)^2=9$",
+        "$(x-3)^2+(y-5)^2+(z-7)^2=36$",
+        "$(x-2)^2+(y-3)^2+(z-5)^2=9$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "D"
+      },
+      "solution": "Trung điểm của $AB$ là $I(2;3;5)$. Vì $R^2=AB^2/4=36/4=9$ nên phương trình là $(x-2)^2+(y-3)^2+(z-5)^2=9$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Mặt cầu tâm $I(2;1;-3)$ tiếp xúc với mặt phẳng $(Oxy)$ có phương trình nào dưới đây?",
+      "options": [
+        "$(x-2)^2+(y-1)^2+(z+3)^2=3$",
+        "$(x-2)^2+(y-1)^2+(z+3)^2=9$",
+        "$(x+2)^2+(y+1)^2+(z-3)^2=9$",
+        "$(x-2)^2+(y-1)^2+(z+3)^2=14$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "B"
+      },
+      "solution": "Mặt phẳng $(Oxy)$ có phương trình $z=0$ nên $R=|-3|=3$. Suy ra $(x-2)^2+(y-1)^2+(z+3)^2=9$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Mặt cầu tâm $I(-1;4;2)$ tiếp xúc với mặt phẳng $(Oxy)$ có phương trình nào dưới đây?",
+      "options": [
+        "$(x+1)^2+(y-4)^2+(z-2)^2=4$",
+        "$(x+1)^2+(y-4)^2+(z-2)^2=2$",
+        "$(x-1)^2+(y+4)^2+(z+2)^2=4$",
+        "$(x+1)^2+(y-4)^2+(z-2)^2=21$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "A"
+      },
+      "solution": "Mặt phẳng $(Oxy)$ có phương trình $z=0$ nên $R=|2|=2$. Suy ra $(x+1)^2+(y-4)^2+(z-2)^2=4$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Mặt cầu tâm $I(3;-2;5)$ tiếp xúc với mặt phẳng $(Oxy)$ có phương trình nào dưới đây?",
+      "options": [
+        "$(x-3)^2+(y+2)^2+(z-5)^2=5$",
+        "$(x+3)^2+(y-2)^2+(z+5)^2=25$",
+        "$(x-3)^2+(y+2)^2+(z-5)^2=38$",
+        "$(x-3)^2+(y+2)^2+(z-5)^2=25$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "D"
+      },
+      "solution": "Mặt phẳng $(Oxy)$ có phương trình $z=0$ nên $R=|5|=5$. Suy ra $(x-3)^2+(y+2)^2+(z-5)^2=25$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Mặt cầu tâm $I(0;-3;-4)$ tiếp xúc với mặt phẳng $(Oxy)$ có phương trình nào dưới đây?",
+      "options": [
+        "$x^2+(y+3)^2+(z+4)^2=4$",
+        "$x^2+(y-3)^2+(z-4)^2=16$",
+        "$x^2+(y+3)^2+(z+4)^2=16$",
+        "$x^2+(y+3)^2+(z+4)^2=25$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "C"
+      },
+      "solution": "Mặt phẳng $(Oxy)$ có phương trình $z=0$ nên $R=|-4|=4$. Suy ra $x^2+(y+3)^2+(z+4)^2=16$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Một trạm phát sóng đặt tại $I(-2;3;1)$ trong hệ tọa độ $Oxyz$ (đơn vị km). Vùng phủ sóng là khối cầu bán kính $4$ km. Phương trình mặt cầu biên là phương trình nào?",
+      "options": [
+        "$(x+2)^2+(y-3)^2+(z-1)^2=16$",
+        "$(x+2)^2+(y-3)^2+(z-1)^2=17$",
+        "$(x-2)^2+(y+3)^2+(z+1)^2=16$",
+        "$(x+2)^2+(y-3)^2+(z-1)^2=64$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "A"
+      },
+      "solution": "Mặt cầu biên có tâm $I(-2;3;1)$ và $R^2=16$ nên có phương trình $(x+2)^2+(y-3)^2+(z-1)^2=16$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "mcq",
+      "content": "Một trạm phát sóng đặt tại $I(1;-4;2)$ trong hệ tọa độ $Oxyz$ (đơn vị km). Vùng phủ sóng là khối cầu bán kính $6$ km. Phương trình mặt cầu biên là phương trình nào?",
+      "options": [
+        "$(x-1)^2+(y+4)^2+(z-2)^2=37$",
+        "$(x-1)^2+(y+4)^2+(z-2)^2=36$",
+        "$(x+1)^2+(y-4)^2+(z+2)^2=36$",
+        "$(x-1)^2+(y+4)^2+(z-2)^2=144$"
+      ],
+      "answer": {
+        "type": "mcq",
+        "value": "B"
+      },
+      "solution": "Mặt cầu biên có tâm $I(1;-4;2)$ và $R^2=36$ nên có phương trình $(x-1)^2+(y+4)^2+(z-2)^2=36$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "tf",
+      "content": "Cho mặt cầu $(S)$ có tâm $I(-2;1;3)$ và bán kính bằng $3$. ",
+      "options": [
+        "Phương trình của $(S)$ là $(x-2)^2+(y+1)^2+(z+3)^2=9$.",
+        "Điểm $A(1;1;3)$ thuộc $(S)$.",
+        "Gốc tọa độ $O$ nằm ngoài $(S)$.",
+        "Phương trình khai triển của $(S)$ là $x^2+y^2+z^2+4x-2y-6z+14=0$."
+      ],
+      "answer": {
+        "type": "tf",
+        "value": [
+          false,
+          true,
+          true,
+          false
+        ]
+      },
+      "solution": "a) Vế trái đúng là $(x+2)^2+(y-1)^2+(z-3)^2$. b) $IA^2=9$. c) $IO^2=14>9$. d) Hệ số tự do là $14-9=5$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "tf",
+      "content": "Cho mặt cầu $(S)$ tâm $I(1;-3;2)$ đi qua $M(3;-2;0)$. ",
+      "options": [
+        "Bình phương bán kính bằng $9$.",
+        "Phương trình của $(S)$ là $(x-1)^2+(y+3)^2+(z-2)^2=3$.",
+        "Điểm $N(1;0;2)$ thuộc $(S)$.",
+        "Mặt cầu tiếp xúc với $(Oxy)$."
+      ],
+      "answer": {
+        "type": "tf",
+        "value": [
+          true,
+          false,
+          true,
+          false
+        ]
+      },
+      "solution": "a) $IM^2=4+1+4=9$. b) Vế phải bằng $9$. c) $IN^2=9$. d) Khoảng cách từ tâm đến $(Oxy)$ bằng $2$, nhỏ hơn bán kính $3$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "tf",
+      "content": "Cho $A(-2;1;0)$ và $B(4;3;4)$. Gọi $(S)$ là mặt cầu đường kính $AB$. ",
+      "options": [
+        "Tâm mặt cầu là $I(1;2;2)$.",
+        "Bình phương bán kính bằng $56$.",
+        "Phương trình của $(S)$ là $(x-1)^2+(y-2)^2+(z-2)^2=14$.",
+        "Gốc tọa độ $O$ nằm trong mặt cầu."
+      ],
+      "answer": {
+        "type": "tf",
+        "value": [
+          true,
+          false,
+          true,
+          true
+        ]
+      },
+      "solution": "a) Lấy trung bình từng cặp tọa độ của hai đầu mút. b) $AB^2=56$ nên $R^2=14$. c) Thay tọa độ tâm và bình phương bán kính vào dạng chuẩn. d) $IO^2=9<14$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "tf",
+      "content": "Cho mặt cầu $(S)$ có tâm $I(-1;3;-2)$ và tiếp xúc với $(Oxy)$. ",
+      "options": [
+        "Bán kính của $(S)$ bằng $3$.",
+        "Tiếp điểm là $H(-1;3;0)$.",
+        "Phương trình của $(S)$ là $(x+1)^2+(y-3)^2+(z+2)^2=4$.",
+        "Điểm $K(-1;3;2)$ thuộc $(S)$."
+      ],
+      "answer": {
+        "type": "tf",
+        "value": [
+          false,
+          true,
+          true,
+          false
+        ]
+      },
+      "solution": "a) Bán kính bằng giá trị tuyệt đối của cao độ tâm, tức $2$. b) Hình chiếu của $I$ lên $(Oxy)$ là $H$. c) $R^2=4$. d) $IK=4>2$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "tf",
+      "content": "Trạm phát sóng đặt tại $I(2;-1;1)$ trong hệ tọa độ $Oxyz$ (đơn vị km). Thiết bị nhận được sóng khi khoảng cách đến $I$ không vượt quá $5$ km. ",
+      "options": [
+        "Mặt cầu biên có phương trình $(x-2)^2+(y+1)^2+(z-1)^2=25$.",
+        "Thiết bị tại $A(5;3;1)$ nằm trên mặt cầu biên.",
+        "Thiết bị tại $B(2;-1;7)$ nhận được sóng.",
+        "Thiết bị tại gốc tọa độ nằm trên mặt cầu biên."
+      ],
+      "answer": {
+        "type": "tf",
+        "value": [
+          true,
+          true,
+          false,
+          false
+        ]
+      },
+      "solution": "a) $R^2=25$. b) $IA^2=9+16=25$. c) $IB=6>5$. d) $IO^2=6<25$ nên gốc tọa độ nằm trong vùng phủ sóng.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "short",
+      "content": "Mặt cầu tâm $I(2;0;-3)$ đi qua $A(-1;2;1)$ có phương trình $(x-2)^2+y^2+(z+3)^2=k$. Tính $k$.",
+      "options": [],
+      "answer": {
+        "type": "short",
+        "value": "29"
+      },
+      "solution": "$k=IA^2=(-3)^2+2^2+4^2=29$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "short",
+      "content": "Mặt cầu đường kính $AB$ với $A(-1;2;3)$ và $B(1;6;7)$ có bán kính bằng bao nhiêu?",
+      "options": [],
+      "answer": {
+        "type": "short",
+        "value": "3"
+      },
+      "solution": "$AB^2=2^2+4^2+4^2=36$ nên $R=AB/2=3$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "short",
+      "content": "Mặt cầu tâm $I(3;-2;-4)$ tiếp xúc với $(Oxy)$ có phương trình $(x-3)^2+(y+2)^2+(z+4)^2=k$. Tính $k$.",
+      "options": [],
+      "answer": {
+        "type": "short",
+        "value": "16"
+      },
+      "solution": "$R=|-4|=4$ nên $k=R^2=16$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "short",
+      "content": "Tìm $m$ để phương trình $x^2+y^2+z^2-6x+2y-4z+m=0$ biểu diễn mặt cầu có bán kính bằng $5$.",
+      "options": [],
+      "answer": {
+        "type": "short",
+        "value": "-11"
+      },
+      "solution": "Hoàn thành bình phương được $(x-3)^2+(y+1)^2+(z-2)^2=14-m$. Do $14-m=25$ nên $m=-11$.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    },
+    {
+      "type": "short",
+      "content": "Trong hệ tọa độ $Oxyz$ (đơn vị km), vùng phủ sóng là khối cầu tâm $I(-1;2;0)$. Thiết bị $M(2;4;1)$ nằm trên mặt cầu biên. Tính bán kính vùng phủ sóng theo km, làm tròn đến hàng phần mười.",
+      "options": [],
+      "answer": {
+        "type": "short",
+        "value": "3.7"
+      },
+      "solution": "$R=IM=\\sqrt{3^2+2^2+1^2}=\\sqrt{14}\\approx3{,}7$ km.",
+      "topic": "Phương trình mặt cầu",
+      "level": 2,
+      "tags": [
+        "mặt cầu",
+        "Oxyz"
+      ],
+      "figures": {}
+    }
+  ]
+}
