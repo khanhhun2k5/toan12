@@ -1,5 +1,5 @@
 // Hiển thị nội dung LaTeX của câu hỏi: chữ + công thức (KaTeX) + hình TikZ (SVG đã làm sạch).
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, memo, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import DOMPurify from 'dompurify';
@@ -64,9 +64,18 @@ function textToHtml(raw: string, st: ListState): string {
   return s.replace(/\n/g, ' ');
 }
 
-function mathToHtml(value: string, display: boolean): string {
-  return katex.renderToString(value, { displayMode: display, throwOnError: false, trust: false, strict: 'ignore' });
+/** Bộ dựng công thức; `id` phân biệt kết quả trong cache */
+export interface MathEngine {
+  id: string;
+  render: (value: string, display: boolean) => string;
 }
+const KATEX: MathEngine = {
+  id: 'katex',
+  render: (value, display) => katex.renderToString(value, { displayMode: display, throwOnError: false, trust: false, strict: 'ignore' }),
+};
+/** Bản in đề thay bộ dựng để đổi font công thức; nơi khác luôn dùng KaTeX */
+export const MathEngineContext = createContext<MathEngine>(KATEX);
+export { KATEX as defaultMathEngine };
 
 export function sanitizeSvg(svg: string): string {
   return DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true } });
@@ -74,16 +83,16 @@ export function sanitizeSvg(svg: string): string {
 
 /** Dựng HTML từ nội dung LaTeX. Có cache nhỏ theo (nguồn, hình) để cuộn danh sách không render lại. */
 const cache = new Map<string, string>();
-export function renderContent(source: string, figures?: FigureMap): string {
+export function renderContent(source: string, figures?: FigureMap, engine: MathEngine = KATEX): string {
   const figKey = figures ? Object.keys(figures).sort().map((k) => k + ':' + (figures[k]?.length ?? 0)).join(',') : '';
-  const key = source + '\u0000' + figKey;
+  const key = engine.id + '\u0000' + source + '\u0000' + figKey;
   const hit = cache.get(key);
   if (hit !== undefined) return hit;
   const st: ListState = { stack: [] };
   let html = '<div class="para">';
   for (const seg of splitContent(source)) {
     if (seg.kind === 'text') html += textToHtml(seg.value, st);
-    else if (seg.kind === 'math') html += mathToHtml(seg.value, seg.display);
+    else if (seg.kind === 'math') html += engine.render(seg.value, seg.display);
     else {
       const svg = figures?.[seg.hash];
       if (svg) ensureTikzFonts();
@@ -133,7 +142,8 @@ function MathTextImpl({ source, figures, className, clamp, lazy, size = 'normal'
     return () => io.disconnect();
   }, [lazy, visible]);
 
-  const html = useMemo(() => (visible ? renderContent(source, figures) : ''), [visible, source, figures]);
+  const engine = useContext(MathEngineContext);
+  const html = useMemo(() => (visible ? renderContent(source, figures, engine) : ''), [visible, source, figures, engine]);
   return (
     <div
       ref={ref}
@@ -145,7 +155,7 @@ function MathTextImpl({ source, figures, className, clamp, lazy, size = 'normal'
         !visible && 'min-h-16',
         className,
       )}
-      // HTML do chính ta dựng: chữ đã escape, công thức qua KaTeX (trust:false), SVG qua DOMPurify
+      // HTML do chính ta dựng: chữ đã escape, công thức qua KaTeX hoặc Temml (trust:false), SVG qua DOMPurify
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

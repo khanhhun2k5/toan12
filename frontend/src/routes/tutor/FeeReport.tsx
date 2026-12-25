@@ -28,9 +28,12 @@ export default function FeeReport() {
   const savePng = async () => {
     if (!ref.current || !q.data) return;
     setBusy(true);
+    // Ảnh luôn chụp ở khổ rộng 728px, kể cả khi bấm trên điện thoại, để phụ huynh nhận cùng một bản
+    const sheet = ref.current;
+    sheet.style.width = '728px';
     try {
       const { domToPng } = await import('modern-screenshot');
-      const url = await domToPng(ref.current, { scale: 2, backgroundColor: '#ffffff' });
+      const url = await domToPng(sheet, { scale: 2, backgroundColor: '#ffffff' });
       const a = document.createElement('a');
       a.href = url;
       a.download = `hoc-phi-${month}-${searchNormalize(q.data.student.name).replace(/\s+/g, '-') || 'hoc-sinh'}.png`;
@@ -39,6 +42,7 @@ export default function FeeReport() {
     } catch {
       toast.error('Chưa tạo được ảnh, thầy/cô thử "In / Lưu PDF" nhé.');
     } finally {
+      sheet.style.width = '';
       setBusy(false);
     }
   };
@@ -81,7 +85,7 @@ export default function FeeReport() {
         ) : learning.isError ? (
           <ErrorState message={learning.error.message} onRetry={() => void learning.refetch()} />
         ) : (
-          <div ref={ref} className="bg-white text-neutral-900 shadow-lg [print-color-adjust:exact] print:shadow-none">
+          <div ref={ref} className="@container bg-white text-neutral-900 shadow-lg [print-color-adjust:exact] print:shadow-none">
             <ReportBody r={q.data} learning={learning.data} />
           </div>
         )}
@@ -98,12 +102,21 @@ function sheetResult({ assignment: a }: SessionSheet): string {
   return ` (${a.score10 !== null ? `${fmtScore(a.score10)}/10` : STATUS_LABELS[a.status].toLowerCase()})`;
 }
 
+const Sheets = ({ list }: { list: SessionSheet[] }) =>
+  list.map((x) => (
+    <div key={x.examId}>
+      {x.title}
+      <span className="font-semibold">{sheetResult(x)}</span>
+    </div>
+  ));
+
 function ReportBody({ r, learning }: { r: Report; learning: LearningData }) {
   const cancelled = r.sessions.filter((s) => s.status === 'cancelled').length;
+  const total = `Tổng cộng (${r.sessionsDone} buổi${cancelled ? `, ${cancelled} buổi huỷ không tính` : ''})`;
   const sheetIds = new Set(r.sessions.flatMap((s) => s.sheets.map((x) => x.examId)));
   const otherWork = r.assignments.filter((a) => !sheetIds.has(a.examId));
   return (
-    <div className="p-8 text-[15px] leading-relaxed">
+    <div className="break-words p-4 text-[15px] leading-relaxed @lg:p-8 print:px-2 print:py-0">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b-2 border-neutral-900 pb-4">
         <div>
           <p className="text-sm font-semibold text-blue-700">Báo cáo học tập và học phí</p>
@@ -114,10 +127,10 @@ function ReportBody({ r, learning }: { r: Report; learning: LearningData }) {
         </p>
       </header>
 
-      <dl className="mb-6 grid grid-cols-3 gap-3">
+      <dl className="print-avoid mb-6 grid grid-cols-2 gap-3 @lg:grid-cols-3">
         <Stat label="Số buổi đã học" value={String(r.sessionsDone)} />
         <Stat label="Học phí mỗi buổi" value={formatVnd(r.feePerSession)} />
-        <div className="rounded-xl bg-blue-700 px-4 py-3 text-white">
+        <div className="col-span-2 min-w-0 rounded-xl bg-blue-700 px-4 py-3 text-white @lg:col-span-1">
           <dt className="text-xs opacity-90">Tổng học phí</dt>
           <dd className="text-xl font-bold tnum">{formatVnd(r.totalAmount)}</dd>
         </div>
@@ -125,56 +138,57 @@ function ReportBody({ r, learning }: { r: Report; learning: LearningData }) {
 
       <MonthReport data={learning} month={r.month} />
 
-      <h2 className="mb-2 text-lg font-bold">Các buổi học</h2>
+      <h2 className="mb-2 break-after-avoid text-lg font-bold">Các buổi học</h2>
       {r.sessions.length === 0 ? (
         <p className="mb-6 text-neutral-600">Tháng này chưa có buổi học nào.</p>
       ) : (
         <table className="mb-2 w-full border-collapse text-sm">
           <thead>
             <tr className="bg-neutral-100 text-left">
-              <th className="border border-neutral-300 px-2 py-1.5 font-semibold">Buổi</th>
+              <th className="hidden border border-neutral-300 px-2 py-1.5 font-semibold @lg:table-cell">Buổi</th>
               <th className="border border-neutral-300 px-2 py-1.5 font-semibold">Ngày</th>
               <th className="border border-neutral-300 px-2 py-1.5 font-semibold">Nội dung đã học</th>
-              <th className="border border-neutral-300 px-2 py-1.5 font-semibold">Phiếu, kết quả</th>
-              <th className="border border-neutral-300 px-2 py-1.5 text-right font-semibold">Học phí</th>
+              <th className="hidden border border-neutral-300 px-2 py-1.5 font-semibold @lg:table-cell">Phiếu, kết quả</th>
+              <th className="hidden border border-neutral-300 px-2 py-1.5 text-right font-semibold @lg:table-cell">Học phí</th>
             </tr>
           </thead>
           <tbody>
             {r.sessions.map((s, i) => (
               <tr key={s.id} className={cx('print-avoid align-top', s.status === 'cancelled' && 'text-neutral-500')}>
-                <td className="border border-neutral-300 px-2 py-1.5 tnum">{i + 1}</td>
+                <td className="hidden border border-neutral-300 px-2 py-1.5 tnum @lg:table-cell">{i + 1}</td>
                 <td className="whitespace-nowrap border border-neutral-300 px-2 py-1.5 tnum">
                   {fmtYmd(s.date)}
                   {s.startTime && <div className="text-xs text-neutral-500">{s.startTime}</div>}
+                  <div className="font-semibold @lg:hidden">{formatVnd(s.fee)}</div>
                 </td>
                 <td className="border border-neutral-300 px-2 py-1.5">
                   {s.status === 'cancelled' && <b>Đã huỷ. </b>}
                   {s.topic && <span className="font-semibold">{s.topic}</span>}
                   {s.content && <div>{s.content}</div>}
                   {s.tutorNote && <div className="mt-0.5 text-xs italic text-neutral-600">Nhận xét: {s.tutorNote}</div>}
-                </td>
-                <td className="border border-neutral-300 px-2 py-1.5">
-                  {s.sheets.length === 0 ? (
-                    <span className="text-neutral-400">Không có</span>
-                  ) : (
-                    s.sheets.map((x) => (
-                      <div key={x.examId}>
-                        {x.title}
-                        <span className="font-semibold">{sheetResult(x)}</span>
-                      </div>
-                    ))
+                  {s.sheets.length > 0 && (
+                    <div className="mt-0.5 @lg:hidden">
+                      <Sheets list={s.sheets} />
+                    </div>
                   )}
                 </td>
-                <td className="whitespace-nowrap border border-neutral-300 px-2 py-1.5 text-right tnum">{formatVnd(s.fee)}</td>
+                <td className="hidden border border-neutral-300 px-2 py-1.5 @lg:table-cell">
+                  {s.sheets.length === 0 ? <span className="text-neutral-400">Không có</span> : <Sheets list={s.sheets} />}
+                </td>
+                <td className="hidden whitespace-nowrap border border-neutral-300 px-2 py-1.5 text-right tnum @lg:table-cell">{formatVnd(s.fee)}</td>
               </tr>
             ))}
           </tbody>
           <tfoot className="table-row-group">
             <tr className="font-bold">
-              <td colSpan={4} className="border border-neutral-300 px-2 py-1.5 text-right">
-                Tổng cộng ({r.sessionsDone} buổi{cancelled ? `, ${cancelled} buổi huỷ không tính` : ''})
+              {/* Tờ hẹp chỉ còn cột ngày và nội dung, số tiền nằm trong cột ngày */}
+              <td colSpan={2} className="border border-neutral-300 px-2 py-1.5 text-right @lg:hidden">
+                {total}: <span className="tnum">{formatVnd(r.totalAmount)}</span>
               </td>
-              <td className="whitespace-nowrap border border-neutral-300 px-2 py-1.5 text-right tnum">{formatVnd(r.totalAmount)}</td>
+              <td colSpan={4} className="hidden border border-neutral-300 px-2 py-1.5 text-right @lg:table-cell">
+                {total}
+              </td>
+              <td className="hidden whitespace-nowrap border border-neutral-300 px-2 py-1.5 text-right tnum @lg:table-cell">{formatVnd(r.totalAmount)}</td>
             </tr>
           </tfoot>
         </table>
@@ -183,10 +197,10 @@ function ReportBody({ r, learning }: { r: Report; learning: LearningData }) {
       {otherWork.length > 0 && (
         <section className="print-avoid mt-5">
           <h2 className="mb-2 text-lg font-bold">Bài tập khác trong tháng</h2>
-          <ul className="grid gap-1 text-sm sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-1 text-sm @lg:grid-cols-2">
             {otherWork.slice(0, 10).map((a, i) => (
               <li key={i} className="flex justify-between gap-3 rounded-lg bg-neutral-100 px-3 py-1.5">
-                <span className="min-w-0 truncate">{a.examTitle}</span>
+                <span className="min-w-0">{a.examTitle}</span>
                 <span className="shrink-0 font-semibold">{a.score10 !== null ? `${fmtScore(a.score10)}/10` : STATUS_LABELS[a.status]}</span>
               </li>
             ))}
@@ -226,7 +240,7 @@ function ReportBody({ r, learning }: { r: Report; learning: LearningData }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl bg-neutral-100 px-4 py-3">
+    <div className="min-w-0 rounded-xl bg-neutral-100 px-4 py-3">
       <dt className="text-xs text-neutral-600">{label}</dt>
       <dd className="text-xl font-bold tnum">{value}</dd>
     </div>

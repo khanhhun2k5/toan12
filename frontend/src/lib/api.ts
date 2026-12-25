@@ -230,6 +230,9 @@ export const api = {
     parents: async () => (await get<{ parents?: ParentInfo[] }>('/users?role=parent')).parents ?? [],
     create: (b: CreateUserInput) => post<{ user: StudentInfo | ParentInfo }>('/users', b),
     update: (id: string, b: UpdateUserInput) => patch<{ user: StudentInfo | ParentInfo }>(`/users/${id}`, b),
+    /** Số dữ liệu sẽ mất nếu xoá người này */
+    usage: (id: string) => get<{ usage: { assignments: number; submitted: number; sessions: number; praises: number } }>(`/users/${id}/usage`),
+    remove: (id: string) => del<{ ok: true }>(`/users/${id}`),
     resetPassword: (id: string, password: string) => post<{ ok: true }>(`/users/${id}/reset-password`, { password }),
   },
   questions: {

@@ -1,0 +1,149 @@
+/* Font tự phục vụ cho bản in đề. Trình duyệt chỉ tải font đang được chọn. Nguồn và giấy phép: README.md cùng thư mục. */
+@font-face {
+  font-family: 'Print Latin Modern';
+  src: url('./lmroman10-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Print Latin Modern';
+  src: url('./lmroman10-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Print Latin Modern';
+  src: url('./lmroman10-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Print Latin Modern';
+  src: url('./lmroman10-bolditalic.woff2') format('woff2');
+  font-weight: 700;
+  font-style: italic;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Print Pagella';
+  src: url('./pagella-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Print Pagella';
+  src: url('./pagella-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Print Pagella';
+  src: url('./pagella-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Print Pagella';
+  src: url('./pagella-bolditalic.woff2') format('woff2');
+  font-weight: 700;
+  font-style: italic;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Print Schola';
+  src: url('./schola-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Print Schola';
+  src: url('./schola-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Print Schola';
+  src: url('./schola-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Print Schola';
+  src: url('./schola-bolditalic.woff2') format('woff2');
+  font-weight: 700;
+  font-style: italic;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Print Termes Math';
+  src: url('./termes-math.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Print XITS Math';
+  src: url('./xits-math.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Print Pagella Math';
+  src: url('./pagella-math.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Print Fira Math';
+  src: url('./fira-math.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
+/* Tờ đề: --print-text là font chữ, --print-math là font công thức (MathML) */
+.print-sheet {
+  font-family: var(--print-text);
+}
+.print-sheet .math-content math {
+  font-family: var(--print-math), math;
+  font-size: 1.05em;
+}
+/* Chữ tiếng Việt trong công thức (\text{...}) theo font chữ của đề */
+.print-sheet .math-content mtext,
+.print-sheet .math-content .katex .text,
+.print-sheet .math-content .katex .text .textrm {
+  font-family: var(--print-text);
+}
+.print-sheet .math-content math.tml-display {
+  margin: 0.6em 0;
+  justify-content: center;
+}
+/* Tailwind xoá padding mặc định của ô bảng MathML nên các dòng hệ phương trình bị sát nhau */
+.print-sheet .math-content mtd {
+  padding-block: 0.5ex;
+}
+.print-sheet .math-content .tml-jot > mtr > mtd {
+  padding-block: 0.7ex;
+}
+.print-sheet .math-content mo[form='prefix'] + mtable {
+  padding-left: 0.15em;
+}
+/* Bảng có kẻ khung: Temml đặt lề trong bằng 0 (inline) ở cột sát khung */
+.print-sheet .math-content mtd[style*='border-left']:first-child {
+  padding-left: 0.4em !important;
+}
+.print-sheet .math-content mtd[style*='border-right']:last-child {
+  padding-right: 0.4em !important;
+}

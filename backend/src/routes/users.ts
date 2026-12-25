@@ -1,8 +1,8 @@
-// /api/users — quản lý học sinh / phụ huynh (chỉ gia sư). Không xoá cứng, dùng active=false.
+// /api/users — quản lý học sinh / phụ huynh (chỉ gia sư). Ngừng học thì khoá (active=false); xoá là xoá hẳn.
 import { Hono } from 'hono';
 import type { AppEnv } from '../env';
 import { badRequest, conflict, forbidden, notFound, readJson, str, validation } from '../lib/http';
-import { nowIso, type Row } from '../lib/db';
+import { num, nowIso, type Row } from '../lib/db';
 import { newId } from '../lib/ids';
 import { hashPassword } from '../lib/password';
 import { requireAuth, requireRole } from '../middleware/auth';
@@ -130,6 +130,40 @@ userRoutes.patch('/:id', async (c) => {
   if (stmts.length) await db.batch(stmts);
   const { students, parents } = await loadUsers(db, { id });
   return c.json({ user: students[0] ?? parents[0] });
+});
+
+/** Người dùng xoá được: tồn tại và không phải gia sư. */
+async function deletable(db: D1Database, id: string): Promise<Row> {
+  const target = await db.prepare('SELECT id, role FROM users WHERE id = ?').bind(id).first<Row>();
+  if (!target) throw notFound('Không tìm thấy người dùng.');
+  if (target.role === 'tutor') throw forbidden('Không thể xoá tài khoản gia sư.');
+  return target;
+}
+
+/** Những gì sẽ mất nếu xoá, để hỏi lại gia sư trước khi xoá. */
+userRoutes.get('/:id/usage', async (c) => {
+  const db = c.env.DB;
+  const id = c.req.param('id');
+  await deletable(db, id);
+  const r = await db
+    .prepare(
+      `SELECT (SELECT COUNT(*) FROM assignments WHERE student_id = ?1) AS assignments,
+              (SELECT COUNT(*) FROM attempts WHERE student_id = ?1 AND submitted_at IS NOT NULL) AS submitted,
+              (SELECT COUNT(*) FROM sessions WHERE student_id = ?1) AS sessions,
+              (SELECT COUNT(*) FROM praises WHERE student_id = ?1) AS praises`,
+    )
+    .bind(id)
+    .first<Row>();
+  return c.json({ usage: { assignments: num(r?.assignments), submitted: num(r?.submitted), sessions: num(r?.sessions), praises: num(r?.praises) } });
+});
+
+/** Xoá hẳn. Khoá ngoại ON DELETE CASCADE xoá theo: liên kết, bài giao, bài làm, buổi học, học phí, lời khen. */
+userRoutes.delete('/:id', async (c) => {
+  const db = c.env.DB;
+  const id = c.req.param('id');
+  await deletable(db, id);
+  await db.prepare("DELETE FROM users WHERE id = ? AND role IN ('student', 'parent')").bind(id).run();
+  return c.json({ ok: true });
 });
 
 userRoutes.post('/:id/reset-password', async (c) => {

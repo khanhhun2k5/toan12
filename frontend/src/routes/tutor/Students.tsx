@@ -1,8 +1,8 @@
-// Quản lý học sinh và phụ huynh: thêm, sửa, khoá, đặt lại mật khẩu, liên kết phụ huynh với học sinh.
+// Quản lý học sinh và phụ huynh: thêm, sửa, khoá, xoá, đặt lại mật khẩu, liên kết phụ huynh với học sinh.
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowsClockwise, Copy, PencilSimple, Plus, UsersThree, Key, ChartLineUp } from '../../components/icons';
+import { ArrowsClockwise, Copy, PencilSimple, Plus, UsersThree, Key, ChartLineUp, Trash } from '../../components/icons';
 import { matchesSearch, searchNormalize, type ParentInfo, type StudentInfo } from '@toan12/shared';
 import { firstName, fmtPct, fmtScore } from '../../lib/format';
 import { api } from '../../lib/api';
@@ -33,6 +33,7 @@ export function Students() {
   const fit = useNoScroll();
   const [dialog, setDialog] = useState<{ mode: 'add' | 'edit'; person?: Person } | null>(null);
   const [reset, setReset] = useState<Person | null>(null);
+  const [removing, setRemoving] = useState<Person | null>(null);
   const q = useQuery({ queryKey: ['users'], queryFn: () => api.users.list() });
 
   const parents = q.data?.parents ?? [];
@@ -54,6 +55,12 @@ export function Students() {
       <IconButton label={`Đặt lại mật khẩu ${p.displayName}`} className="!size-9 pointer-coarse:!size-11" onClick={() => setReset(p)}>
         <Key size={18} aria-hidden />
       </IconButton>
+      {/* Điện thoại hẹp: nút xoá nằm trong hộp Sửa thông tin */}
+      {fit && (
+        <IconButton label={`Xoá ${p.displayName}`} className="!size-9 pointer-coarse:!size-11 hover:!bg-bad-soft hover:text-bad" onClick={() => setRemoving(p)}>
+          <Trash size={18} aria-hidden />
+        </IconButton>
+      )}
     </div>
   );
   const avatar = (p: Person) => (
@@ -158,7 +165,7 @@ export function Students() {
                         ) : (
                           <th className="w-40 font-medium">Số điện thoại</th>
                         )}
-                        <th className={tab === 'student' ? 'w-48' : 'w-24'}>
+                        <th className={tab === 'student' ? 'w-60' : 'w-32'}>
                           <span className="sr-only">Thao tác</span>
                         </th>
                       </tr>
@@ -215,8 +222,12 @@ export function Students() {
           </Card>
         )}
       </Async>
-      <PersonDialog state={dialog} role={tab} students={students} parents={parents} onClose={() => setDialog(null)} />
+      <PersonDialog state={dialog} role={tab} students={students} parents={parents} onClose={() => setDialog(null)} onRemove={(p) => {
+        setDialog(null);
+        setRemoving(p);
+      }} />
       <ResetDialog person={reset} onClose={() => setReset(null)} />
+      <RemoveDialog person={removing} onClose={() => setRemoving(null)} />
     </Page>
   );
 }
@@ -259,7 +270,7 @@ function PasswordField({ value, onChange }: { value: string; onChange: (v: strin
   );
 }
 
-function PersonDialog({ state, role, students, parents, onClose }: { state: { mode: 'add' | 'edit'; person?: Person } | null; role: Tab; students: StudentInfo[]; parents: ParentInfo[]; onClose: () => void }) {
+function PersonDialog({ state, role, students, parents, onClose, onRemove }: { state: { mode: 'add' | 'edit'; person?: Person } | null; role: Tab; students: StudentInfo[]; parents: ParentInfo[]; onClose: () => void; onRemove: (p: Person) => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   const edit = state?.mode === 'edit' ? state.person : undefined;
@@ -412,7 +423,96 @@ function PersonDialog({ state, role, students, parents, onClose }: { state: { mo
           <Switch checked={active} onChange={setActive} label="Cho phép đăng nhập" />
         </div>
       )}
+      {edit && (
+        <Button variant="ghost" className="justify-self-start text-bad!" onClick={() => onRemove(edit)}>
+          <Trash size={18} aria-hidden /> Xoá {edit.role === 'student' ? 'học sinh' : 'phụ huynh'}
+        </Button>
+      )}
       <FormErrors error={save.error} />
+    </Dialog>
+  );
+}
+
+/** Xoá hẳn. Học sinh đã có dữ liệu thì phải gõ lại tên, vì không hoàn tác được. */
+function RemoveDialog({ person, onClose }: { person: Person | null; onClose: () => void }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [typed, setTyped] = useState('');
+  useEffect(() => setTyped(''), [person]);
+  const student = person?.role === 'student';
+  const usage = useQuery({ queryKey: ['user-usage', person?.id], queryFn: () => api.users.usage(person!.id), enabled: student, staleTime: 0, gcTime: 0 });
+  const u = usage.data?.usage;
+  const lost = u ? ([[u.assignments, 'bài đã giao'], [u.submitted, 'bài đã nộp'], [u.sessions, 'buổi học'], [u.praises, 'lời khen']] as const).filter(([n]) => n > 0) : [];
+  const done = (msg: string) => {
+    toast.success(msg);
+    // Xoá học sinh làm đổi cả tổng quan, bài tập, buổi học, lương
+    void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'user-usage' });
+    onClose();
+  };
+  const remove = useMutation({ mutationFn: (p: Person) => api.users.remove(p.id), onSuccess: (_, p) => done(`Đã xoá ${p.displayName}.`) });
+  const lock = useMutation({ mutationFn: (p: Person) => api.users.update(p.id, { active: false }), onSuccess: (_, p) => done(`Đã khoá ${p.displayName}. Dữ liệu vẫn được giữ.`) });
+  useEffect(() => {
+    remove.reset();
+    lock.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [person]);
+  const same = (s: string) => searchNormalize(s).trim();
+  const ready = !student || (!!u && (lost.length === 0 || same(typed) === same(person!.displayName)));
+  const busy = remove.isPending || lock.isPending;
+  return (
+    <Dialog
+      open={!!person}
+      onClose={onClose}
+      title={`Xoá ${student ? 'học sinh' : 'phụ huynh'}: ${person?.displayName ?? ''}`}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Huỷ
+          </Button>
+          <Button variant="danger" onClick={() => remove.mutate(person!)} loading={remove.isPending} disabled={!ready || busy}>
+            Xoá hẳn
+          </Button>
+        </>
+      }
+    >
+      {student ? (
+        <>
+          {usage.isPending && <ListSkeleton rows={1} className="h-16" />}
+          {u && (
+            <div className="grid gap-2">
+              <p>{lost.length ? 'Sẽ mất hẳn, không hoàn tác được:' : 'Học sinh này chưa có bài tập hay buổi học nào. Xoá rồi không hoàn tác được.'}</p>
+              {lost.length > 0 && (
+                <ul className="flex flex-wrap gap-2">
+                  {lost.map(([n, label]) => (
+                    <li key={label}>
+                      <Chip tone="bad">
+                        {n} {label}
+                      </Chip>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {u.sessions > 0 && <p className="text-sm text-muted">Học phí của em cũng bị trừ khỏi thu nhập các tháng trước.</p>}
+            </div>
+          )}
+          {lost.length > 0 && person?.active && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-2.5">
+              <p className="min-w-0 flex-1 text-sm">Em chỉ ngừng học? Khoá tài khoản để giữ lại toàn bộ dữ liệu.</p>
+              <Button small variant="secondary" onClick={() => lock.mutate(person)} loading={lock.isPending} disabled={busy}>
+                Khoá tài khoản
+              </Button>
+            </div>
+          )}
+          {lost.length > 0 && (
+            <Field label={`Gõ "${person?.displayName}" để xác nhận xoá`}>
+              <TextInput value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} />
+            </Field>
+          )}
+        </>
+      ) : (
+        <p>Phụ huynh sẽ không đăng nhập được nữa. Dữ liệu học tập của con vẫn được giữ. Không hoàn tác được.</p>
+      )}
+      <FormErrors error={usage.error ?? remove.error ?? lock.error} />
     </Dialog>
   );
 }

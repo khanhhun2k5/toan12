@@ -1,4 +1,5 @@
 // Tình hình học tập một tháng trong báo cáo gửi phụ huynh. Màu cố định (nền trắng) để ảnh và bản in giống nhau.
+// Chia cột theo bề ngang tờ báo cáo (@lg:), không theo màn hình; cột luôn là minmax(0,1fr) để chữ dài không đẩy khung ra ngoài lề.
 import type { ReactNode } from 'react';
 import { TARGET_SCORE, averageScore, focusTopic, learningGaps, monthLearning, onTimeRate, type LearningAttempt, type LearningData } from '@toan12/shared';
 import { fmtDate, fmtPct, fmtScore } from '../../lib/format';
@@ -21,29 +22,29 @@ export function MonthReport({ data, month }: { data: LearningData; month: string
   const topics = gaps.slice(0, 6); // mất nhiều điểm nhất lên trước
   const inMonth = new Set(cur.attempts.map((a) => a.id));
   return (
-    <section className="print-avoid mb-6">
-      <h2 className="mb-2 text-lg font-bold">Tình hình học tập</h2>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <section className="mb-6">
+      <h2 className="mb-2 break-after-avoid text-lg font-bold">Tình hình học tập</h2>
+      <dl className="print-avoid grid grid-cols-2 gap-3 @lg:grid-cols-4">
         <Tile icon={Target} label="Điểm trung bình" value={avg === null ? 'Chưa có' : `${fmtScore(avg, 1)}/10`} delta={avg !== null && before !== null ? avg - before : null} />
         <Tile icon={ClipboardText} label="Bài đã nộp" value={String(cur.attempts.length)} />
         <Tile icon={CheckCircle} label="Nộp đúng hạn" value={onTime ? `${onTime.onTime}/${onTime.total}` : 'Chưa có'} />
         <Tile icon={Star} label="Tinh thần" value={mood === null ? 'Chưa có' : `${fmtScore(mood, 1)}/5`} />
       </dl>
       {recent.length > 0 && (
-        <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <div className="print-avoid mt-3 grid grid-cols-1 gap-3 @lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
           <Panel title="Điểm các bài gần đây">
             <Scores list={recent} inMonth={inMonth} />
           </Panel>
           <Panel title="Kết quả theo chủ đề trong tháng">
             {topics.length ? (
-              <ul className="grid gap-2 text-[13px]">
+              <ul className="grid grid-cols-1 gap-2 text-[13px]">
                 {topics.map((g) => (
                   <li key={g.label}>
-                    <div className="flex justify-between gap-2 leading-5">
-                      <span className="min-w-0 truncate">{g.label}</span>
+                    <div className="flex items-end justify-between gap-2 leading-[1.35]">
+                      <span className="min-w-0 break-words">{g.label}</span>
                       <b className="tnum">{fmtPct(g.ratio)}</b>
                     </div>
-                    <div className="h-2 rounded-full bg-neutral-200">
+                    <div className="mt-0.5 h-2 rounded-full bg-neutral-200">
                       <div className="h-2 rounded-full" style={{ width: fmtPct(g.ratio), background: g === focus ? FOCUS : BLUE }} />
                     </div>
                   </li>
@@ -56,7 +57,7 @@ export function MonthReport({ data, month }: { data: LearningData; month: string
         </div>
       )}
       {focus && (
-        <p className="mt-3 rounded-xl border-l-4 bg-neutral-100 px-4 py-2 text-sm" style={{ borderColor: FOCUS }}>
+        <p className="print-avoid mt-3 break-words rounded-xl border-l-4 bg-neutral-100 px-4 py-2 text-sm" style={{ borderColor: FOCUS }}>
           Nên ôn thêm: <b>{focus.label}</b>, phần em đang mất nhiều điểm (đạt {fmtPct(focus.ratio)}).
         </p>
       )}
@@ -68,7 +69,7 @@ function Tile({ icon: I, label, value, delta }: { icon: Icon; label: string; val
   const d = delta ? Math.round(delta * 10) / 10 : 0;
   const Arrow = d > 0 ? ArrowUp : ArrowDown;
   return (
-    <div className="rounded-xl border border-neutral-300 px-3 py-2">
+    <div className="min-w-0 rounded-xl border border-neutral-300 px-3 py-2">
       <dt className="flex items-center gap-1 text-xs text-neutral-600">
         <I size={15} className="shrink-0 text-blue-700" aria-hidden /> {label}
       </dt>
@@ -83,7 +84,7 @@ function Tile({ icon: I, label, value, delta }: { icon: Icon; label: string; val
 }
 
 const Panel = ({ title, children }: { title: string; children: ReactNode }) => (
-  <div className="rounded-xl border border-neutral-300 p-3">
+  <div className="min-w-0 rounded-xl border border-neutral-300 p-3">
     <h3 className="mb-2 text-sm font-semibold">{title}</h3>
     {children}
   </div>

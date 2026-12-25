@@ -40,8 +40,10 @@ Mật khẩu: PBKDF2-SHA256, 100 000 vòng (giới hạn tối đa của Workers
 | POST | `/users` | `{ role: 'student'\|'parent', username, password, displayName, school?, note?, phone?, childIds?: string[] }` → `{ user: StudentInfo\|ParentInfo }`. Username: 3–32 ký tự `[a-z0-9._-]`. Trùng → 409. |
 | PATCH | `/users/:id` | `{ displayName?, active?, school?, note?, phone?, childIds? }` → `{ user }` (vô hiệu hoá → tăng token_version) |
 | POST | `/users/:id/reset-password` | `{ password }` → `{ ok: true }` |
+| GET | `/users/:id/usage` | → `{ usage: { assignments, submitted, sessions, praises } }`: số dữ liệu sẽ mất nếu xoá |
+| DELETE | `/users/:id` | → `{ ok: true }`. Xoá hẳn học sinh hoặc phụ huynh; gia sư → 403 |
 
-Không có xoá cứng người dùng (giữ lịch sử học tập) — dùng `active=false`.
+Xoá học sinh thì xoá theo bài giao, bài làm, buổi học, học phí, lời khen (`ON DELETE CASCADE`). Xoá phụ huynh chỉ mất tài khoản và liên kết với con. Ngừng học mà muốn giữ lịch sử: dùng `active=false`.
 
 ## Câu hỏi — `/api/questions` (chỉ gia sư)
 

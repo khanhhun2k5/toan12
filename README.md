@@ -23,6 +23,7 @@
   <img src="https://img.shields.io/badge/Tailwind_CSS-4-1f5fd6?logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4">
   <img src="https://img.shields.io/badge/Hono-4-14264f?logo=hono&logoColor=white" alt="Hono 4">
   <img src="https://img.shields.io/badge/Cloudflare-Workers_+_D1-14264f?logo=cloudflare&logoColor=white" alt="Cloudflare Workers và D1">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-14743f" alt="Giấy phép MIT"></a>
 </p>
 
 <picture>
@@ -36,7 +37,7 @@
 |---|---|---|
 | Ngân hàng câu hỏi LaTeX, hình TikZ, nhập từ `ex_test` | Làm bài từng câu, tự lưu nháp, tạm dừng khi được phép | Kết quả học tập của con |
 | Ra đề nhanh: chọn nội dung, nhận gợi ý, đổi từng câu, giao bài | Xem điểm, đáp án và lời giải ngay sau khi nộp | Bài đã giao, bài quá hạn |
-| Trình chiếu khi dạy, in đề ra A4 hoặc PDF | Biết chủ đề nào mất nhiều điểm nhất | Lịch và nhận xét từng buổi học |
+| Trình chiếu khi dạy, in đề ra A4 hoặc PDF với font chữ, font công thức tuỳ chọn | Biết chủ đề nào mất nhiều điểm nhất | Lịch và nhận xét từng buổi học |
 | Lịch dạy cố định, nhật ký buổi học kèm phiếu | XP, huy hiệu và lời khen của thầy/cô | Học phí từng tháng |
 | Học phí 12 tháng, báo cáo tháng có mã QR nhận tiền | | In đề của con |
 
@@ -173,4 +174,8 @@ Sao lưu, bật AI và nạp đề soạn sẵn: xem [Cài đặt và triển kh
 
 ## Mã nguồn mở đã dùng
 
-[React](https://github.com/react/react), [Vite](https://github.com/vitejs/vite), [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss), [Hono](https://github.com/honojs/hono), [TanStack Query](https://github.com/TanStack/query), [KaTeX](https://github.com/KaTeX/KaTeX), [MathLive](https://github.com/arnog/mathlive), [Tabler Icons](https://github.com/tabler/tabler-icons), [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro). Bố cục trang đăng nhập tham khảo [shadcn/ui](https://github.com/shadcn-ui/ui).
+[React](https://github.com/react/react), [Vite](https://github.com/vitejs/vite), [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss), [Hono](https://github.com/honojs/hono), [TanStack Query](https://github.com/TanStack/query), [KaTeX](https://github.com/KaTeX/KaTeX), [Temml](https://github.com/ronkok/Temml), [MathLive](https://github.com/arnog/mathlive), [Tabler Icons](https://github.com/tabler/tabler-icons), [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro). Bố cục trang đăng nhập tham khảo [shadcn/ui](https://github.com/shadcn-ui/ui).
+
+## Giấy phép
+
+Phát hành theo [giấy phép MIT](LICENSE): được tự do dùng, sửa và chia sẻ, kể cả cho mục đích thương mại, miễn là giữ lại thông báo bản quyền. Các font cho bản in đề có [giấy phép riêng](frontend/src/assets/print-fonts/README.md).

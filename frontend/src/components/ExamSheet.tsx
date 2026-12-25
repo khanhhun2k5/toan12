@@ -3,8 +3,9 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowLeft, Printer } from './icons';
 import { toPlainText, type PrintableQuestion, type QuestionType } from '@toan12/shared';
-import { Button, cx } from './ui';
-import { MathText } from './MathText';
+import { Button, Select, cx } from './ui';
+import { MathEngineContext, MathText, defaultMathEngine } from './MathText';
+import { MATH_FONTS, TEXT_FONTS, printWhenReady, usePrintFonts } from '../lib/printFonts';
 import { OPTION_LABELS, TF_LABELS } from './QuestionView';
 
 /** Câu để in; `answer`/`solution` chỉ có khi người xem được phép thấy đáp án */
@@ -45,6 +46,7 @@ interface Props {
 export function ExamSheet({ title, description, durationMin, kicker, studentName, aside, subject, questions, backTo, canShowAnswers, answersNote, defaultAnswers = false, defaultWorkspace = false }: Props) {
   const [withAnswers, setWithAnswers] = useState(defaultAnswers);
   const [workspace, setWorkspace] = useState(defaultWorkspace);
+  const fonts = usePrintFonts();
   // Tên trang chính là tên file PDF trình duyệt gợi ý
   useEffect(() => {
     document.title = title;
@@ -71,60 +73,89 @@ export function ExamSheet({ title, description, durationMin, kicker, studentName
             <input type="checkbox" checked={workspace} onChange={(e) => setWorkspace(e.target.checked)} className="size-5 accent-[var(--primary)]" />
             Chừa chỗ làm bài
           </label>
-          <Button className="ml-auto" onClick={() => window.print()}>
+          <Button className="ml-auto" onClick={() => void printWhenReady()} loading={fonts.loading}>
             <Printer size={20} aria-hidden /> In / Lưu PDF
           </Button>
         </div>
+        <div className="mx-auto flex max-w-[210mm] flex-wrap gap-x-5 gap-y-2 px-4 pb-2">
+          <FontSelect label="Font chữ" value={fonts.text.id} options={TEXT_FONTS} onChange={(text) => fonts.set({ text })} />
+          <FontSelect label="Font công thức" value={fonts.math.id} options={MATH_FONTS} onChange={(math) => fonts.set({ math })} />
+        </div>
+        {fonts.failed && (
+          <p role="alert" className="mx-auto max-w-[210mm] px-4 pb-2 text-sm text-bad">
+            Chưa tải được font công thức này nên đề đang dùng font LaTeX. Hãy kiểm tra mạng rồi tải lại trang.
+          </p>
+        )}
         <p className="mx-auto max-w-[210mm] px-4 pb-2 text-sm text-muted">
           {!canShowAnswers && answersNote ? answersNote + ' ' : ''}Muốn tải file PDF: trong hộp thoại in, chọn máy in "Lưu dưới dạng PDF".
         </p>
       </div>
 
-      <article className="mx-auto my-6 max-w-[210mm] bg-white p-5 sm:p-[14mm] text-[15px] leading-relaxed text-black shadow-lg print:my-0 print:max-w-none print:p-0 print:shadow-none">
-        <header className="mb-5 border-b-2 border-black pb-3">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              {kicker && <p className="text-sm font-bold tracking-wide">{kicker}</p>}
-              <h1 className="text-xl font-bold leading-snug">{title}</h1>
-              {description && <p className="mt-1 text-sm">{description}</p>}
+      <MathEngineContext value={fonts.engine ?? defaultMathEngine}>
+        <article style={fonts.style} className="print-sheet mx-auto my-6 max-w-[210mm] bg-white p-5 sm:p-[14mm] text-[15px] leading-relaxed text-black shadow-lg print:my-0 print:max-w-none print:p-0 print:shadow-none">
+          <header className="mb-5 border-b-2 border-black pb-3">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                {kicker && <p className="text-sm font-bold tracking-wide">{kicker}</p>}
+                <h1 className="text-xl font-bold leading-snug">{title}</h1>
+                {description && <p className="mt-1 text-sm">{description}</p>}
+              </div>
+              <div className="shrink-0 text-right text-sm">
+                {aside}
+                {durationMin && <p>Thời gian: {durationMin} phút</p>}
+                <p className="tnum">{questions.length} câu</p>
+              </div>
             </div>
-            <div className="shrink-0 text-right text-sm">
-              {aside}
-              {durationMin && <p>Thời gian: {durationMin} phút</p>}
-              <p className="tnum">{questions.length} câu</p>
-            </div>
-          </div>
-          <p className="mt-3 text-sm">
-            Họ và tên: {studentName ? <b>{studentName}</b> : <span className="inline-block w-64 border-b border-dotted border-black" />}
-            {subject && <span className="ml-6">Nội dung: {subject}</span>}
-          </p>
-        </header>
+            <p className="mt-3 text-sm">
+              Họ và tên: {studentName ? <b>{studentName}</b> : <span className="inline-block w-64 border-b border-dotted border-black" />}
+              {subject && <span className="ml-6">Nội dung: {subject}</span>}
+            </p>
+          </header>
 
-        {numbered.map((sec) => (
-          <section key={sec.type} className="mb-5">
-            <h2 className="font-bold">{sec.title}</h2>
-            <p className="mb-3 text-sm italic">{sec.hint}</p>
-            <ol className="grid grid-cols-1 gap-4">
-              {sec.items.map(({ q, n }) => (
-                <li key={q.id} className="print-avoid">
-                  <PrintQuestion q={q} n={n} workspace={workspace} />
-                </li>
-              ))}
-            </ol>
-          </section>
-        ))}
+          {numbered.map((sec) => (
+            <section key={sec.type} className="mb-5">
+              <h2 className="font-bold">{sec.title}</h2>
+              <p className="mb-3 text-sm italic">{sec.hint}</p>
+              <ol className="grid grid-cols-1 gap-4">
+                {sec.items.map(({ q, n }) => (
+                  <li key={q.id} className="print-avoid">
+                    <PrintQuestion q={q} n={n} workspace={workspace} />
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))}
 
-        {canShowAnswers && withAnswers && <AnswerKey sections={numbered} />}
-      </article>
+          {canShowAnswers && withAnswers && <AnswerKey sections={numbered} />}
+        </article>
+      </MathEngineContext>
     </div>
   );
 }
 
+function FontSelect({ label, value, options, onChange }: { label: string; value: string; options: { id: string; label: string }[]; onChange: (id: string) => void }) {
+  return (
+    <label className="flex min-w-0 flex-1 basis-72 items-center gap-2 text-sm">
+      <span className="shrink-0">{label}</span>
+      <Select value={value} onChange={(e) => onChange(e.target.value)} className="min-w-0">
+        {options.map((f) => (
+          <option key={f.id} value={f.id}>
+            {f.label}
+          </option>
+        ))}
+      </Select>
+    </label>
+  );
+}
+
+/** Ô đánh dấu vẽ bằng viền, vì ký tự ☐ không có trong mọi font */
+const Box = () => <span className="ml-2 inline-block size-3 border border-black align-[-1px]" aria-hidden />;
+
 function PrintQuestion({ q, n, workspace }: { q: SheetQuestion; n: number; workspace: boolean }) {
   return (
     <div>
-      <div className="flex gap-1.5">
-        <b className="shrink-0">Câu {n}.</b>
+      <div className="flex items-baseline gap-1.5">
+        <b className="shrink-0 text-[17px]">Câu {n}.</b>
         <div className="min-w-0 flex-1">
           <MathText source={q.content} figures={q.figures} />
         </div>
@@ -132,8 +163,8 @@ function PrintQuestion({ q, n, workspace }: { q: SheetQuestion; n: number; works
       {q.type === 'mcq' && (
         <ol className={cx('mt-1.5 grid gap-x-4 gap-y-1 pl-6', optionCols(q.options))}>
           {q.options.map((o, i) => (
-            <li key={i} className="flex gap-1.5">
-              <b className="shrink-0">{OPTION_LABELS[i]}.</b>
+            <li key={i} className="flex items-baseline gap-1.5">
+              <b className="shrink-0 text-[17px]">{OPTION_LABELS[i]}.</b>
               <MathText source={o} figures={q.figures} />
             </li>
           ))}
@@ -142,12 +173,12 @@ function PrintQuestion({ q, n, workspace }: { q: SheetQuestion; n: number; works
       {q.type === 'tf' && (
         <ol className="mt-1.5 grid gap-1 pl-6">
           {q.options.map((o, i) => (
-            <li key={i} className="flex items-start gap-1.5">
-              <b className="shrink-0">{TF_LABELS[i]})</b>
+            <li key={i} className="flex items-baseline gap-1.5">
+              <b className="shrink-0 text-[17px]">{TF_LABELS[i]})</b>
               <div className="min-w-0 flex-1">
                 <MathText source={o} figures={q.figures} />
               </div>
-              <span className="shrink-0 whitespace-nowrap pl-3 text-sm">☐ Đúng &nbsp; ☐ Sai</span>
+              <span className="shrink-0 whitespace-nowrap pl-3 text-sm"><Box /> Đúng <Box /> Sai</span>
             </li>
           ))}
         </ol>
@@ -192,8 +223,8 @@ function AnswerKey({ sections }: { sections: { type: QuestionType; items: { q: S
         {all
           .filter(({ q }) => q.solution?.trim())
           .map(({ q, n }) => (
-            <li key={q.id} className="print-avoid flex gap-1.5">
-              <b className="shrink-0">Câu {n}.</b>
+            <li key={q.id} className="print-avoid flex items-baseline gap-1.5">
+              <b className="shrink-0 text-[17px]">Câu {n}.</b>
               <div className="min-w-0 flex-1">
                 <MathText source={q.solution ?? ''} figures={q.figures} />
               </div>

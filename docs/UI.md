@@ -133,7 +133,7 @@ Quy ước số: mục tiêu 8 điểm; chủ đề dưới 3 câu không kết 
 - `/t/salary`: học phí từng em trong tháng và bảng thu học phí 12 tháng (`PaymentGrid`: hàng là học sinh, cột là tháng); dải trái có 12 ô tháng kèm dấu đã thu / chưa thu, và chọn học sinh.
 - `/t/report/:studentId/:month`: tình hình học tập trong tháng (`MonthReport`), các buổi học, học phí, mã QR nhận tiền (`PaymentQrForm`, có cả ở Cài đặt).
 - `/t/questions` và soạn đề: hai cách lấy câu, Theo đề (mặc định, `ExamPicker`) và Cả ngân hàng (bộ lọc chủ đề, dạng bài, mức độ).
-- `/t/students`: tab Học sinh / Phụ huynh, tìm kiếm, thêm (form tạo tài khoản: tên hiển thị, tên đăng nhập gợi ý tự động không dấu, mật khẩu ngẫu nhiên có nút sao chép), sửa, khoá, đặt lại mật khẩu, liên kết phụ huynh ↔ học sinh.
+- `/t/students`: tab Học sinh / Phụ huynh, tìm kiếm, thêm (form tạo tài khoản: tên hiển thị, tên đăng nhập gợi ý tự động không dấu, mật khẩu ngẫu nhiên có nút sao chép), sửa, khoá, xoá, đặt lại mật khẩu, liên kết phụ huynh ↔ học sinh. Xoá học sinh đã có dữ liệu: hộp thoại liệt kê những gì sẽ mất, gợi ý khoá, bắt gõ lại tên.
 - `/t/students/:id`: hồ sơ HS: nút "Ra đề cho học sinh này", "Gửi lời khen"; tab Kết quả (dashboard), Bài đã giao, Buổi học, Khích lệ.
 - `/t/salary`: chọn tháng; thẻ lớn tổng tiền + số buổi; bảng từng học sinh (số buổi × đơn giá = thành tiền, công tắc "Đã thanh toán"); biểu đồ cột thu nhập 12 tháng; nút "Sao chép tin nhắn báo học phí" (văn bản gọn gửi qua Zalo: "Học phí tháng 11/2026 của em X: 8 buổi × 200.000đ = 1.600.000đ").
 - `/t/settings`: đơn giá mỗi buổi, đổi mật khẩu, "Xuất toàn bộ câu hỏi (ex_test .tex)" (tạo file ở client bằng `toExTest`).
@@ -148,6 +148,8 @@ Quy ước số: mục tiêu 8 điểm; chủ đề dưới 3 câu không kết 
 ### Phụ huynh `/p`
 - `/p`: thẻ từng con (tên, điểm gần nhất, BTVN chưa làm, chuỗi, cấp).
 - `/p/print/:assignmentId`: in đề của con (A4 / PDF). Đáp án chỉ có sau khi con nộp.
+- Trang in đề (gia sư và phụ huynh) chọn được font chữ và font công thức, nhớ trên trình duyệt. Font do website tự phục vụ nên bản in giống nhau trên mọi máy: danh sách ở `lib/printFonts.ts`, tệp và giấy phép ở `assets/print-fonts/`. LaTeX dùng KaTeX, các font công thức khác dùng Temml (MathML).
+- Báo cáo gửi phụ huynh chia cột theo bề ngang tờ báo cáo (`@container`, `@lg:`), không theo màn hình. Lưới chứa chữ phải khai báo `grid-cols-1` hoặc `minmax(0,1fr)` để tên chủ đề dài tự xuống dòng thay vì tràn lề.
 - `/p/child/:id`: tab Kết quả, Bài tập, Buổi học, Khích lệ, Học phí (số tiền, trạng thái và lịch các buổi trong tháng).
 
 ## 6b. Quy tắc trải nghiệm bắt buộc
