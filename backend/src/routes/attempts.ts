@@ -5,7 +5,7 @@ import type { AppEnv } from '../env';
 import { HttpError, badRequest, conflict, forbidden, notFound, readJson } from '../lib/http';
 import { nowIso, parseJson, type Row } from '../lib/db';
 import { assertCanViewStudent, requireAuth, requireRole } from '../middleware/auth';
-import { ATTEMPT_SELECT, buildResult, mergeAnswers, parseSnapshot } from '../services/attempts';
+import { ATTEMPT_SELECT, buildResult, buildStart, isPastTimeLimit, mergeAnswers, parseSnapshot, pausedMsAt } from '../services/attempts';
 import { factFromGrading, loadFacts } from '../services/rewardFacts';
 import { loadReport, sanitizeEvents, upsertStatement } from '../services/integrity';
 
@@ -21,11 +21,11 @@ async function loadAttempt(db: D1Database, id: string): Promise<Row> {
 /** Thời gian ân hạn sau khi hết giờ (mạng chậm, tự nộp từ trình duyệt). */
 const GRACE_MS = 2 * 60_000;
 
-/** Đã quá hạn giờ làm bài (started_at + duration + ân hạn)? Đề không giới hạn thời gian → false. */
-function isPastTimeLimit(row: Row, now = Date.now()): boolean {
-  const dur = row.duration_min as number | null;
-  if (!dur) return false;
-  return now > Date.parse(row.started_at as string) + dur * 60_000 + GRACE_MS;
+const timeUp = (row: Row) => new HttpError(409, 'Đã hết giờ làm bài, hãy nộp bài.', 'TIME_UP', undefined, { attemptId: row.id });
+
+/** Mọi thao tác ghi khi đang tạm dừng (kể cả từ tab/máy khác) đều bị từ chối: phải bấm "Làm tiếp" trước. */
+function assertNotPaused(row: Row) {
+  if (row.paused_at) throw new HttpError(409, 'Bài đang tạm dừng, em bấm "Làm tiếp" trước nhé.', 'PAUSED');
 }
 
 function assertNotCancelled(row: Row) {
@@ -46,15 +46,59 @@ attemptRoutes.put('/:id/answers', requireRole('student'), async (c) => {
   if (row.student_id !== c.get('user').id) throw forbidden();
   if (row.submitted_at) throw conflict('Bài đã nộp, không thể sửa câu trả lời.', { attemptId: row.id });
   assertNotCancelled(row);
-  if (isPastTimeLimit(row)) throw new HttpError(409, 'Đã hết giờ làm bài, hãy nộp bài.', 'TIME_UP', undefined, { attemptId: row.id });
+  assertNotPaused(row);
+  if (isPastTimeLimit(row, GRACE_MS)) throw timeUp(row);
   const raw = readAnswers(await readJson(c), true);
   const merged = mergeAnswers(parseSnapshot(row), parseJson<Record<string, StudentAnswer>>(row.answers, {}), raw);
   const res = await db
-    .prepare('UPDATE attempts SET answers = ? WHERE id = ? AND submitted_at IS NULL')
+    .prepare('UPDATE attempts SET answers = ? WHERE id = ? AND submitted_at IS NULL AND paused_at IS NULL')
     .bind(JSON.stringify(merged), row.id)
     .run();
-  if (res.meta.changes === 0) throw conflict('Bài đã nộp, không thể sửa câu trả lời.', { attemptId: row.id });
+  if (res.meta.changes === 0) {
+    // Vừa bị nộp hoặc tạm dừng ở một request song song
+    assertNotPaused(await loadAttempt(db, row.id as string));
+    throw conflict('Bài đã nộp, không thể sửa câu trả lời.', { attemptId: row.id });
+  }
   return c.json({ ok: true, savedAt: nowIso() });
+});
+
+// Tạm dừng: lưu câu trả lời và dừng đồng hồ trong cùng một câu lệnh. Phản hồi không còn nội dung đề.
+attemptRoutes.post('/:id/pause', requireRole('student'), async (c) => {
+  const db = c.env.DB;
+  const id = c.req.param('id');
+  const row = await loadAttempt(db, id);
+  if (row.student_id !== c.get('user').id) throw forbidden();
+  if (row.submitted_at) throw conflict('Bài đã nộp.', { attemptId: row.id });
+  assertNotCancelled(row);
+  if (!row.allow_pause) throw forbidden('Gia sư không cho phép tạm dừng bài này.');
+  if (row.paused_at) return c.json(buildStart(row));
+  // Không có ân hạn: hết giờ thì phải nộp, không được dừng để kéo dài.
+  if (isPastTimeLimit(row, 0)) throw timeUp(row);
+  const raw = readAnswers(await readJson(c), false);
+  const merged = mergeAnswers(parseSnapshot(row), parseJson<Record<string, StudentAnswer>>(row.answers, {}), raw);
+  await db
+    .prepare('UPDATE attempts SET answers = ?, paused_at = ?, pause_count = pause_count + 1 WHERE id = ? AND submitted_at IS NULL AND paused_at IS NULL')
+    .bind(JSON.stringify(merged), nowIso(), id)
+    .run();
+  const after = await loadAttempt(db, id);
+  if (after.submitted_at) throw conflict('Bài đã nộp.', { attemptId: id });
+  return c.json(buildStart(after));
+});
+
+// Làm tiếp: cộng thời gian vừa nghỉ vào paused_ms. Điều kiện paused_at = ? để bấm hai lần không cộng đôi.
+attemptRoutes.post('/:id/resume', requireRole('student'), async (c) => {
+  const db = c.env.DB;
+  const id = c.req.param('id');
+  const row = await loadAttempt(db, id);
+  if (row.student_id !== c.get('user').id) throw forbidden();
+  if (row.submitted_at) throw conflict('Bài đã nộp.', { attemptId: row.id });
+  assertNotCancelled(row);
+  if (!row.paused_at) return c.json(buildStart(row));
+  await db
+    .prepare('UPDATE attempts SET paused_ms = ?, paused_at = NULL WHERE id = ? AND paused_at = ? AND submitted_at IS NULL')
+    .bind(Math.round(pausedMsAt(row)), id, row.paused_at)
+    .run();
+  return c.json(buildStart(await loadAttempt(db, id)));
 });
 
 // Nhật ký giám sát: rời tab, chuyển cửa sổ, thoát toàn màn hình, sao chép. Chỉ ghi khi bài chưa nộp.
@@ -78,9 +122,10 @@ attemptRoutes.post('/:id/submit', requireRole('student'), async (c) => {
   if (row.student_id !== me.id) throw forbidden();
   if (row.submitted_at) throw conflict('Bạn đã nộp bài này rồi.', { attemptId: row.id });
   assertNotCancelled(row);
+  assertNotPaused(row);
   const body = readAnswers(await readJson(c), false);
   // Quá giờ: chỉ chấm các câu trả lời đã lưu trước hạn, bỏ qua câu trả lời gửi kèm lúc nộp.
-  const raw = isPastTimeLimit(row) ? undefined : body;
+  const raw = isPastTimeLimit(row, GRACE_MS) ? undefined : body;
 
   // Chấm CHỈ trên snapshot đã đóng băng lúc bắt đầu.
   const snapshot = parseSnapshot(row);
@@ -92,7 +137,7 @@ attemptRoutes.post('/:id/submit', requireRole('student'), async (c) => {
   const candidates = row.oral_review ? grade.results.flatMap((r, index) => r.correct ? [index] : []) : [];
   const reviewIndex = candidates[Math.floor(Math.random() * candidates.length)] ?? null;
   const submittedAt = nowIso();
-  const durationSec = Math.max(0, Math.round((Date.parse(submittedAt) - Date.parse(row.started_at as string)) / 1000));
+  const durationSec = Math.max(0, Math.round((Date.parse(submittedAt) - Date.parse(row.started_at as string) - pausedMsAt(row)) / 1000));
 
   // Phần thưởng trước/sau lần nộp này.
   const beforeFacts = (await loadFacts(db, [me.id], row.id as string)).get(me.id) ?? [];
@@ -113,11 +158,14 @@ attemptRoutes.post('/:id/submit', requireRole('student'), async (c) => {
   const res = await db
     .prepare(
       `UPDATE attempts SET answers = ?, submitted_at = ?, duration_sec = ?, score = ?, max_score = ?, score10 = ?, results = ?, review_index = ?
-       WHERE id = ? AND submitted_at IS NULL`,
+       WHERE id = ? AND submitted_at IS NULL AND paused_at IS NULL`,
     )
     .bind(JSON.stringify(answers), submittedAt, durationSec, grade.score, grade.maxScore, grade.score10, JSON.stringify(grade.results), reviewIndex, row.id)
     .run();
-  if (res.meta.changes === 0) throw conflict('Bạn đã nộp bài này rồi.', { attemptId: row.id });
+  if (res.meta.changes === 0) {
+    assertNotPaused(await loadAttempt(db, row.id as string));
+    throw conflict('Bạn đã nộp bài này rồi.', { attemptId: row.id });
+  }
 
   const beforeIds = new Set(before.badges.map((b) => b.id));
   return c.json(

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle, FileArrowUp, FilePlus, Files, MagnifyingGlass, PencilSimple, Plus, Sparkle, Trash } from '@phosphor-icons/react';
+import { CheckCircle, FileArrowUp, FilePlus, Files, FunnelSimple, MagnifyingGlass, PencilSimple, Plus, Sparkle, Trash } from '@phosphor-icons/react';
 import { LEVEL_LABELS, TYPE_LABELS, type Level, type Question, type QuestionType } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { useDebounced } from '../../lib/hooks';
@@ -27,6 +27,7 @@ export function Questions() {
   const [subtopic, setSubtopic] = useState<string | null>(null);
   const [usage, setUsage] = useState<Usage>('');
   const [student, setStudent] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
   const [picked, setPicked] = useState<Map<string, Question>>(new Map());
   const [del, setDel] = useState<Question | null>(null);
@@ -39,6 +40,7 @@ export function Questions() {
   const topicInfo = topics.data?.topics.find((t) => t.topic === topic);
   const classified = topicInfo ? topicInfo.subtopics.reduce((n, x) => n + x.count, 0) : 0;
   const unclassified = topicInfo ? topicInfo.count - classified : 0;
+  const activeFilters = [type, level, topic, subtopic, usage, student].filter(Boolean).length;
   const filtered = !!(search || type || level || topic || usage || student);
 
   const remove = useMutation({
@@ -96,7 +98,12 @@ export function Questions() {
         />
       </div>
 
-      <div className="mb-4 grid gap-3">
+      <div className="mb-3 flex gap-2 md:hidden">
+        <Button variant="secondary" className="flex-1" aria-expanded={showFilters} aria-controls="bo-loc" onClick={() => setShowFilters((s) => !s)}>
+          <FunnelSimple size={20} aria-hidden /> Bộ lọc{activeFilters > 0 && ` (${activeFilters})`}
+        </Button>
+      </div>
+      <div id="bo-loc" className={cx('mb-4 gap-3 md:grid', showFilters ? 'grid' : 'hidden')}>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="grid gap-1">
             <span className="text-sm text-muted">Chủ đề</span>

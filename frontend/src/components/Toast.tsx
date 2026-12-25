@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CheckCircle, WarningCircle } from '@phosphor-icons/react';
-import { cx } from './ui';
+import { CheckCircle, WarningCircle, X } from '@phosphor-icons/react';
+import { IconButton, cx } from './ui';
 
 interface ToastItem {
   id: number;
@@ -16,11 +16,13 @@ const Ctx = createContext<ToastApi | null>(null);
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const seq = useRef(0);
+  const close = useCallback((id: number) => setItems((l) => l.filter((t) => t.id !== id)), []);
   const push = useCallback((text: string, tone: 'good' | 'bad') => {
     const id = ++seq.current;
     setItems((l) => [...l.slice(-2), { id, text, tone }]);
-    setTimeout(() => setItems((l) => l.filter((t) => t.id !== id)), 4000);
-  }, []);
+    // Lỗi cần thời gian đọc và xử lý: để lâu hơn, và luôn có nút đóng
+    setTimeout(() => close(id), tone === 'bad' ? 12_000 : 4000);
+  }, [close]);
   const api = useMemo<ToastApi>(() => ({ success: (t) => push(t, 'good'), error: (t) => push(t, 'bad') }), [push]);
   return (
     <Ctx.Provider value={api}>
@@ -29,13 +31,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {items.map((t) => (
           <div
             key={t.id}
+            role={t.tone === 'bad' ? 'alert' : undefined}
             className={cx(
               'pointer-events-auto flex max-w-md items-center gap-2 rounded-xl border bg-surface px-4 py-3 text-base shadow-lg',
               t.tone === 'good' ? 'border-good/50' : 'border-bad/50',
             )}
           >
             {t.tone === 'good' ? <CheckCircle size={22} weight="fill" className="shrink-0 text-good" aria-hidden /> : <WarningCircle size={22} weight="fill" className="shrink-0 text-bad" aria-hidden />}
-            <span>{t.text}</span>
+            <span className="min-w-0">{t.text}</span>
+            <IconButton label="Đóng thông báo" className="-my-2 -mr-2.5" onClick={() => close(t.id)}>
+              <X size={18} aria-hidden />
+            </IconButton>
           </div>
         ))}
       </div>

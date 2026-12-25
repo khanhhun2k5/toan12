@@ -14,9 +14,12 @@ export function RootRedirect() {
 }
 
 function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
+  useEffect(() => {
+    document.title = `${title} | Toán 12`;
+  }, [title]);
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
-      <div className="flex items-center justify-center px-5 py-10">
+      <main className="flex items-center justify-center px-5 py-10">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex items-center gap-2 text-primary">
             <GraduationCap size={34} weight="duotone" aria-hidden />
@@ -26,16 +29,28 @@ function AuthLayout({ title, subtitle, children }: { title: string; subtitle: st
           <p className="mt-1 mb-6 text-muted">{subtitle}</p>
           {children}
         </div>
-      </div>
-      <div className="hidden p-4 lg:block">
-        <img
-          src="https://picsum.photos/seed/toan12-hoc-tap/900/1100"
-          width={900}
-          height={1100}
-          alt="Góc học tập gọn gàng với sách và bút"
-          className="h-full max-h-[calc(100dvh-2rem)] w-full rounded-2xl object-cover"
-          fetchPriority="high"
-        />
+      </main>
+      {/* Hình vẽ tại chỗ: không tải ảnh ngoài, vào trang nhanh và không lộ lượt truy cập cho bên thứ ba */}
+      <div className="hidden p-4 lg:block" aria-hidden>
+        <svg viewBox="0 0 600 720" preserveAspectRatio="xMidYMid slice" className="h-full max-h-[calc(100dvh-2rem)] w-full rounded-2xl bg-primary-soft text-primary">
+          <defs>
+            <pattern id="o-vuong" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M40 0H0V40" fill="none" stroke="currentColor" strokeOpacity="0.14" />
+            </pattern>
+          </defs>
+          <rect width="600" height="720" fill="url(#o-vuong)" />
+          <path d="M60 520H540M200 660V80" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+          <path d="M530 510l12 10-12 10M190 92l10-14 10 14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M240 520C280 300 320 220 360 240S440 420 480 160V520Z" fill="currentColor" fillOpacity="0.14" />
+          <path d="M100 640C160 560 210 560 240 520C280 300 320 220 360 240S440 420 480 160" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" />
+          <g fill="currentColor" fontSize="26" fontStyle="italic" fontFamily="Georgia, serif">
+            <text x="545" y="552">x</text>
+            <text x="166" y="92">y</text>
+            <text x="232" y="552">a</text>
+            <text x="474" y="552">b</text>
+            <text x="372" y="150">y = f(x)</text>
+          </g>
+        </svg>
       </div>
     </div>
   );
@@ -73,7 +88,7 @@ export function LoginPage() {
   };
 
   return (
-    <AuthLayout title="Đăng nhập" subtitle="Vào lớp học Toán 12 của em.">
+    <AuthLayout title="Đăng nhập" subtitle="Dành cho gia sư, học sinh và phụ huynh.">
       <form onSubmit={submit} className="grid gap-4">
         <Field label="Tên đăng nhập">
           <TextInput value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" autoFocus required />

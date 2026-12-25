@@ -8,16 +8,17 @@
   --bg: #f6f8fc;
   --surface: #ffffff;
   --ink: #0f1b33;
-  --muted: #5b6b86;
+  --muted: #51607a;
   --line: #e3e8f2;
+  --control: #7f8da8; /* viền ô nhập, nút phụ: tương phản >= 3:1 với nền (WCAG 1.4.11) */
   --primary: #1f5fd6;
   --primary-soft: #e6eeff;
   --on-primary: #ffffff;
-  --good: #1e9e5a;
+  --good: #14743f;
   --good-soft: #ddf3de;
-  --bad: #d2483f;
+  --bad: #b5322a;
   --bad-soft: #fbe3e0;
-  --warn: #c77700;
+  --warn: #8a4f00;
   --warn-soft: #fff0d6;
   --reward: #f2b705;
   color-scheme: light;
@@ -29,6 +30,7 @@
     --ink: #e7ecf6;
     --muted: #9aa8c2;
     --line: #26304a;
+    --control: #66779c;
     --primary: #6e9bff;
     --primary-soft: #1b2a4e;
     --on-primary: #0e1320;
@@ -48,6 +50,7 @@
   --ink: #e7ecf6;
   --muted: #9aa8c2;
   --line: #26304a;
+  --control: #66779c;
   --primary: #6e9bff;
   --primary-soft: #1b2a4e;
   --on-primary: #0e1320;
@@ -68,6 +71,7 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-control: var(--control);
   --color-primary: var(--primary);
   --color-primary-soft: var(--primary-soft);
   --color-on-primary: var(--on-primary);
@@ -169,6 +173,73 @@ body {
   font-size: 0.75rem;
   max-height: 8rem;
   overflow: auto;
+}
+
+/* Biểu đồ SVG co theo màn hình: phóng chữ trên điện thoại để vẫn đọc được */
+@media (max-width: 640px) {
+  svg.chart-wide text {
+    font-size: 20px;
+  }
+}
+
+/* Trình soạn câu trực quan */
+.rich-editor:focus-visible {
+  outline: none; /* khung bao ngoài đã đổi viền khi focus */
+}
+.rich-editor[data-placeholder]::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--muted);
+  pointer-events: none;
+}
+.rich-chip {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0 1px;
+  padding: 0 3px;
+  border-radius: 0.375rem;
+  background: var(--primary-soft);
+  line-height: 1.6;
+  vertical-align: baseline;
+  white-space: normal;
+  cursor: pointer;
+  user-select: all;
+}
+.rich-chip:hover {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+.rich-chip-block {
+  display: block;
+  margin: 0.35rem 0;
+  padding: 0.35rem 0.6rem;
+  overflow-x: auto;
+}
+.rich-chip .katex-display {
+  margin: 0.2em 0;
+}
+.rich-chip * {
+  pointer-events: none;
+}
+.formula-field {
+  display: block;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--control);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1.6rem;
+  --caret-color: var(--primary);
+  --selection-background-color: var(--primary-soft);
+  --selection-color: var(--ink);
+  --contains-highlight-background-color: transparent;
+  --placeholder-color: var(--primary);
+}
+.formula-field:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
 }
 
 /* Tôn trọng prefers-reduced-motion */

@@ -172,6 +172,10 @@ export interface OralReview {
 
 export interface Assignment {
   oralReview: boolean;
+  /** Học sinh được tạm dừng khi làm bài */
+  allowPause: boolean;
+  /** Bài đang được tạm dừng */
+  paused: boolean;
   id: string;
   examId: string;
   examTitle: string;
@@ -205,8 +209,35 @@ export interface AttemptStart {
   examTitle: string;
   durationMin: number | null;
   startedAt: string;
+  /** Rỗng khi đang tạm dừng: đề được giấu để thời gian nghỉ không thành thời gian làm bài */
   questions: QuestionForStudent[];
   answers: Record<string, StudentAnswer>;
+  questionCount: number;
+  answeredCount: number;
+  allowPause: boolean;
+  /** Thời điểm bắt đầu tạm dừng, null nếu đang làm */
+  pausedAt: string | null;
+  /** Tổng thời gian đã tạm dừng (không tính lần đang diễn ra); cộng vào hạn giờ làm bài */
+  pausedMs: number;
+  pauseCount: number;
+}
+
+/** Bản in của một bài đã giao. Chỉ có đáp án + lời giải khi học sinh đã nộp (gia sư luôn có). */
+export interface PrintableQuestion extends QuestionForStudent {
+  answer?: AnswerKey;
+  solution?: string;
+}
+export interface PrintableAssignment {
+  assignmentId: string;
+  studentId: string;
+  examTitle: string;
+  description: string;
+  durationMin: number | null;
+  studentName: string;
+  kind: AssignmentKind;
+  dueAt: string | null;
+  hasAnswers: boolean;
+  questions: PrintableQuestion[];
 }
 
 export interface AttemptResult {
@@ -216,7 +247,10 @@ export interface AttemptResult {
   studentId: string;
   startedAt: string;
   submittedAt: string;
+  /** Thời gian làm thực tế, đã trừ các lần tạm dừng */
   durationSec: number;
+  pauseCount: number;
+  pausedSec: number;
   score: number;
   maxScore: number;
   score10: number;

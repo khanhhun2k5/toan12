@@ -82,7 +82,7 @@ Theo nguyên tắc skill scientific-figure-making, chuyển sang web:
 ## 6. Trang
 
 ### Chung
-- `/login`: bố cục chia đôi (desktop): trái là form (tên đăng nhập, mật khẩu, nút "Đăng nhập"), phải là ảnh minh hoạ `https://picsum.photos/seed/toan12-hoc-tap/900/1100` (object-cover, rounded-2xl). Mobile chỉ form.
+- `/login`: bố cục chia đôi (desktop): trái là form (tên đăng nhập, mật khẩu, nút "Đăng nhập"), phải là hình đồ thị SVG vẽ tại chỗ (không tải ảnh ngoài). Mobile chỉ form.
 - `/setup`: tạo tài khoản gia sư lần đầu (mã thiết lập, tên đăng nhập, mật khẩu, tên hiển thị). Nếu `needsSetup=false` → chuyển `/login`.
 - `/` → chuyển theo vai trò: `/t`, `/s`, `/p`.
 
@@ -90,6 +90,8 @@ Theo nguyên tắc skill scientific-figure-making, chuyển sang web:
 - `/t` Tổng quan: hàng số liệu (học sinh, BTVN chờ chấm/quá hạn, buổi tháng này, thu nhập tháng này), danh sách bài vừa nộp (điểm, thời gian), lối tắt "Soạn câu hỏi", "Tạo đề", "Ghi buổi học".
 - `/t/questions`: ô tìm kiếm lớn (debounce 250 ms, không dấu), bộ lọc dạng / mức độ / chủ đề (chip), danh sách thẻ câu (xem trước MathText rút gọn 3 dòng), phân trang. Nút "Soạn câu mới", "Nhập từ LaTeX". Chọn nhiều câu → "Tạo đề từ các câu đã chọn".
 - `/t/questions/new`, `/t/questions/:id`: editor 2 cột (desktop): trái là form (dạng câu dạng segmented, nội dung textarea mono có thanh chèn nhanh: `$ $`, `\frac{}{}`, `\sqrt{}`, `\int`, tikzpicture mẫu; phương án / mệnh đề; đáp án; lời giải; chủ đề (combobox gợi ý từ `/questions/topics`); mức độ; thẻ), phải là **xem trước trực tiếp** như học sinh thấy. Hình TikZ: nút "Render hình" gọi `renderTikz` (lazy TikZJax), hiển thị SVG, lưu vào `figures`; cho phép "Dán SVG" thủ công. Khi lưu, cảnh báo nếu còn hình chưa render.
+  Mặc định soạn **trực quan** (`features/question-editor`): gõ chữ như Word, bấm công thức để sửa bằng MathLive; "Mã LaTeX" là lựa chọn phụ. Dữ liệu lưu vẫn là LaTeX.
+- `/t/quick` **Ra đề nhanh**: học sinh + nội dung → gợi ý câu → đổi / sửa / bỏ từng câu → giao, trên một trang. Chưa tạo gì trước khi bấm Giao bài hoặc Chỉ lưu đề.
 - `/t/import`: textarea dán mã `ex_test` + chủ đề/mức độ mặc định → "Phân tích" (dùng `parseExTest` ở client) → danh sách xem trước từng câu (lỗi đỏ, cảnh báo vàng) → render hình TikZ hàng loạt → "Lưu N câu" (`/questions/bulk`). Có khung hướng dẫn cú pháp ngắn.
 - `/t/exams`: danh sách đề (tìm kiếm client không dấu). `/t/exams/new`, `/t/exams/:id`: builder: trái là ngân hàng câu (tìm/lọc, nút thêm), phải là đề hiện tại (kéo thả hoặc nút lên/xuống, ô điểm từng câu mặc định theo `DEFAULT_POINTS`, tổng điểm, nút "Chia đều thang 10"), tên, mô tả, thời gian. Nút "Giao bài" mở dialog chọn học sinh (nhiều), loại (BTVN/trên lớp), hạn nộp (datetime-local), ghi chú. Nút "Trình chiếu".
 - `/t/present/:examId`: **chế độ dạy tại nhà học sinh**: toàn màn hình, chữ to (`text-2xl`), 1 câu/lần, phím ← →, nút "Hiện đáp án" (đáp án đúng sáng lên + pháo giấy nhỏ), "Hiện lời giải", đồng hồ bấm giờ tuỳ chọn.
@@ -103,12 +105,21 @@ Theo nguyên tắc skill scientific-figure-making, chuyển sang web:
 ### Học sinh `/s`
 - `/s` Trang chủ: lời chào theo giờ ("Chào buổi tối, Minh"), thẻ cấp độ + `XpBar` + `StreakFlame`, "Bài cần làm" (sắp xếp theo hạn, hạn < 24 h tô warn, nút "Làm bài"), lời khen mới nhất của thầy/cô, lưới huy hiệu.
 - `/s/do/:assignmentId`: trang làm bài tập trung: header dính (tên đề, đồng hồ đếm ngược nếu có thời gian, tiến độ "12/22 câu"), điều hướng nhanh bằng lưới số câu (đã làm = primary-soft), câu hỏi chia 3 phần theo dạng (Phần I/II/III), tự lưu nháp (debounce 3 s + khi rời trang, hiện "Đã lưu"), lưu cả localStorage để không mất khi rớt mạng. Nút "Nộp bài" → dialog xác nhận (cảnh báo còn N câu chưa làm). Hết giờ → tự nộp.
+  Nút "Tạm dừng" (nếu gia sư cho phép): đề bị ẩn, đồng hồ dừng, không giám sát; bấm "Làm tiếp" để quay lại.
 - `/s/result/:attemptId`: điểm lớn đếm số lên (motion), lời khích lệ `encouragement()`, XP cộng thêm, huy hiệu mới (dialog mở khoá có hiệu ứng), pháo giấy nếu ≥ 8; danh sách câu: đáp án em chọn vs đáp án đúng, `ResultBadge`, lời giải (thu gọn được). Lọc "Chỉ câu sai".
 - `/s/stats`: các biểu đồ của chính em + lịch sử bài.
 
 ### Phụ huynh `/p`
 - `/p`: thẻ từng con (tên, điểm gần nhất, BTVN chưa làm, chuỗi, cấp).
+- `/p/print/:assignmentId`: in đề của con (A4 / PDF). Đáp án chỉ có sau khi con nộp.
 - `/p/child/:id`: tab "Tổng quan" (biểu đồ, huy hiệu, lời khen của gia sư), "Bài về nhà" (danh sách + trạng thái + xem bài làm), "Buổi học" (nhật ký: ngày, nội dung đã dạy, nhận xét, sao tinh thần), "Học phí" (chọn tháng: số buổi, thành tiền, đã/chưa thanh toán).
+
+## 6b. Quy tắc trải nghiệm bắt buộc
+
+- Chữ tương phản ≥ 4.5:1; viền ô nhập và nút phụ dùng token `control` (≥ 3:1), `line` chỉ để ngăn cách trang trí.
+- Vùng chạm ≥ 44px trên màn hình cảm ứng (`pointer-coarse:`). Thanh dưới điện thoại tối đa 5 ô, mục ít dùng đặt `more: true`.
+- Trang có form dài dùng `useUnsavedGuard`. Lỗi hiện 12 giây và luôn đóng được.
+- Bảng nhiều cột phải có dạng thẻ dưới 768px. Mỗi trang có tiêu đề riêng (`PageHeader` tự đặt).
 
 ## 7. Hiệu năng
 

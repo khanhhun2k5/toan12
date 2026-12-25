@@ -26,6 +26,9 @@ function textToHtml(raw: string, st: ListState): string {
   }
   s = s
     .replace(/\\\\(?:\[[^\]]*\])?/g, '<br>')
+    .replace(/\\textbackslash(?:\{\})?/g, '&#92;')
+    .replace(/\\textasciitilde(?:\{\})?/g, '&#126;')
+    .replace(/\\textasciicircum(?:\{\})?/g, '&#94;')
     .replace(/\\(?:quad|qquad|hfill|,|;|!)/g, ' ')
     .replace(/\\%/g, '%')
     .replace(/\\&amp;/g, '&amp;')

@@ -1,9 +1,10 @@
-import { Suspense, type ComponentType } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router';
+import { Suspense, useEffect, useState, type ComponentType } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { GraduationCap, Moon, SignOut, Sun, type IconProps } from '@phosphor-icons/react';
+import { DotsThreeCircle, GraduationCap, Moon, SignOut, Sun, type IconProps } from '@phosphor-icons/react';
 import { useAuth } from '../lib/auth';
 import { useTheme } from '../lib/hooks';
+import { Dialog } from './Dialog';
 import { IconButton, PageSkeleton, cx } from './ui';
 
 export interface NavItem {
@@ -11,6 +12,8 @@ export interface NavItem {
   label: string;
   icon: ComponentType<IconProps>;
   end?: boolean;
+  /** Trên điện thoại nằm trong mục "Thêm" thay vì thanh dưới (thanh dưới tối đa 5 ô) */
+  more?: boolean;
   /** Gọi khi rê chuột vào liên kết để nạp trước dữ liệu */
   prefetch?: (qc: ReturnType<typeof useQueryClient>) => void;
 }
@@ -20,6 +23,16 @@ export function AppShell({ nav, roleLabel }: { nav: NavItem[]; roleLabel: string
   const { dark, toggle } = useTheme();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const { pathname } = useLocation();
+  const navType = useNavigationType();
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    setMore(false);
+    // Mở trang mới thì về đầu trang; bấm Quay lại thì trình duyệt tự khôi phục vị trí cũ
+    if (navType !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, navType]);
+  const hidden = nav.filter((n) => n.more);
+  const inMore = hidden.some((n) => pathname.startsWith(n.to));
 
   const link = (n: NavItem, mobile: boolean) => (
     <NavLink
@@ -31,7 +44,7 @@ export function AppShell({ nav, roleLabel }: { nav: NavItem[]; roleLabel: string
       className={({ isActive }) =>
         cx(
           'flex items-center gap-3 rounded-xl font-medium transition active:scale-[0.98]',
-          mobile ? 'min-w-16 flex-1 flex-col gap-0.5 px-2 py-1.5 text-xs' : 'min-h-11 px-3 text-base',
+          mobile ? 'min-h-13 min-w-0 flex-1 flex-col justify-center gap-0.5 px-1 py-1.5 text-xs' : 'min-h-11 px-3 text-base',
           isActive ? 'bg-primary-soft text-primary' : 'text-muted hover:bg-primary-soft hover:text-ink',
         )
       }
@@ -47,6 +60,9 @@ export function AppShell({ nav, roleLabel }: { nav: NavItem[]; roleLabel: string
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
+      <a href="#main" className="fixed left-3 top-3 z-[70] -translate-y-24 rounded-xl bg-primary px-4 py-2.5 font-semibold text-on-primary focus:translate-y-0">
+        Bỏ qua điều hướng
+      </a>
       <aside className="sticky top-0 hidden h-dvh flex-col gap-1 border-r border-line bg-surface p-4 lg:flex" aria-label="Điều hướng chính">
         <div className="mb-4 flex items-center gap-2 px-2 text-primary">
           <GraduationCap size={30} weight="duotone" aria-hidden />
@@ -80,15 +96,31 @@ export function AppShell({ nav, roleLabel }: { nav: NavItem[]; roleLabel: string
             </IconButton>
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-6 pb-28 md:px-8 lg:pb-10">
+        <main id="main" tabIndex={-1} className="mx-auto outline-none max-w-6xl px-4 py-6 pb-28 md:px-8 lg:pb-10">
           <Suspense fallback={<PageSkeleton />}>
             <Outlet />
           </Suspense>
         </main>
       </div>
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex gap-1 overflow-x-auto border-t border-line bg-surface p-1.5 lg:hidden" aria-label="Điều hướng chính">
-        {nav.map((n) => link(n, true))}
+      <nav className="fixed inset-x-0 bottom-0 z-40 flex gap-1 border-t border-line bg-surface p-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden" aria-label="Điều hướng chính">
+        {nav.filter((n) => !n.more).map((n) => link(n, true))}
+        {hidden.length > 0 && (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setMore(true)}
+            className={cx('flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-xs font-medium', inMore ? 'bg-primary-soft text-primary' : 'text-muted')}
+          >
+            <DotsThreeCircle size={24} weight={inMore ? 'fill' : 'regular'} aria-hidden />
+            Thêm
+          </button>
+        )}
       </nav>
+      <Dialog open={more} onClose={() => setMore(false)} title="Mục khác">
+        <nav className="grid gap-1" aria-label="Mục khác" onClick={() => setMore(false)}>
+          {hidden.map((n) => link(n, false))}
+        </nav>
+      </Dialog>
     </div>
   );
 }

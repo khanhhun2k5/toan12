@@ -29,6 +29,8 @@ export function rowToAssignment(r: Row, now: Date): Assignment {
     assignedAt: r.assigned_at as string,
     dueAt,
     oralReview: r.oral_review === 1,
+    allowPause: num(r.allow_pause) === 1,
+    paused: !!r.paused_at && !submittedAt,
     note: strOrNull(r.note),
     status: computeStatus({ dueAt, attemptId, submittedAt }, now),
     attemptId,
@@ -58,9 +60,9 @@ export async function listAssignments(db: D1Database, o: ListOptions = {}, now =
   // Trạng thái tính ở JS nên khi lọc theo status phải lấy rộng hơn rồi cắt.
   const fetchLimit = o.status ? 1000 : limit;
   const order = o.orderBySubmitted ? 't.submitted_at DESC' : 'a.assigned_at DESC, a.id DESC';
-  const sql = `SELECT a.id, a.exam_id, a.student_id, a.kind, a.assigned_at, a.due_at, a.note, a.oral_review,
+  const sql = `SELECT a.id, a.exam_id, a.student_id, a.kind, a.assigned_at, a.due_at, a.note, a.oral_review, a.allow_pause,
       e.title AS exam_title, u.display_name AS student_name,
-      t.id AS attempt_id, t.submitted_at AS submitted_at, t.score10 AS score10,
+      t.id AS attempt_id, t.submitted_at AS submitted_at, t.score10 AS score10, t.paused_at AS paused_at,
       (SELECT COUNT(*) FROM attempt_events ev WHERE ev.attempt_id = t.id) AS integrity_count
     FROM assignments a
     JOIN exams e ON e.id = a.exam_id

@@ -27,7 +27,7 @@ function TodoCard({ a }: { a: Assignment }) {
         {a.note && <p className="mt-1 text-sm text-muted">Lời nhắn: {a.note}</p>}
       </div>
       <div className="flex items-center gap-3">
-        <StatusChip status={a.status} />
+        {a.paused ? <Chip>Đang tạm dừng</Chip> : <StatusChip status={a.status} />}
         <LinkButton to={`/s/do/${a.id}`} variant="primary">
           <PlayCircle size={20} weight="fill" aria-hidden /> {a.status === 'in_progress' ? 'Làm tiếp' : 'Làm bài'}
         </LinkButton>

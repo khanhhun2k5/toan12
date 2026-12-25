@@ -1,9 +1,9 @@
 // Nhập nhanh nhiều câu từ mã LaTeX ex_test, xem trước, render hình hàng loạt rồi lưu.
 // Hai chế độ: chỉ lưu vào ngân hàng, hoặc tạo đề luôn (câu vẫn vào ngân hàng, đề giữ đúng thứ tự câu).
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Info, Sparkle, Warning, XCircle } from '@phosphor-icons/react';
+import { Info, PencilSimple, Sparkle, Warning, XCircle } from '@phosphor-icons/react';
 import {
   DEFAULT_POINTS,
   LIMITS,
@@ -23,6 +23,8 @@ import { QuestionView } from '../../components/QuestionView';
 import { useToast } from '../../components/Toast';
 import { AiPanel } from './AiPanel';
 import { SheetTargetBanner, useSheetTarget } from './SessionSheets';
+
+const QuestionEditDialog = lazy(() => import('../../features/question-editor/QuestionEditDialog'));
 
 const EXAMPLE = String.raw`\begin{ex}
 Tính đạo hàm của hàm số $y=x^3-3x$.
@@ -71,6 +73,7 @@ export default function ImportPage() {
   const [items, setItems] = useState<QuestionInput[]>([]);
   const [progress, setProgress] = useState<{ done: number; total: number; failed: number } | null>(null);
   const cancel = useRef(false);
+  const [editing, setEditing] = useState<number | null>(null);
 
   const analyze = () => {
     const r = parseExTest(src, { topic: topic.trim(), subtopic: subtopic.trim(), level });
@@ -358,12 +361,30 @@ export default function ImportPage() {
                     <Warning size={14} aria-hidden /> {w}
                   </Chip>
                 ))}
+                <Button small variant="secondary" className="ml-auto" disabled={save.isPending || rendering} onClick={() => setEditing(i)} aria-label={`Sửa câu ${i + 1}`}>
+                  <PencilSimple size={18} aria-hidden /> Sửa câu
+                </Button>
               </div>
               <QuestionView q={q} index={i + 1} answer={q.answer} hideMeta />
             </Card>
           ))}
         </section>
       )}
+      <Suspense fallback={null}>
+        {editing !== null && items[editing] && (
+          <QuestionEditDialog
+            initial={items[editing]}
+            title={`Sửa câu ${editing + 1}`}
+            onClose={() => setEditing(null)}
+            onSave={(input) => {
+              setItems((l) => l.map((x, j) => (j === editing ? input : x)));
+              // Thầy/cô vừa tự xem và sửa câu này: chỉ còn nhắc nếu vẫn thiếu lời giải
+              const warnings = input.solution.trim() ? [] : ['Chưa có lời giải.'];
+              setParsed((r) => (r ? { ...r, questions: r.questions.map((x, j) => (j === editing ? { ...x, warnings } : x)) } : r));
+            }}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

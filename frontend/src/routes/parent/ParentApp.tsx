@@ -9,12 +9,16 @@ import { ChildDetail, Children } from './pages';
 
 const Result = lazy(() => import('../student/Result'));
 
+const PrintAssignment = lazy(() => import('./PrintAssignment'));
+
 const NAV: NavItem[] = [{ to: '/p', label: 'Con của tôi', icon: UsersThree, end: false }];
 
 export default function ParentApp() {
   return (
     <Routes>
       <Route element={<RequireRole role="parent" fallback={<PageSkeleton />} />}>
+        {/* Trang in khổ A4, không khung điều hướng */}
+        <Route path="print/:assignmentId" element={<PrintAssignment />} />
         <Route element={<AppShell nav={NAV} roleLabel="Phụ huynh" />}>
           <Route index element={<Children />} />
           <Route path="child/:id" element={<ChildDetail />} />

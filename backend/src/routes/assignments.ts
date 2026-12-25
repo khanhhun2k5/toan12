@@ -1,18 +1,25 @@
 // /api/assignments — giao bài, danh sách, xoá mềm, học sinh bắt đầu làm.
 import { Hono } from 'hono';
-import type { AssignmentKind, AssignmentStatus } from '@toan12/shared';
+import type { AssignmentKind, AssignmentStatus, PrintableAssignment } from '@toan12/shared';
 import type { AppEnv } from '../env';
 import { badRequest, conflict, forbidden, notFound, readJson, str } from '../lib/http';
-import { multiInsert, nowIso, num, parseJson, type Row } from '../lib/db';
+import { multiInsert, nowIso, num, strOrNull, type Row } from '../lib/db';
 import { newId } from '../lib/ids';
-import { requireAuth, requireRole, studentScope } from '../middleware/auth';
+import { assertCanViewStudent, requireAuth, requireRole, studentScope } from '../middleware/auth';
 import { listAssignments } from '../services/assignments';
-import { buildStart, ATTEMPT_SELECT, type SnapItem } from '../services/attempts';
+import { buildStart, ATTEMPT_SELECT, loadExamItems, parseSnapshot, toStudentQuestion } from '../services/attempts';
 
 export const assignmentRoutes = new Hono<AppEnv>();
 assignmentRoutes.use('*', requireAuth);
 
 const STATUSES: AssignmentStatus[] = ['pending', 'in_progress', 'submitted', 'late', 'overdue'];
+
+function parseDue(v: unknown): string | null {
+  if (v === null || v === undefined || v === '') return null;
+  const t = typeof v === 'string' ? Date.parse(v) : NaN;
+  if (Number.isNaN(t)) throw badRequest('Hạn nộp không hợp lệ.');
+  return new Date(t).toISOString();
+}
 
 assignmentRoutes.post('/', requireRole('tutor'), async (c) => {
   const db = c.env.DB;
@@ -22,17 +29,13 @@ assignmentRoutes.post('/', requireRole('tutor'), async (c) => {
   if (body.kind !== 'homework' && body.kind !== 'classwork') throw badRequest('Loại bài phải là homework hoặc classwork.');
   const kind = body.kind as AssignmentKind;
   if (body.oralReview !== undefined && typeof body.oralReview !== 'boolean') throw badRequest('Tuỳ chọn hỏi lại không hợp lệ.');
+  if (body.allowPause !== undefined && typeof body.allowPause !== 'boolean') throw badRequest('Tuỳ chọn tạm dừng không hợp lệ.');
   if (!Array.isArray(body.studentIds) || body.studentIds.length === 0 || body.studentIds.some((x) => typeof x !== 'string')) {
     throw badRequest('Chọn ít nhất 1 học sinh.');
   }
   const studentIds = [...new Set(body.studentIds as string[])];
   if (studentIds.length > 50) throw badRequest('Mỗi lần giao tối đa 50 học sinh.');
-  let dueAt: string | null = null;
-  if (body.dueAt !== null && body.dueAt !== undefined && body.dueAt !== '') {
-    const t = typeof body.dueAt === 'string' ? Date.parse(body.dueAt) : NaN;
-    if (Number.isNaN(t)) throw badRequest('Hạn nộp không hợp lệ.');
-    dueAt = new Date(t).toISOString();
-  }
+  const dueAt = parseDue(body.dueAt);
   const note = body.note === undefined || body.note === null ? null : str(body.note).slice(0, 1000) || null;
 
   const [examRes, studentRes] = await db.batch<Row>([
@@ -50,8 +53,8 @@ assignmentRoutes.post('/', requireRole('tutor'), async (c) => {
     multiInsert(
       db,
       'assignments',
-      ['id', 'exam_id', 'student_id', 'kind', 'assigned_at', 'due_at', 'note', 'oral_review'],
-      studentIds.map((sid, i) => [ids[i], examId, sid, kind, now, dueAt, note, body.oralReview ? 1 : 0]),
+      ['id', 'exam_id', 'student_id', 'kind', 'assigned_at', 'due_at', 'note', 'oral_review', 'allow_pause'],
+      studentIds.map((sid, i) => [ids[i], examId, sid, kind, now, dueAt, note, body.oralReview ? 1 : 0, body.allowPause === false ? 0 : 1]),
     ),
   );
   return c.json({ assignments: await listAssignments(db, { ids }) });
@@ -70,6 +73,65 @@ assignmentRoutes.get('/', async (c) => {
     kind: kind as AssignmentKind | undefined,
   });
   return c.json({ assignments });
+});
+
+// Đổi hạn nộp / cho phép tạm dừng của bài đã giao, khỏi phải xoá và giao lại. Bài đã nộp thì không đổi được.
+assignmentRoutes.patch('/:id', requireRole('tutor'), async (c) => {
+  const db = c.env.DB;
+  const id = c.req.param('id');
+  const body = await readJson(c);
+  const sets: string[] = [];
+  const params: unknown[] = [];
+  if ('dueAt' in body) (sets.push('due_at = ?'), params.push(parseDue(body.dueAt)));
+  if ('allowPause' in body) {
+    if (typeof body.allowPause !== 'boolean') throw badRequest('Tuỳ chọn tạm dừng không hợp lệ.');
+    sets.push('allow_pause = ?');
+    params.push(body.allowPause ? 1 : 0);
+  }
+  if (!sets.length) throw badRequest('Không có gì để cập nhật.');
+  const res = await db
+    .prepare(
+      `UPDATE assignments SET ${sets.join(', ')} WHERE id = ? AND deleted = 0
+         AND NOT EXISTS (SELECT 1 FROM attempts t WHERE t.assignment_id = assignments.id AND t.submitted_at IS NOT NULL)`,
+    )
+    .bind(...params, id)
+    .run();
+  const [assignment] = await listAssignments(db, { ids: [id] });
+  if (!assignment) throw notFound('Không tìm thấy bài giao.');
+  if (res.meta.changes === 0) throw conflict('Học sinh đã nộp bài này, không đổi được nữa.');
+  return c.json({ assignment });
+});
+
+// Bản in cho phụ huynh và gia sư. Học sinh không in được: in ra là xem đề mà đồng hồ chưa chạy.
+assignmentRoutes.get('/:id/print', requireRole('tutor', 'parent'), async (c) => {
+  const db = c.env.DB;
+  const id = c.req.param('id');
+  const row = await db
+    .prepare(
+      `SELECT a.exam_id, a.student_id, a.kind, a.due_at, e.title, e.description, e.duration_min, u.display_name, t.snapshot, t.submitted_at
+       FROM assignments a JOIN exams e ON e.id = a.exam_id JOIN users u ON u.id = a.student_id
+       LEFT JOIN attempts t ON t.assignment_id = a.id WHERE a.id = ? AND a.deleted = 0`,
+    )
+    .bind(id)
+    .first<Row>();
+  if (!row) throw notFound('Không tìm thấy bài được giao.');
+  await assertCanViewStudent(c, row.student_id as string);
+  // Đã bắt đầu làm: in đúng bản đề đã đóng băng của học sinh.
+  const items = row.snapshot ? parseSnapshot(row) : await loadExamItems(db, row.exam_id as string);
+  const hasAnswers = c.get('user').role === 'tutor' || !!row.submitted_at;
+  const out: PrintableAssignment = {
+    assignmentId: id,
+    studentId: row.student_id as string,
+    examTitle: row.title as string,
+    description: row.description as string,
+    durationMin: row.duration_min === null ? null : num(row.duration_min),
+    studentName: row.display_name as string,
+    kind: row.kind as AssignmentKind,
+    dueAt: strOrNull(row.due_at),
+    hasAnswers,
+    questions: items.map((s) => ({ ...toStudentQuestion(s), ...(hasAnswers ? { answer: s.answer, solution: s.solution } : {}) })),
+  };
+  return c.json(out);
 });
 
 assignmentRoutes.delete('/:id', requireRole('tutor'), async (c) => {
@@ -97,25 +159,8 @@ assignmentRoutes.post('/:id/start', requireRole('student'), async (c) => {
   }
 
   // Lần đầu: đóng băng nội dung + đáp án + điểm của đề vào snapshot.
-  const qRes = await db
-    .prepare(
-      `SELECT eq.points AS eq_points, q.id, q.type, q.content, q.options, q.figures, q.answer, q.solution, q.topic
-       FROM exam_questions eq JOIN questions q ON q.id = eq.question_id WHERE eq.exam_id = ? ORDER BY eq.position`,
-    )
-    .bind(asg.exam_id)
-    .all<Row>();
-  if (qRes.results.length === 0) throw badRequest('Đề này chưa có câu hỏi.');
-  const snapshot: SnapItem[] = qRes.results.map((r) => ({
-    questionId: r.id as string,
-    points: num(r.eq_points),
-    type: r.type as SnapItem['type'],
-    content: r.content as string,
-    options: parseJson<string[]>(r.options, []),
-    figures: parseJson<SnapItem['figures']>(r.figures, {}),
-    answer: parseJson<SnapItem['answer']>(r.answer, { type: 'short', value: '' }),
-    solution: r.solution as string,
-    topic: r.topic as string,
-  }));
+  const snapshot = await loadExamItems(db, asg.exam_id as string);
+  if (snapshot.length === 0) throw badRequest('Đề này chưa có câu hỏi.');
   // INSERT OR IGNORE (assignment_id UNIQUE): hai lần bấm "bắt đầu" đồng thời cùng nhận một attempt.
   const [, created] = await db.batch<Row>([
     db

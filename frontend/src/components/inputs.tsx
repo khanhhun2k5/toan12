@@ -35,14 +35,14 @@ export function McqInput({ options, figures, value, onChange, disabled }: { opti
             onClick={() => onChange(on ? null : c)}
             className={cx(
               'flex min-h-14 items-start gap-3 rounded-xl border-2 px-3.5 py-3 text-left transition active:scale-[0.98]',
-              on ? 'border-primary bg-primary-soft' : 'border-line bg-surface hover:border-primary/50',
+              on ? 'border-primary bg-primary-soft' : 'border-control bg-surface hover:border-primary',
             )}
           >
             <span className={cx('mt-0.5 shrink-0 text-lg font-bold', on ? 'text-primary' : 'text-muted')}>{c}.</span>
             <span className="min-w-0 flex-1">
               <MathText source={o} figures={figures} />
             </span>
-            {on ? <CheckCircle size={24} weight="fill" className="mt-0.5 shrink-0 text-primary" aria-hidden /> : <Circle size={24} className="mt-0.5 shrink-0 text-line" aria-hidden />}
+            {on ? <CheckCircle size={24} weight="fill" className="mt-0.5 shrink-0 text-primary" aria-hidden /> : <Circle size={24} className="mt-0.5 shrink-0 text-control" aria-hidden />}
           </button>
         );
       })}
@@ -196,7 +196,7 @@ export function ShortInput({ value, onChange, disabled }: { value: string | null
             autoComplete="off"
             className={cx(
               'h-16 w-14 rounded-xl border-2 bg-surface text-center text-2xl font-bold text-ink transition',
-              caret === i ? 'border-primary' : 'border-line',
+              caret === i ? 'border-primary' : 'border-control',
             )}
           />
         ))}
@@ -205,11 +205,11 @@ export function ShortInput({ value, onChange, disabled }: { value: string | null
       {coarse && !disabled && (
         <div className="mt-3 grid max-w-xs grid-cols-3 gap-2" aria-label="Bàn phím số">
           {keys.map((k) => (
-            <button key={k} type="button" onClick={() => typeChar(k, caret)} className="min-h-12 rounded-xl border border-line bg-surface text-xl font-semibold active:scale-[0.96] active:bg-primary-soft">
+            <button key={k} type="button" onClick={() => typeChar(k, caret)} className="min-h-12 rounded-xl border border-control bg-surface text-xl font-semibold active:scale-[0.96] active:bg-primary-soft">
               {k}
             </button>
           ))}
-          <button type="button" aria-label="Xoá" onClick={() => backspace(caret)} className="col-span-3 flex min-h-12 items-center justify-center rounded-xl border border-line bg-surface active:scale-[0.98] active:bg-primary-soft">
+          <button type="button" aria-label="Xoá" onClick={() => backspace(caret)} className="col-span-3 flex min-h-12 items-center justify-center rounded-xl border border-control bg-surface active:scale-[0.98] active:bg-primary-soft">
             <Backspace size={24} aria-hidden />
           </button>
         </div>

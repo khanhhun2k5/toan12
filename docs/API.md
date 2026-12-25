@@ -71,8 +71,10 @@ Cột `plain` = `searchNormalize(toPlainText(content) + options + solution + top
 
 | Method | Path | Ai | Body → Response |
 |---|---|---|---|
-| POST | `/assignments` | gia sư | `{ examId, studentIds: string[], kind, dueAt: string\|null, note? }` → `{ assignments: Assignment[] }` |
+| POST | `/assignments` | gia sư | `{ examId, studentIds: string[], kind, dueAt: string\|null, note?, oralReview?, allowPause? }` (`allowPause` mặc định `true`) → `{ assignments: Assignment[] }` |
 | GET | `/assignments?studentId=&status=&kind=` | gia sư (mọi HS), PH/HS (chỉ HS được xem; HS bỏ qua studentId) | → `{ assignments: Assignment[] }` mới nhất trước, tối đa 200 |
+| PATCH | `/assignments/:id` | gia sư | `{ dueAt?, allowPause? }` → `{ assignment }`. Gia hạn / đổi quyền tạm dừng. Đã nộp → 409. |
+| GET | `/assignments/:id/print` | gia sư, PH của học sinh (học sinh → 403) | → `PrintableAssignment`. PH chỉ nhận `answer`/`solution` khi con đã nộp. Đã bắt đầu làm thì in theo snapshot. |
 | DELETE | `/assignments/:id` | gia sư | → `{ ok: true }` (xoá mềm) |
 | POST | `/assignments/:id/start` | học sinh sở hữu | → `AttemptStart`. Lần đầu tạo attempt + snapshot; lần sau trả lại bài làm dở. Đã nộp → 409 kèm `attemptId`. |
 
@@ -84,9 +86,13 @@ có attempt chưa nộp → `in_progress` (hoặc `overdue` nếu quá hạn); �
 | Method | Path | Ai | Body → Response |
 |---|---|---|---|
 | PUT | `/attempts/:id/answers` | HS sở hữu, chưa nộp | `{ answers: Record<questionId, StudentAnswer> }` → `{ ok: true, savedAt }` (tự lưu nháp; mỗi đáp án qua `sanitizeAnswer`) |
+| POST | `/attempts/:id/pause` | HS sở hữu, bài cho phép | `{ answers }` → `AttemptStart` với `questions: []`. Lưu câu trả lời và dừng đồng hồ cùng lúc. Gia sư tắt → 403; hết giờ → 409 `TIME_UP`. |
+| POST | `/attempts/:id/resume` | HS sở hữu | → `AttemptStart` đầy đủ. Thời gian nghỉ cộng vào `pausedMs`, không tính vào giờ làm và `durationSec`. Gọi lặp an toàn. |
 | POST | `/attempts/:id/submit` | HS sở hữu, chưa nộp | `{ answers }` → `AttemptResult`. Chấm bằng `gradeExam` trên snapshot. Tính `newBadges`/`xpGained` bằng `computeRewards` trước/sau. |
 | GET | `/attempts/:id` | canViewStudent | → `AttemptResult` (chỉ khi đã nộp; chưa nộp → 409) |
 | POST | `/attempts/:id/events` | HS sở hữu, chưa nộp | `{ events: IntegrityEventInput[] }` (≤ 50/lần) → `{ ok: true, accepted: string[] }`. Giám sát làm bài: `hidden` (rời tab), `blur` (chuyển cửa sổ ≥ 2 s), `fullscreen_exit`, `copy`. Upsert theo `id` client (gửi lại an toàn; `awayMs` đã biết không bị ghi đè bằng `null`); tối đa 300 sự kiện/bài; sự kiện hỏng bị bỏ qua; thời điểm ngoài khoảng làm bài thay bằng giờ máy chủ. |
+
+Khi đang tạm dừng: `PUT answers` và `submit` → 409 code `PAUSED`, `start` không trả nội dung đề. Hạn nộp (`dueAt`) vẫn chạy bình thường.
 
 Gia sư gọi `GET /attempts/:id` nhận thêm `integrity: { events, leaveCount, awaySec }`; HS/PH không nhận trường này.
 `Assignment.integrityCount` = số sự kiện giám sát của bài làm (0 nếu chưa làm).
@@ -136,6 +142,7 @@ Có giới hạn thời gian: nộp muộn hơn `started_at + duration + 2 phút
 | GET | `/questions/topics` | gia sư | `{ topics: { topic, count, subtopics: {subtopic,count}[] }[] }` |
 | GET | `/ai/status` | gia sư | `{ configured, model, used, limit }` |
 | POST | `/ai/generate` | gia sư | `{ topic, subtopic, level, counts{mcq,tf,short} (1-20 câu), notes }` → `{ questions: QuestionInput[], dropped }`. Không lưu. 503 chưa cấu hình, 429 hết lượt |
+| POST | `/exams/suggest` | gia sư | `{ topic, subtopic?, level?, counts, studentIds, exclude? }` → `{ questions, shortage, reusedIds }`. Chỉ gợi ý câu, KHÔNG tạo đề. |
 | POST | `/exams/auto` | gia sư | `{ title, topic, subtopic?, level?, studentId?, durationMin?, counts }` → `{ exam, shortage, reused }` |
 | GET | `/sessions/:id` | canViewStudent | Một buổi học (có `classSheet`, `homeworkSheet`) |
 | PUT | `/sessions/:id/sheets` | gia sư | `{ classExamId?, homeworkExamId? }` (null = gỡ) |

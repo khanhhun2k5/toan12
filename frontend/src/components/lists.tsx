@@ -1,12 +1,11 @@
 // Danh sách dùng chung giữa các vai trò: bài về nhà của một học sinh, nhật ký buổi học.
-import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { Star } from '@phosphor-icons/react';
+import { Printer, Star } from '@phosphor-icons/react';
 import type { Assignment, Session } from '@toan12/shared';
 import { api } from '../lib/api';
 import { dueText, fmtDateTime, fmtScore, fmtYmd } from '../lib/format';
 import { StatusChip } from './badges';
-import { Async, Card, Chip, EmptyState, ListSkeleton, cx } from './ui';
+import { Async, Card, Chip, EmptyState, LinkButton, ListSkeleton, cx } from './ui';
 
 export function Stars({ value }: { value: number | null }) {
   if (!value) return null;
@@ -20,7 +19,7 @@ export function Stars({ value }: { value: number | null }) {
 }
 
 /** Đường dẫn xem bài làm theo vai trò */
-export function AssignmentRow({ a, viewTo, showStudent }: { a: Assignment; viewTo?: string | null; showStudent?: boolean }) {
+export function AssignmentRow({ a, viewTo, printTo, showStudent }: { a: Assignment; viewTo?: string | null; printTo?: string; showStudent?: boolean }) {
   return (
     <Card raised={false} className="flex flex-wrap items-center justify-between gap-3 !p-3.5">
       <div className="min-w-0">
@@ -30,27 +29,32 @@ export function AssignmentRow({ a, viewTo, showStudent }: { a: Assignment; viewT
           {a.kind === 'homework' ? 'Bài về nhà' : 'Trên lớp'}, {a.status === 'submitted' || a.status === 'late' ? 'nộp ' + fmtDateTime(a.submittedAt) : dueText(a.dueAt)}
         </p>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {a.score10 !== null && <span className="text-lg font-bold tnum">{fmtScore(a.score10)}</span>}
         <StatusChip status={a.status} />
+        {printTo && (
+          <LinkButton to={printTo} small aria-label={`In đề ${a.examTitle}`}>
+            <Printer size={18} aria-hidden /> In đề
+          </LinkButton>
+        )}
         {viewTo && (
-          <Link to={viewTo} className="font-semibold text-primary hover:underline">
+          <LinkButton to={viewTo} small aria-label={`Xem bài ${a.examTitle}`}>
             Xem bài
-          </Link>
+          </LinkButton>
         )}
       </div>
     </Card>
   );
 }
 
-export function StudentAssignments({ studentId, resultPath }: { studentId: string; resultPath: (attemptId: string) => string }) {
+export function StudentAssignments({ studentId, resultPath, printPath }: { studentId: string; resultPath: (attemptId: string) => string; printPath?: (assignmentId: string) => string }) {
   const q = useQuery({ queryKey: ['assignments', { studentId }], queryFn: () => api.assignments.list({ studentId }) });
   return (
     <Async q={q} skeleton={<ListSkeleton rows={3} className="h-16" />} isEmpty={(d) => d.assignments.length === 0} empty={<EmptyState title="Chưa có bài nào" hint="Bài được giao sẽ hiện ở đây cùng trạng thái và điểm." />}>
       {(d) => (
         <div className="grid gap-2.5">
           {d.assignments.map((a) => (
-            <AssignmentRow key={a.id} a={a} viewTo={a.attemptId && (a.status === 'submitted' || a.status === 'late') ? resultPath(a.attemptId) : null} />
+            <AssignmentRow key={a.id} a={a} printTo={printPath?.(a.id)} viewTo={a.attemptId && (a.status === 'submitted' || a.status === 'late') ? resultPath(a.attemptId) : null} />
           ))}
         </div>
       )}

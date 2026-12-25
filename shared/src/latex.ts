@@ -34,7 +34,7 @@ export type Segment =
   | { kind: 'math'; display: boolean; value: string }
   | { kind: 'tikz'; code: string; hash: string };
 
-const TIKZ_RE = /\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\}/g;
+export const TIKZ_RE = /\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\}/g;
 
 /**
  * Tách nội dung thành các đoạn. Hỗ trợ: $...$, $$...$$, \(...\), \[...\],
@@ -94,7 +94,7 @@ function splitMath(src: string): Segment[] {
 }
 
 /** Tìm vị trí đóng, bỏ qua \$ (đô la escape). */
-function findClose(src: string, from: number, close: string): number {
+export function findClose(src: string, from: number, close: string): number {
   let j = from;
   while (j < src.length) {
     if (src[j] === '\\' && src[j + 1] === '\\') {

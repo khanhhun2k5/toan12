@@ -1,5 +1,6 @@
 // Cột ngang dùng chung cho TypeBars và TopicBars: nhãn trái, % ghi ở cuối cột.
 import { fmtPct } from '../../lib/format';
+import { useMediaQuery } from '../../lib/hooks';
 import { ChartBox, EmptyChart, FILL, ratioColor, trunc, useTip } from './common';
 
 export interface BarRow {
@@ -8,13 +9,15 @@ export interface BarRow {
   detail: string;
 }
 
-const W = 640;
-const L = 170;
 const R = 56;
 const ROW = 38;
 
 export function HBars({ rows, label, caption, emptyTitle, emptyHint }: { rows: BarRow[]; label: string; caption: string; emptyTitle: string; emptyHint: string }) {
   const { tip, show, hide } = useTip();
+  // Điện thoại: khung vẽ hẹp lại thay vì thu nhỏ, để chữ giữ cỡ đọc được
+  const narrow = useMediaQuery('(max-width: 640px)');
+  const W = narrow ? 340 : 640;
+  const L = narrow ? 128 : 170;
   if (!rows.length) return <EmptyChart title={emptyTitle} hint={emptyHint} />;
   const H = rows.length * ROW + 12;
   const bw = W - L - R;
@@ -34,7 +37,7 @@ export function HBars({ rows, label, caption, emptyTitle, emptyHint }: { rows: B
           <g key={r.label} onPointerEnter={() => show(L + w, cy - 14, <><strong>{r.label}</strong><br />{fmtPct(r.ratio)}, {r.detail}</>)} onPointerLeave={hide}>
             <rect x={0} y={cy - ROW / 2} width={W} height={ROW} fill="transparent" />
             <text x={L - 10} y={cy + 4} textAnchor="end" className="fill-ink" fontSize={13}>
-              {trunc(r.label, 22)}
+              {trunc(r.label, narrow ? 17 : 22)}
             </text>
             <rect x={L} y={cy - 9} width={w} height={18} rx={6} className={FILL[ratioColor(r.ratio)]} />
             <text x={L + w + 8} y={cy + 4} className="fill-ink" fontSize={13} fontWeight={700}>

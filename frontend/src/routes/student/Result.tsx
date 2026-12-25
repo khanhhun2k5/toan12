@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { animate, motion } from 'motion/react';
-import { AppWindow, ArrowSquareOut, ArrowsIn, CaretDown, CaretUp, Clock, Copy, Lightning, ShieldCheck, ShieldWarning, type Icon } from '@phosphor-icons/react';
+import { AppWindow, ArrowSquareOut, ArrowsIn, CaretDown, CaretUp, Clock, Copy, Lightning, PauseCircle, ShieldCheck, ShieldWarning, type Icon } from '@phosphor-icons/react';
 import { BADGES, INTEGRITY_LABELS, TF_RATIO, encouragement, type AttemptResult, type IntegrityKind, type IntegrityReport } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fmtDateTime, fmtDuration, fmtScore } from '../../lib/format';
@@ -104,6 +104,11 @@ function ResultBody({ r, backTo, backLabel, celebrate }: { r: AttemptResult; bac
             <Chip>
               <Clock size={14} aria-hidden /> {fmtDuration(r.durationSec)}
             </Chip>
+            {r.pauseCount > 0 && (
+              <Chip>
+                <PauseCircle size={14} aria-hidden /> Tạm dừng {r.pauseCount} lần, tổng {fmtDuration(r.pausedSec)}
+              </Chip>
+            )}
             <Chip>Nộp lúc {fmtDateTime(r.submittedAt)}</Chip>
           </div>
           {celebrate && r.newBadges.length > 0 && (

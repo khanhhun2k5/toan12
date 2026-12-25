@@ -1,6 +1,6 @@
 // Trang phụ huynh: danh sách con, chi tiết từng con (tổng quan, bài về nhà, buổi học, học phí).
 import { useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { CaretLeft, CaretRight, Fire } from '@phosphor-icons/react';
 import { formatVnd, monthLabel, vnMonth } from '@toan12/shared';
@@ -63,11 +63,20 @@ export function Children() {
   );
 }
 
-type Tab = 'overview' | 'homework' | 'sessions' | 'fees';
+const TABS = [
+  { value: 'overview', label: 'Tổng quan' },
+  { value: 'homework', label: 'Bài tập' },
+  { value: 'sessions', label: 'Buổi học' },
+  { value: 'fees', label: 'Học phí' },
+] as const;
+type Tab = (typeof TABS)[number]['value'];
 
 export function ChildDetail() {
   const { id = '' } = useParams();
-  const [tab, setTab] = useState<Tab>('overview');
+  // Tab nằm trên địa chỉ để bấm Quay lại (từ trang in, trang kết quả) về đúng chỗ
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = TABS.find((t) => t.value === params.get('tab'))?.value ?? 'overview';
+  const setTab = (t: Tab) => setParams(t === 'overview' ? {} : { tab: t }, { replace: true });
   const kids = useQuery({ queryKey: ['parent-children'], queryFn: api.parentChildren });
   const child = kids.data?.children.find((c) => c.id === id);
   return (
@@ -81,12 +90,8 @@ export function ChildDetail() {
       <Tabs
         value={tab}
         onChange={setTab}
-        tabs={[
-          { value: 'overview', label: 'Tổng quan' },
-          { value: 'homework', label: 'Bài về nhà' },
-          { value: 'sessions', label: 'Buổi học' },
-          { value: 'fees', label: 'Học phí' },
-        ]}
+        label="Thông tin của con"
+        tabs={TABS}
       />
       {tab === 'overview' && (
         <div className="grid gap-4">
@@ -98,7 +103,12 @@ export function ChildDetail() {
           </div>
         </div>
       )}
-      {tab === 'homework' && <StudentAssignments studentId={id} resultPath={(a) => `/p/result/${a}`} />}
+      {tab === 'homework' && (
+        <div className="grid gap-3">
+          <p className="text-sm text-muted">Phụ huynh có thể in đề cho con làm trên giấy. Đáp án và lời giải in được sau khi con nộp bài.</p>
+          <StudentAssignments studentId={id} resultPath={(a) => `/p/result/${a}`} printPath={(a) => `/p/print/${a}`} />
+        </div>
+      )}
       {tab === 'sessions' && <StudentSessions studentId={id} />}
       {tab === 'fees' && <Fees studentId={id} />}
     </div>

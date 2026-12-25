@@ -27,7 +27,7 @@ export interface ChartTable {
 export function ChartBox({ w, h, label, tip, table, children, className }: { w: number; h: number; label: string; tip: Tip | null; table: ChartTable; children: ReactNode; className?: string }) {
   return (
     <figure className={cx('relative m-0', className)}>
-      <svg viewBox={`0 0 ${w} ${h}`} width="100%" role="img" aria-label={label} className="block h-auto w-full overflow-visible select-none" style={{ touchAction: 'manipulation' }}>
+      <svg viewBox={`0 0 ${w} ${h}`} width="100%" role="img" aria-label={label} className={cx('block h-auto w-full overflow-visible select-none', w >= 600 && 'chart-wide')} style={{ touchAction: 'manipulation' }}>
         <title>{label}</title>
         {children}
       </svg>

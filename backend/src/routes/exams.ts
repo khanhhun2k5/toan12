@@ -7,6 +7,7 @@ import { multiInsert, nowIso, num, rows, type Row } from '../lib/db';
 import { newId } from '../lib/ids';
 import { requireAuth, requireRole } from '../middleware/auth';
 import { rowToQuestion } from '../services/questions';
+import { pickQuestions } from '../services/questionPicker';
 
 export const examRoutes = new Hono<AppEnv>();
 examRoutes.use('*', requireAuth, requireRole('tutor'));
@@ -115,45 +116,14 @@ examRoutes.post('/auto', async (c) => {
   const b = await readJson(c);
   const title = str(b.title);
   if (!title || title.length > 200) throw badRequest('Nhập tên phiếu (tối đa 200 ký tự).');
-  const topic = str(b.topic);
-  if (!topic) throw badRequest('Chọn chủ đề.');
-  const subtopic = str(b.subtopic);
-  const studentId = str(b.studentId);
-  const level = b.level === undefined || b.level === null || b.level === '' ? null : Number(b.level);
-  if (level !== null && ![1, 2, 3, 4].includes(level)) throw badRequest('Mức độ phải từ 1 đến 4.');
   const durationMin = b.durationMin === undefined || b.durationMin === null || b.durationMin === '' ? null : Number(b.durationMin);
   if (durationMin !== null && !(Number.isInteger(durationMin) && durationMin > 0 && durationMin <= 300)) throw badRequest('Thời gian làm bài từ 1 đến 300 phút.');
-  const raw = (b.counts ?? {}) as Record<string, unknown>;
-  const counts = { mcq: Number(raw.mcq ?? 0), tf: Number(raw.tf ?? 0), short: Number(raw.short ?? 0) } as Record<QuestionType, number>;
-  if (Object.values(counts).some((n) => !Number.isInteger(n) || n < 0)) throw badRequest('Số câu không hợp lệ.');
-  const total = counts.mcq + counts.tf + counts.short;
-  if (total < 1 || total > 100) throw badRequest('Phiếu cần từ 1 đến 100 câu.');
-
-  const where = ['q.deleted = 0', 'q.type = ?', 'q.topic = ?'];
-  const extra: unknown[] = [topic];
-  if (subtopic) (where.push('q.subtopic = ?'), extra.push(subtopic));
-  if (level !== null) (where.push('q.level = ?'), extra.push(level));
-  // given = 1 nếu học sinh đã được giao câu này ở đề nào đó → xếp sau
-  const given = studentId
-    ? `EXISTS (SELECT 1 FROM exam_questions eq JOIN assignments a ON a.exam_id = eq.exam_id
-         WHERE eq.question_id = q.id AND a.student_id = ? AND a.deleted = 0)`
-    : '0';
-  const types = (['mcq', 'tf', 'short'] as QuestionType[]).filter((t) => counts[t] > 0);
-  const res = await db.batch<Row>(
-    types.map((t) =>
-      db
-        .prepare(`SELECT q.id, q.type, ${given} AS given FROM questions q WHERE ${where.join(' AND ')} ORDER BY given, RANDOM() LIMIT ?`)
-        .bind(...(studentId ? [studentId] : []), t, ...extra, counts[t]),
-    ),
-  );
-  const picked = res.flatMap((r) => r.results);
-  if (!picked.length) throw badRequest('Ngân hàng chưa có câu nào khớp chủ đề / dạng bài / mức độ đã chọn.');
-  const shortage = Object.fromEntries(types.map((t, i) => [t, counts[t] - res[i]!.results.length])) as Record<QuestionType, number>;
+  const { picked, shortage } = await pickQuestions(db, b);
   const input: ExamInput = {
     title,
     description: str(b.description).slice(0, 2000),
     durationMin,
-    questions: picked.map((r) => ({ questionId: r.id as string, points: DEFAULT_POINTS[r.type as QuestionType] })),
+    questions: picked.map((r) => ({ questionId: r.id, points: DEFAULT_POINTS[r.type] })),
   };
   const id = newId();
   const now = nowIso();
@@ -165,7 +135,16 @@ examRoutes.post('/auto', async (c) => {
     ...questionRows(db, id, input),
     ...attach,
   ]);
-  return c.json({ exam: await loadExam(db, id), shortage, reused: picked.filter((r) => num(r.given) === 1).length });
+  return c.json({ exam: await loadExam(db, id), shortage, reused: picked.filter((r) => r.given).length });
+});
+
+// Gợi ý câu cho trang "Ra đề nhanh": chỉ chọn câu, CHƯA tạo đề, để gia sư xem và đổi câu trước khi giao.
+examRoutes.post('/suggest', async (c) => {
+  const db = c.env.DB;
+  const { picked, shortage } = await pickQuestions(db, await readJson(c));
+  const list = await rows(db.prepare('SELECT * FROM questions WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(picked.map((p) => p.id))));
+  const byId = new Map(list.map((r) => [r.id as string, rowToQuestion(r)]));
+  return c.json({ questions: picked.map((p) => byId.get(p.id)!), shortage, reusedIds: picked.filter((p) => p.given).map((p) => p.id) });
 });
 
 examRoutes.get('/:id', async (c) => {

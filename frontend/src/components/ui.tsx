@@ -1,5 +1,5 @@
 // Bộ component giao diện cơ bản (theo UI.md: bo góc thẻ 16px, nút/input 12px, chip tròn).
-import { useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { useEffect, useRef, type ButtonHTMLAttributes, type KeyboardEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Link } from 'react-router';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { CaretLeft, CaretRight, CircleNotch, WarningCircle, Tray } from '@phosphor-icons/react';
@@ -23,7 +23,7 @@ export function Card({ className, children, raised = true, ...rest }: { classNam
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-primary text-on-primary hover:brightness-110 border border-transparent',
-  secondary: 'bg-surface text-ink border border-line hover:bg-primary-soft',
+  secondary: 'bg-surface text-ink border border-control hover:bg-primary-soft',
   ghost: 'bg-transparent text-ink border border-transparent hover:bg-primary-soft',
   danger: 'bg-bad text-on-primary hover:brightness-110 border border-transparent',
 };
@@ -41,7 +41,7 @@ export function Button({ variant = 'primary', loading, small, className, childre
       aria-busy={loading || undefined}
       className={cx(
         'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none select-none',
-        small ? 'min-h-9 px-3 text-sm' : 'min-h-11 px-4 text-base',
+        small ? 'min-h-10 px-3 text-sm pointer-coarse:min-h-11' : 'min-h-11 px-4 text-base',
         VARIANTS[variant],
         className,
       )}
@@ -60,7 +60,7 @@ export function LinkButton({ to, variant = 'secondary', small, className, childr
       to={to}
       className={cx(
         'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition active:scale-[0.98] select-none',
-        small ? 'min-h-9 px-3 text-sm' : 'min-h-11 px-4 text-base',
+        small ? 'min-h-10 px-3 text-sm pointer-coarse:min-h-11' : 'min-h-11 px-4 text-base',
         VARIANTS[variant],
         className,
       )}
@@ -77,7 +77,7 @@ export function IconButton({ label, className, children, ...rest }: { label: str
       type="button"
       aria-label={label}
       title={label}
-      className={cx('inline-flex size-10 items-center justify-center rounded-xl text-ink transition hover:bg-primary-soft active:scale-[0.98] disabled:opacity-40', className)}
+      className={cx('inline-flex size-10 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-xl text-ink transition hover:bg-primary-soft active:scale-[0.98] disabled:opacity-40', className)}
       {...rest}
     >
       {children}
@@ -108,7 +108,7 @@ export function Field({ label, error, hint, children, className, group }: { labe
   );
 }
 
-const INPUT = 'w-full rounded-xl border border-line bg-surface px-3.5 min-h-11 text-base text-ink placeholder:text-muted/70 transition focus-visible:border-primary disabled:opacity-60';
+const INPUT = 'w-full rounded-xl border border-control bg-surface px-3.5 min-h-11 text-base text-ink placeholder:text-muted transition focus-visible:border-primary disabled:opacity-60';
 export function TextInput({ className, invalid, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
   return <input className={cx(INPUT, invalid && 'border-bad', className)} aria-invalid={invalid || undefined} {...rest} />;
 }
@@ -123,10 +123,22 @@ export function Select({ className, children, ...rest }: SelectHTMLAttributes<HT
   );
 }
 
+/** Mũi tên / Home / End trong nhóm radio hoặc tab: chuyển focus và chọn luôn (mẫu WAI-ARIA). */
+function rovingKeys(e: KeyboardEvent<HTMLElement>, count: number, current: number, pick: (i: number) => void) {
+  const step: Record<string, number> = { ArrowRight: current + 1, ArrowDown: current + 1, ArrowLeft: current - 1, ArrowUp: current - 1, Home: 0, End: count - 1 };
+  const to = step[e.key];
+  if (to === undefined || e.ctrlKey || e.metaKey || e.altKey) return;
+  e.preventDefault();
+  const i = (to + count) % count;
+  pick(i);
+  (e.currentTarget.children[i] as HTMLElement | undefined)?.focus();
+}
+
 /** Nút chọn dạng segmented */
 export function Segmented<T extends string | number>({ value, onChange, options, label, small }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; label: string; small?: boolean }) {
+  const at = options.findIndex((o) => o.value === value);
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-xl border border-line bg-bg p-1">
+    <div role="radiogroup" aria-label={label} onKeyDown={(e) => rovingKeys(e, options.length, at, (i) => onChange(options[i]!.value))} className="inline-flex flex-wrap gap-1 rounded-xl border border-control bg-bg p-1">
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -135,10 +147,11 @@ export function Segmented<T extends string | number>({ value, onChange, options,
             type="button"
             role="radio"
             aria-checked={on}
+            tabIndex={on || (at < 0 && o === options[0]) ? 0 : -1}
             onClick={() => onChange(o.value)}
             className={cx(
               'rounded-lg px-3 font-medium transition active:scale-[0.98]',
-              small ? 'min-h-8 text-sm' : 'min-h-9 text-sm md:text-base',
+              small ? 'min-h-9 text-sm pointer-coarse:min-h-11' : 'min-h-10 text-sm pointer-coarse:min-h-11 md:text-base',
               on ? 'bg-surface text-primary shadow-sm ring-1 ring-primary' : 'text-muted hover:text-ink',
             )}
           >
@@ -158,8 +171,8 @@ export function FilterChip({ active, onClick, children }: { active: boolean; onC
       aria-pressed={active}
       onClick={onClick}
       className={cx(
-        'min-h-9 rounded-full border px-3.5 text-sm font-medium transition active:scale-[0.98]',
-        active ? 'border-primary bg-primary-soft text-primary' : 'border-line bg-surface text-muted hover:text-ink',
+        'min-h-10 rounded-full border px-3.5 pointer-coarse:min-h-11 text-sm font-medium transition active:scale-[0.98]',
+        active ? 'border-primary bg-primary-soft text-primary' : 'border-control bg-surface text-muted hover:text-ink',
       )}
     >
       {children}
@@ -189,7 +202,7 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={cx('relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition disabled:opacity-50', checked ? 'border-transparent bg-good' : 'border-line bg-line')}
+      className={cx('relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition disabled:opacity-50', checked ? 'border-transparent bg-good' : 'border-control bg-control')}
     >
       <span className={cx('inline-block size-5 rounded-full bg-white shadow transition-transform', checked ? 'translate-x-6' : 'translate-x-1')} />
     </button>
@@ -257,6 +270,9 @@ export function Async<T>({ q, skeleton, isEmpty, empty, children }: { q: UseQuer
 }
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+  useEffect(() => {
+    document.title = `${title} | Toán 12`;
+  }, [title]);
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
@@ -279,18 +295,20 @@ export function Stat({ label, value, hint, tone }: { label: string; value: React
 }
 
 /** Danh sách tab */
-export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { value: T; label: string }[] }) {
+export function Tabs<T extends string>({ value, onChange, tabs, label }: { value: T; onChange: (v: T) => void; tabs: readonly { value: T; label: string }[]; label?: string }) {
+  const at = tabs.findIndex((t) => t.value === value);
   return (
-    <div role="tablist" className="mb-4 flex gap-1 overflow-x-auto border-b border-line">
+    <div role="tablist" aria-label={label} onKeyDown={(e) => rovingKeys(e, tabs.length, at, (i) => onChange(tabs[i]!.value))} className="mb-4 flex overflow-x-auto border-b border-line sm:gap-1">
       {tabs.map((t) => (
         <button
           key={t.value}
           role="tab"
           type="button"
           aria-selected={t.value === value}
+          tabIndex={t.value === value ? 0 : -1}
           onClick={() => onChange(t.value)}
           className={cx(
-            '-mb-px min-h-11 whitespace-nowrap border-b-2 px-4 font-semibold transition',
+            '-mb-px min-h-11 flex-1 whitespace-nowrap border-b-2 px-1.5 text-sm font-semibold transition sm:flex-none sm:px-4 sm:text-base',
             t.value === value ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink',
           )}
         >

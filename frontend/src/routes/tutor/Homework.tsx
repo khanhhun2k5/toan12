@@ -1,13 +1,14 @@
-// Theo dõi bài về nhà: lọc theo học sinh / trạng thái / loại, thanh tổng hợp bấm để lọc.
+// Theo dõi bài đã giao (về nhà và trên lớp): lọc theo học sinh / trạng thái / loại, thanh tổng hợp bấm để lọc.
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldWarning, Trash } from '@phosphor-icons/react';
+import { CalendarBlank, PauseCircle, ShieldWarning, Trash } from '@phosphor-icons/react';
 import { STATUS_LABELS, type Assignment, type AssignmentKind, type AssignmentStatus } from '@toan12/shared';
 import { api } from '../../lib/api';
-import { fmtDateTime, fmtScore } from '../../lib/format';
-import { Async, Card, Chip, EmptyState, FilterChip, IconButton, ListSkeleton, PageHeader, Select, cx } from '../../components/ui';
-import { ConfirmDialog } from '../../components/Dialog';
+import { fmtDateTime, fmtScore, fromLocalInput, toLocalInput } from '../../lib/format';
+import { Async, Button, Card, Chip, EmptyState, FilterChip, FormErrors, IconButton, LinkButton, ListSkeleton, PageHeader, Select, cx } from '../../components/ui';
+import { ConfirmDialog, Dialog } from '../../components/Dialog';
+import { CheckRow, DueField, dueError } from '../../features/assign/AssignFields';
 import { StatusChip } from '../../components/badges';
 import { useToast } from '../../components/Toast';
 
@@ -20,6 +21,7 @@ export function Homework() {
   const [kind, setKind] = useState<AssignmentKind | ''>('');
   const [status, setStatus] = useState<AssignmentStatus | ''>('');
   const [del, setDel] = useState<Assignment | null>(null);
+  const [edit, setEdit] = useState<Assignment | null>(null);
 
   const students = useQuery({ queryKey: ['students'], queryFn: api.users.students });
   // Tải theo học sinh + loại, lọc trạng thái ở client để thanh tổng hợp luôn đủ số liệu
@@ -38,7 +40,7 @@ export function Homework() {
 
   return (
     <div>
-      <PageHeader title="Bài về nhà" subtitle="Theo dõi bài đã giao cho từng học sinh." />
+      <PageHeader title="Bài đã giao" subtitle="Bài về nhà và bài trên lớp của từng học sinh." actions={<LinkButton to="/t/quick" variant="primary">Ra đề nhanh</LinkButton>} />
       <div className="mb-4 grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1.5 block text-sm font-medium">Học sinh</span>
@@ -61,7 +63,7 @@ export function Homework() {
         </label>
       </div>
 
-      <Async q={q} skeleton={<ListSkeleton rows={5} className="h-14" />} isEmpty={(d) => d.assignments.length === 0} empty={<EmptyState title="Chưa có bài nào được giao" hint="Vào mục Đề, chọn một đề rồi bấm Giao bài." />}>
+      <Async q={q} skeleton={<ListSkeleton rows={5} className="h-14" />} isEmpty={(d) => d.assignments.length === 0} empty={<EmptyState title="Chưa có bài nào được giao" hint="Ra đề nhanh từ ngân hàng câu hỏi, hoặc vào mục Đề và bấm Giao bài." />}>
         {(d) => {
           const count = (s: AssignmentStatus) => d.assignments.filter((a) => a.status === s).length;
           const list = status ? d.assignments.filter((a) => a.status === status) : d.assignments;
@@ -80,7 +82,30 @@ export function Homework() {
               {list.length === 0 ? (
                 <EmptyState title="Không có bài nào ở trạng thái này" hint="Chọn trạng thái khác để xem." />
               ) : (
-                <Card className="overflow-x-auto !p-0">
+                <>
+                <ul className="grid gap-2.5 md:hidden">
+                  {list.map((a) => (
+                    <li key={a.id}>
+                      <Card raised={false} className="grid gap-2 !p-3.5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="font-semibold">{a.studentName}</p>
+                            <p className="break-words">{a.examTitle}</p>
+                          </div>
+                          {a.score10 !== null && <span className="text-xl font-bold tnum">{fmtScore(a.score10)}</span>}
+                        </div>
+                        <p className={cx('text-sm tnum', a.status === 'overdue' ? 'text-bad' : 'text-muted')}>{a.dueAt ? 'Hạn ' + fmtDateTime(a.dueAt) : 'Không có hạn'}</p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusCell a={a} />
+                          <div className="ml-auto flex items-center gap-1">
+                            <RowActions a={a} onEdit={setEdit} onDelete={setDel} />
+                          </div>
+                        </div>
+                      </Card>
+                    </li>
+                  ))}
+                </ul>
+                <Card className="hidden overflow-x-auto !p-0 md:block">
                   <table className="w-full min-w-[760px] text-left">
                     <thead className="border-b border-line text-sm text-muted">
                       <tr>
@@ -104,25 +129,13 @@ export function Homework() {
                           <td className={cx('px-4 py-3 text-sm tnum', a.status === 'overdue' ? 'text-bad' : 'text-muted')}>{a.dueAt ? fmtDateTime(a.dueAt) : 'Không có hạn'}</td>
                           <td className="px-4 py-3">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <StatusChip status={a.status} />
-                              {a.integrityCount > 0 && (
-                                <Chip tone="warn">
-                                  <ShieldWarning size={14} weight="fill" aria-hidden /> {a.integrityCount} cảnh báo
-                                </Chip>
-                              )}
+                              <StatusCell a={a} />
                             </div>
                           </td>
                           <td className="px-4 py-3 text-right font-bold tnum">{a.score10 === null ? '' : fmtScore(a.score10)}</td>
                           <td className="px-4 py-3">
                             <div className="flex items-center justify-end gap-2">
-                              {a.attemptId && (a.status === 'submitted' || a.status === 'late') && (
-                                <Link to={`/t/result/${a.attemptId}`} className="font-semibold text-primary hover:underline">
-                                  Xem bài
-                                </Link>
-                              )}
-                              <IconButton label="Xoá bài đã giao" onClick={() => setDel(a)}>
-                                <Trash size={18} aria-hidden />
-                              </IconButton>
+                              <RowActions a={a} onEdit={setEdit} onDelete={setDel} />
                             </div>
                           </td>
                         </tr>
@@ -130,11 +143,13 @@ export function Homework() {
                     </tbody>
                   </table>
                 </Card>
+                </>
               )}
             </>
           );
         }}
       </Async>
+      {edit && <EditDialog key={edit.id} a={edit} onClose={() => setEdit(null)} />}
       <ConfirmDialog
         open={!!del}
         onClose={() => setDel(null)}
@@ -146,5 +161,87 @@ export function Homework() {
         message={`Bài "${del?.examTitle ?? ''}" của ${del?.studentName ?? ''} sẽ bị ẩn khỏi danh sách.`}
       />
     </div>
+  );
+}
+
+const isDone = (a: Assignment) => a.status === 'submitted' || a.status === 'late';
+
+function StatusCell({ a }: { a: Assignment }) {
+  return (
+    <>
+      <StatusChip status={a.status} />
+      {a.paused && (
+        <Chip>
+          <PauseCircle size={14} weight="fill" aria-hidden /> Đang tạm dừng
+        </Chip>
+      )}
+      {a.integrityCount > 0 && (
+        <Chip tone="warn">
+          <ShieldWarning size={14} weight="fill" aria-hidden /> {a.integrityCount} cảnh báo
+        </Chip>
+      )}
+    </>
+  );
+}
+
+function RowActions({ a, onEdit, onDelete }: { a: Assignment; onEdit: (a: Assignment) => void; onDelete: (a: Assignment) => void }) {
+  return (
+    <>
+      {isDone(a) && a.attemptId ? (
+        <Link to={`/t/result/${a.attemptId}`} aria-label={`Xem bài ${a.examTitle} của ${a.studentName}`} className="inline-flex min-h-10 items-center whitespace-nowrap px-1 font-semibold text-primary hover:underline">
+          Xem bài
+        </Link>
+      ) : (
+        <IconButton label={`Đổi hạn nộp ${a.examTitle} của ${a.studentName}`} onClick={() => onEdit(a)}>
+          <CalendarBlank size={18} aria-hidden />
+        </IconButton>
+      )}
+      <IconButton label={`Xoá ${a.examTitle} đã giao cho ${a.studentName}`} onClick={() => onDelete(a)}>
+        <Trash size={18} aria-hidden />
+      </IconButton>
+    </>
+  );
+}
+
+/** Đổi hạn nộp hoặc quyền tạm dừng của bài chưa nộp, khỏi phải xoá và giao lại. */
+function EditDialog({ a, onClose }: { a: Assignment; onClose: () => void }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [due, setDue] = useState(toLocalInput(a.dueAt));
+  const [allowPause, setAllowPause] = useState(a.allowPause);
+  const save = useMutation({
+    mutationFn: () => api.assignments.update(a.id, { dueAt: fromLocalInput(due), allowPause }),
+    onSuccess: () => {
+      toast.success('Đã cập nhật bài đã giao.');
+      void qc.invalidateQueries({ queryKey: ['assignments'] });
+      void qc.invalidateQueries({ queryKey: ['overview'] });
+      onClose();
+    },
+  });
+  // Giữ nguyên hạn đã qua (chỉ đổi quyền tạm dừng) thì không chặn
+  const badDue = due !== toLocalInput(a.dueAt) && !!dueError(due);
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title="Sửa bài đã giao"
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Huỷ
+          </Button>
+          <Button onClick={() => save.mutate()} loading={save.isPending} disabled={badDue}>
+            Lưu
+          </Button>
+        </>
+      }
+    >
+      <p>
+        <b>{a.examTitle}</b>, {a.studentName}
+      </p>
+      <DueField value={due} onChange={setDue} />
+      <CheckRow checked={allowPause} onChange={setAllowPause} label="Cho phép tạm dừng khi làm bài" />
+      <FormErrors error={save.error} />
+    </Dialog>
   );
 }

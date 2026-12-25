@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CaretLeft, Heart } from '@phosphor-icons/react';
 import { api, type PraiseSticker } from '../../lib/api';
-import { Async, Button, Card, Field, FormErrors, PageHeader, PageSkeleton, TextArea, cx } from '../../components/ui';
+import { Async, Button, Card, Field, FormErrors, LinkButton, PageHeader, PageSkeleton, TextArea, cx } from '../../components/ui';
 import { Dialog } from '../../components/Dialog';
 import { OralReviews } from './OralReviews';
 import { BadgesCard, Charts, ProgressCard } from '../../components/StudentInsights';
@@ -29,9 +29,12 @@ export default function StudentDetail() {
           title={student?.displayName ?? 'Học sinh'}
           subtitle={[student?.school, student?.note].filter(Boolean).join(', ') || undefined}
           actions={
-            <Button onClick={() => setPraise(true)}>
-              <Heart size={20} weight="fill" aria-hidden /> Gửi lời khen
-            </Button>
+            <>
+              <LinkButton to={`/t/quick?student=${id}`}>Ra đề cho học sinh này</LinkButton>
+              <Button onClick={() => setPraise(true)}>
+                <Heart size={20} weight="fill" aria-hidden /> Gửi lời khen
+              </Button>
+            </>
           }
         />
       </div>

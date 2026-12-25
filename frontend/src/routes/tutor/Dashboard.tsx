@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarPlus, FilePlus, PencilSimpleLine } from '@phosphor-icons/react';
+import { CalendarPlus, Lightning, PencilSimpleLine } from '@phosphor-icons/react';
 import { formatVnd } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -14,11 +14,11 @@ export function Dashboard() {
     <div className="grid gap-5">
       <PageHeader title={`${greeting()}, ${user?.displayName ?? ''}`} subtitle="Tổng quan hôm nay của lớp học." />
       <div className="flex flex-wrap gap-2">
-        <LinkButton to="/t/questions/new" variant="primary">
-          <PencilSimpleLine size={20} aria-hidden /> Soạn câu hỏi
+        <LinkButton to="/t/quick" variant="primary">
+          <Lightning size={20} weight="fill" aria-hidden /> Ra đề nhanh
         </LinkButton>
-        <LinkButton to="/t/exams/new">
-          <FilePlus size={20} aria-hidden /> Tạo đề
+        <LinkButton to="/t/questions/new">
+          <PencilSimpleLine size={20} aria-hidden /> Soạn câu hỏi
         </LinkButton>
         <LinkButton to="/t/sessions?new=1">
           <CalendarPlus size={20} aria-hidden /> Ghi buổi học
@@ -47,7 +47,7 @@ export function Dashboard() {
                 Bài vừa nộp
               </h2>
               {o.recentSubmissions.length === 0 ? (
-                <EmptyState title="Chưa có bài nào được nộp" hint="Giao một đề cho học sinh để bắt đầu." action={<LinkButton to="/t/exams">Đến danh sách đề</LinkButton>} />
+                <EmptyState title="Chưa có bài nào được nộp" hint="Giao một đề cho học sinh để bắt đầu." action={<LinkButton to="/t/quick" variant="primary">Ra đề nhanh</LinkButton>} />
               ) : (
                 <div className="grid gap-2.5">
                   {o.recentSubmissions.map((a) => (

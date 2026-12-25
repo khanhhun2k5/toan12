@@ -1,6 +1,6 @@
 // Kiểm tra dữ liệu đầu vào dùng chung (frontend báo lỗi sớm, backend kiểm tra lại — không tin client).
 import type { ExamInput, QuestionInput, SessionInput } from './types';
-import { isValidShortAnswer } from './grading';
+import { isValidShortAnswer, normalizeShort } from './grading';
 import { isDate } from './money';
 
 export const LIMITS = {
@@ -75,7 +75,8 @@ export function validateQuestion(q: unknown): { ok: true; value: QuestionInput }
       type: type as QuestionInput['type'],
       content,
       options: type === 'short' ? [] : options,
-      answer: ans as QuestionInput['answer'],
+      // "3.7" lưu thành "3,7" để đáp án luôn hiển thị theo cách viết của Việt Nam
+      answer: (type === 'short' ? { type, value: normalizeShort(ans!.value as string) } : ans) as QuestionInput['answer'],
       solution: solution.trim(),
       topic,
       subtopic,

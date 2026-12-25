@@ -69,7 +69,7 @@ export function BadgeGrid({ earned }: { earned: { id: BadgeId; earnedAt: string 
         const def = BADGES[id];
         const at = map.get(id);
         return (
-          <li key={id} className={cx('flex flex-col items-center gap-1 rounded-2xl border p-3 text-center', at ? 'border-reward/60 bg-reward/10' : 'border-line bg-bg opacity-70')}>
+          <li key={id} className={cx('flex flex-col items-center gap-1 rounded-2xl border p-3 text-center', at ? 'border-reward/60 bg-reward/10' : 'border-dashed border-control bg-bg')}>
             <span className={cx('flex size-12 items-center justify-center rounded-full', at ? 'bg-reward/30 text-ink' : 'bg-line text-muted')}>
               <BadgeIcon id={id} />
             </span>

@@ -686,7 +686,7 @@
       "options": [],
       "answer": {
         "type": "short",
-        "value": "3.7"
+        "value": "3,7"
       },
       "solution": "$R=IM=\\sqrt{3^2+2^2+1^2}=\\sqrt{14}\\approx3{,}7$ km.",
       "topic": "Phương trình mặt cầu",

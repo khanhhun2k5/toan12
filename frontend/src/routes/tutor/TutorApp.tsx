@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 import { Route, Routes } from 'react-router';
-import { CalendarCheck, ClipboardText, Files, GearSix, Question, SquaresFour, UsersThree, Wallet } from '@phosphor-icons/react';
+import { CalendarCheck, Lightning, ClipboardText, Files, GearSix, Question, SquaresFour, UsersThree, Wallet } from '@phosphor-icons/react';
 import { AppShell, type NavItem } from '../../components/AppShell';
 import { PageSkeleton } from '../../components/ui';
 import { RequireRole } from '../../lib/auth';
@@ -23,17 +23,19 @@ const Present = lazy(() => import('./Present'));
 const StudentDetail = lazy(() => import('./StudentDetail'));
 const Result = lazy(() => import('../student/Result'));
 const PrintExam = lazy(() => import('./PrintExam'));
+const QuickAssign = lazy(() => import('./QuickAssign'));
 const FeeReport = lazy(() => import('./FeeReport'));
 
 const NAV: NavItem[] = [
   { to: '/t', label: 'Tổng quan', icon: SquaresFour, end: true, prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['overview'], queryFn: api.stats.overview }) },
-  { to: '/t/questions', label: 'Câu hỏi', icon: Question },
-  { to: '/t/exams', label: 'Đề', icon: Files, prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['exams', ''], queryFn: () => api.exams.list() }) },
-  { to: '/t/homework', label: 'Bài về nhà', icon: ClipboardText },
+  { to: '/t/quick', label: 'Ra đề nhanh', icon: Lightning },
+  { to: '/t/questions', label: 'Câu hỏi', icon: Question, more: true },
+  { to: '/t/exams', label: 'Đề', icon: Files, more: true, prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['exams', ''], queryFn: () => api.exams.list() }) },
+  { to: '/t/homework', label: 'Bài đã giao', icon: ClipboardText },
   { to: '/t/sessions', label: 'Buổi học', icon: CalendarCheck },
-  { to: '/t/students', label: 'Học sinh', icon: UsersThree, prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['users'], queryFn: () => api.users.list() }) },
-  { to: '/t/salary', label: 'Lương', icon: Wallet },
-  { to: '/t/settings', label: 'Cài đặt', icon: GearSix },
+  { to: '/t/students', label: 'Học sinh', icon: UsersThree, more: true, prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['users'], queryFn: () => api.users.list() }) },
+  { to: '/t/salary', label: 'Lương', icon: Wallet, more: true },
+  { to: '/t/settings', label: 'Cài đặt', icon: GearSix, more: true },
 ];
 
 export default function TutorApp() {
@@ -47,6 +49,7 @@ export default function TutorApp() {
         <Route path="report/:studentId/:month" element={<FeeReport />} />
         <Route element={<AppShell nav={NAV} roleLabel="Gia sư" />}>
           <Route index element={<Dashboard />} />
+          <Route path="quick" element={<QuickAssign />} />
           <Route path="questions" element={<Questions />} />
           <Route path="questions/new" element={<QuestionEditor />} />
           <Route path="questions/:id" element={<QuestionEditor />} />
@@ -55,7 +58,7 @@ export default function TutorApp() {
           <Route path="exams/new" element={<ExamBuilder />} />
           <Route path="exams/:id" element={<ExamBuilder />} />
           <Route path="homework" element={<Homework />} />
-          <Route path="result/:attemptId" element={<Result backTo="/t/homework" backLabel="Về theo dõi bài về nhà" celebrate={false} />} />
+          <Route path="result/:attemptId" element={<Result backTo="/t/homework" backLabel="Về bài đã giao" celebrate={false} />} />
           <Route path="sessions" element={<Sessions />} />
           <Route path="students" element={<Students />} />
           <Route path="students/:id" element={<StudentDetail />} />

@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowsOut, CheckCircle, CloudArrowUp, ShieldCheck, Timer, WarningCircle } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowsOut, CheckCircle, CloudArrowUp, PauseCircle, PlayCircle, ShieldCheck, Timer, WarningCircle } from '@phosphor-icons/react';
 import { INTEGRITY_LABELS, emptyAnswer, isAnswered, type AttemptStart, type IntegrityKind, type QuestionForStudent, type QuestionType, type StudentAnswer } from '@toan12/shared';
 import { api, ApiError } from '../../lib/api';
 import { fmtClock, fmtDuration } from '../../lib/format';
 import { useNow } from '../../lib/hooks';
 import { clearGuard, useExamGuard } from '../../lib/examGuard';
-import { Button, Card, ErrorState, PageSkeleton, cx } from '../../components/ui';
+import { Button, Card, ErrorState, FormErrors, LinkButton, PageSkeleton, cx } from '../../components/ui';
 import { ConfirmDialog, Dialog } from '../../components/Dialog';
 import { QuestionView } from '../../components/QuestionView';
 import { McqInput, ShortInput, TfInput } from '../../components/inputs';
@@ -60,6 +60,7 @@ function writeDraft(attemptId: string, draft: Draft) {
 
 export default function DoExam() {
   const { assignmentId = '' } = useParams();
+  const qc = useQueryClient();
   const q = useQuery({
     queryKey: ['attempt-start', assignmentId],
     queryFn: () => api.assignments.start(assignmentId),
@@ -83,12 +84,74 @@ export default function DoExam() {
       </div>
     );
   }
-  return <Runner data={q.data} />;
+  const data = q.data;
+  const update = (d: AttemptStart) => qc.setQueryData(['attempt-start', assignmentId], d);
+  if (data.pausedAt) return <PausedScreen data={data} onResumed={update} />;
+  // Mỗi lần làm tiếp là một Runner mới: đồng hồ và bộ giám sát bắt đầu lại từ dữ liệu máy chủ
+  return <Runner key={data.pauseCount} data={data} onPaused={update} onStale={() => void q.refetch()} />;
+}
+
+/** Màn hình khi tạm dừng: không có nội dung đề (máy chủ cũng không gửi), đồng hồ đứng yên, không giám sát. */
+function PausedScreen({ data, onResumed }: { data: AttemptStart; onResumed: (d: AttemptStart) => void }) {
+  const qc = useQueryClient();
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    document.title = `Đang tạm dừng: ${data.examTitle}`;
+    heading.current?.focus();
+    void qc.invalidateQueries({ queryKey: ['assignments'] });
+  }, [data.examTitle, qc]);
+  const usedMs = Date.parse(data.pausedAt!) - Date.parse(data.startedAt) - data.pausedMs;
+  const left = data.durationMin ? Math.max(0, Math.floor((data.durationMin * 60_000 - usedMs) / 1000)) : null;
+  const resume = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      onResumed(await api.attempts.resume(data.attemptId));
+    } catch (e) {
+      setError(e);
+      setBusy(false);
+    }
+  };
+  return (
+    <main className="mx-auto grid min-h-dvh max-w-lg content-center gap-5 px-4 py-8">
+      <Card className="grid justify-items-center gap-4 py-8 text-center">
+        <PauseCircle size={56} weight="duotone" className="text-primary" aria-hidden />
+        <div>
+          <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold outline-none">
+            Bài đang tạm dừng
+          </h1>
+          <p className="mt-1 text-muted">{data.examTitle}</p>
+        </div>
+        <dl className="grid w-full grid-cols-2 gap-3">
+          <div className="rounded-xl bg-bg p-3">
+            <dt className="text-sm text-muted">Đã làm</dt>
+            <dd className="text-xl font-bold tnum">
+              {data.answeredCount}/{data.questionCount} câu
+            </dd>
+          </div>
+          <div className="rounded-xl bg-bg p-3">
+            <dt className="text-sm text-muted">Thời gian còn lại</dt>
+            <dd className="text-xl font-bold tnum">{left === null ? 'Không giới hạn' : fmtClock(left)}</dd>
+          </div>
+        </dl>
+        <p>Câu trả lời của em đã được lưu. Đồng hồ làm bài đang dừng, còn hạn nộp thầy/cô giao vẫn giữ nguyên.</p>
+        <FormErrors error={error} />
+        <div className="grid w-full gap-2">
+          <Button onClick={() => void resume()} loading={busy}>
+            <PlayCircle size={22} weight="fill" aria-hidden /> Làm tiếp
+          </Button>
+          <LinkButton to="/s">Về trang chủ, làm tiếp sau</LinkButton>
+        </div>
+      </Card>
+    </main>
+  );
 }
 
 type SaveState = 'saved' | 'dirty' | 'saving' | 'error';
 
-function Runner({ data }: { data: AttemptStart }) {
+function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d: AttemptStart) => void; onStale: () => void }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const toast = useToast();
@@ -103,6 +166,13 @@ function Runner({ data }: { data: AttemptStart }) {
   const [confirm, setConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const guard = useExamGuard(attemptId);
+  const [askPause, setAskPause] = useState(false);
+  const [pausing, setPausing] = useState(false);
+  const stale = useRef(onStale);
+  stale.current = onStale;
+  useEffect(() => {
+    document.title = `${data.examTitle} | Toán 12`;
+  }, [data.examTitle]);
 
   // Sắp xếp theo phần, đánh số liên tục
   const sections = useMemo(() => {
@@ -123,9 +193,14 @@ function Runner({ data }: { data: AttemptStart }) {
       // Đánh dấu đã đồng bộ nếu trong lúc gửi em không đổi thêm đáp án nào
       if (answersRef.current === sent) writeDraft(attemptId, { answers: sent, at: Date.now(), synced: true });
       if (!dirty.current) setSave('saved');
-    } catch {
+    } catch (e) {
       dirty.current = true;
       setSave('error');
+      // Đã tạm dừng ở tab hoặc máy khác: chuyển sang màn hình tạm dừng, bản nháp vẫn còn trên máy này
+      if (e instanceof ApiError && e.code === 'PAUSED' && !finished.current) {
+        finished.current = true;
+        stale.current();
+      }
     }
   }, [attemptId]);
 
@@ -178,6 +253,11 @@ function Runner({ data }: { data: AttemptStart }) {
       navigate(`/s/result/${attemptId}`, { replace: true });
       return true;
     } catch (e) {
+      if (e instanceof ApiError && e.code === 'PAUSED') {
+        finished.current = true;
+        stale.current();
+        return true;
+      }
       if (e instanceof ApiError && e.status === 409) {
         finished.current = true;
         clearGuard(attemptId);
@@ -192,9 +272,31 @@ function Runner({ data }: { data: AttemptStart }) {
     }
   }, [attemptId, navigate, qc, toast, guard.finish, guard.resume]);
 
-  // Đếm ngược
+  const pause = async () => {
+    if (finished.current || pausing) return;
+    setPausing(true);
+    clearTimeout(timer.current);
+    try {
+      const d = await api.attempts.pause(attemptId, answersRef.current);
+      // Máy chủ đã giữ toàn bộ câu trả lời: chặn mọi lần tự lưu còn lại của màn hình này
+      finished.current = true;
+      dirty.current = false;
+      writeDraft(attemptId, { answers: answersRef.current, at: Date.now(), synced: true });
+      onPaused(d);
+    } catch (e) {
+      setPausing(false);
+      setAskPause(false);
+      if (e instanceof ApiError && e.status === 409) void submit();
+      else {
+        toast.error(e instanceof ApiError && e.status === 403 ? e.message : 'Chưa tạm dừng được nên đồng hồ vẫn chạy. Em kiểm tra mạng rồi thử lại nhé.');
+        void flush();
+      }
+    }
+  };
+
+  // Đếm ngược (thời gian tạm dừng được cộng thêm vào hạn giờ)
   const now = useNow(1000);
-  const deadline = data.durationMin ? Date.parse(data.startedAt) + data.durationMin * 60_000 : null;
+  const deadline = data.durationMin ? Date.parse(data.startedAt) + data.durationMin * 60_000 + data.pausedMs : null;
   const remainSec = deadline === null ? null : Math.max(0, Math.floor((deadline - now) / 1000));
   // Hết giờ: tự nộp; lỗi mạng thì thử lại sau 3, 6, 12... giây (tối đa 30 giây) cho tới khi được.
   const autoSubmitting = useRef(false);
@@ -236,7 +338,7 @@ function Runner({ data }: { data: AttemptStart }) {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             {guard.leaveCount > 0 && (
               <span
                 aria-label={`Đã rời trang ${guard.leaveCount} lần, gia sư xem được`}
@@ -259,6 +361,11 @@ function Runner({ data }: { data: AttemptStart }) {
                 <Timer size={20} aria-hidden /> {fmtClock(remainSec)}
               </div>
             )}
+            {data.allowPause && (
+              <Button variant="secondary" onClick={() => setAskPause(true)} disabled={submitting} aria-label="Tạm dừng làm bài" className="!px-3">
+                <PauseCircle size={22} aria-hidden /> Tạm dừng
+              </Button>
+            )}
             <Button onClick={() => setConfirm(true)} loading={submitting}>
               Nộp bài
             </Button>
@@ -274,7 +381,7 @@ function Runner({ data }: { data: AttemptStart }) {
                     type="button"
                     onClick={() => goTo(question.id)}
                     aria-label={`Câu ${number}${done ? ', đã làm' : ', chưa làm'}`}
-                    className={cx('size-9 rounded-lg border text-sm font-semibold tnum transition active:scale-95', done ? 'border-primary bg-primary-soft text-primary' : 'border-line text-muted hover:text-ink')}
+                    className={cx('size-10 pointer-coarse:size-11 rounded-lg border text-sm font-semibold tnum transition active:scale-95', done ? 'border-primary bg-primary-soft text-primary' : 'border-control text-muted hover:text-ink')}
                   >
                     {number}
                   </button>
@@ -361,6 +468,16 @@ function Runner({ data }: { data: AttemptStart }) {
         )}
       </Dialog>
 
+      <ConfirmDialog
+        open={askPause}
+        onClose={() => setAskPause(false)}
+        onConfirm={() => void pause()}
+        loading={pausing}
+        title="Tạm dừng làm bài?"
+        confirmLabel="Tạm dừng"
+        cancelLabel="Làm tiếp"
+        message={<p>Đồng hồ sẽ dừng và đề được ẩn đi cho tới khi em bấm Làm tiếp. Thầy/cô xem được số lần và thời gian em tạm dừng.</p>}
+      />
       <ConfirmDialog
         open={confirm}
         onClose={() => setConfirm(false)}

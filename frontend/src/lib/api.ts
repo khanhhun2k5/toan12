@@ -7,6 +7,7 @@ import type {
   Assignment,
   AttemptResult,
   AttemptStart,
+  PrintableAssignment,
   Exam,
   ExamInput,
   ExamSummary,
@@ -163,6 +164,7 @@ export interface ParentChild extends StudentInfo {
 export type PraiseSticker = 'star' | 'rocket' | 'medal' | 'heart' | 'fire';
 export interface AssignInput {
   oralReview?: boolean;
+  allowPause?: boolean;
   examId: string;
   studentIds: string[];
   kind: AssignmentKind;
@@ -188,6 +190,16 @@ export interface AutoSheetInput {
   studentId?: string;
   durationMin?: number | null;
   counts: { mcq: number; tf: number; short: number };
+}
+export interface SuggestInput {
+  topic: string;
+  subtopic?: string;
+  level?: number | null;
+  /** Ưu tiên câu chưa giao cho các em này */
+  studentIds: string[];
+  counts: { mcq: number; tf: number; short: number };
+  /** Câu không được chọn lại (đang có trong đề) */
+  exclude?: string[];
 }
 export interface AiGenerateInput {
   topic: string;
@@ -231,6 +243,8 @@ export const api = {
     create: (b: ExamInput & { sheet?: SheetRef }) => post<{ exam: Exam }>('/exams', b),
     update: (id: string, b: ExamInput) => put<{ exam: Exam }>(`/exams/${id}`, b),
     remove: (id: string) => del<{ ok: true }>(`/exams/${id}`),
+    /** Chỉ gợi ý câu, không tạo đề */
+    suggest: (b: SuggestInput) => post<{ questions: Question[]; shortage: Partial<Record<QuestionType, number>>; reusedIds: string[] }>('/exams/suggest', b),
     auto: (b: AutoSheetInput) => post<{ exam: Exam; shortage: Record<QuestionType, number>; reused: number }>('/exams/auto', b),
   },
   ai: {
@@ -246,11 +260,15 @@ export const api = {
     list: (p: { studentId?: string; status?: AssignmentStatus | ''; kind?: AssignmentKind | '' } = {}) =>
       get<{ assignments: Assignment[] }>('/assignments' + qs(p)),
     remove: (id: string) => del<{ ok: true }>(`/assignments/${id}`),
+    update: (id: string, b: { dueAt?: string | null; allowPause?: boolean }) => patch<{ assignment: Assignment }>(`/assignments/${id}`, b),
+    printable: (id: string) => get<PrintableAssignment>(`/assignments/${id}/print`),
     start: (id: string) => post<AttemptStart>(`/assignments/${id}/start`),
   },
   attempts: {
     saveAnswers: (id: string, answers: Record<string, StudentAnswer>, keepalive = false) =>
       put<{ ok: true; savedAt: string }>(`/attempts/${id}/answers`, { answers }, { keepalive }),
+    pause: (id: string, answers: Record<string, StudentAnswer>) => post<AttemptStart>(`/attempts/${id}/pause`, { answers }),
+    resume: (id: string) => post<AttemptStart>(`/attempts/${id}/resume`),
     submit: (id: string, answers: Record<string, StudentAnswer>) => post<AttemptResult>(`/attempts/${id}/submit`, { answers }),
     get: (id: string) => get<AttemptResult>(`/attempts/${id}`),
     events: (id: string, events: IntegrityEventInput[], keepalive = false) =>
