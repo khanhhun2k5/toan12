@@ -1,9 +1,9 @@
 // Huy chương thành tựu: khung 2D cầu kỳ dần theo bậc, hình ở giữa lấy từ bộ icon chung.
 import { useId } from 'react';
-import { BADGES, BADGE_FAMILIES, type BadgeId, type BadgeTier } from '@toan12/shared';
-import { CheckSquare, Bird, Crown, Fire, Flag, Lightning, ListChecks, Star, Target, TrendUp, type Icon } from './icons';
+import { BADGE_FAMILIES, badgeOf, type BadgeId, type BadgeTier } from '@toan12/shared';
+import { ArrowUp, Bars, Bird, Books, CalendarBlank, CalendarCheck, CalendarStats, ChartLine, CheckCircle, CheckSquare, Clock, Crown, Diamond, Fire, Flag, Hourglass, House, Lightbulb, Lightning, ListChecks, Medal as MedalIcon, Mountain, Notebook, Presentation, Puzzle, RocketLaunch, ShieldCheck, Sparkle, Stairs, Star, Target, TrendUp, Trophy, type Icon } from './icons';
 
-const ICONS: Record<string, Icon> = { Flag, Fire, Bird, Crown, Star, TrendUp, ListChecks, CheckSquare, Target, Lightning };
+const ICONS: Record<string, Icon> = { ArrowUp, Bars, Bird, Books, CalendarBlank, CalendarCheck, CalendarStats, ChartLine, CheckCircle, CheckSquare, Clock, Crown, Diamond, Fire, Flag, Hourglass, House, Lightbulb, Lightning, ListChecks, Medal: MedalIcon, Mountain, Notebook, Presentation, Puzzle, RocketLaunch, ShieldCheck, Sparkle, Stairs, Star, Target, TrendUp, Trophy };
 const ICON_OF = new Map(BADGE_FAMILIES.map((f) => [f.id, ICONS[f.icon] ?? Star]));
 
 export const TIER_COLORS: Record<BadgeTier, { light: string; main: string; dark: string; ink: string }> = {
@@ -44,7 +44,7 @@ const Ribbon = ({ fill }: { fill: string }) => (
 );
 
 export function Medal({ id, locked, className }: { id: BadgeId; locked?: boolean; className?: string }) {
-  const { tier, family } = BADGES[id];
+  const { tier, family } = badgeOf(id);
   const gid = useId();
   const c = TIER_COLORS[tier];
   const I = ICON_OF.get(family)!;

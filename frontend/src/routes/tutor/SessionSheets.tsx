@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ClipboardText, FileArrowUp, FilePlus, Lightning, PaperPlaneTilt, Plus, Printer, Sparkle, X } from '../../components/icons';
+import { ClipboardText, FileArrowUp, FilePlus, Lightning, MagicWand, PaperPlaneTilt, Plus, Printer, Sparkle, X } from '../../components/icons';
 import { LEVEL_LABELS, STATUS_LABELS, matchesSearch, type Level, type Session, type SessionSheet } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fmtDate, fmtDateTime, fmtScore, fmtYmd } from '../../lib/format';
@@ -257,13 +257,14 @@ function AddSheetDialog({ session, onClose }: { session: Session; onClose: () =>
             {count('Trả lời ngắn', short, setShort)}
           </div>
           <p className="text-sm text-muted">Câu được chọn ngẫu nhiên, ưu tiên câu {session.studentName} chưa từng được giao. Sau khi tạo có thể sửa trong mục Đề.</p>
-          {topics.data && !topics.data.topics.length && <p className="text-sm text-warn">Ngân hàng chưa có câu nào. Hãy nhập câu hỏi hoặc sinh bằng AI trước.</p>}
+          {topics.data && !topics.data.topics.length && <p className="text-sm text-warn">Ngân hàng chưa có câu nào. Hãy sang mục Soạn mới và chọn Sinh đề mới.</p>}
           {auto.error && <FormErrors error={auto.error} />}
         </div>
       )}
 
       {way === 'new' && (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <NewWay icon={<MagicWand size={24} aria-hidden />} title="Sinh đề mới" hint="26 chủ đề, có ngay, không dùng AI" onClick={() => navigate(`/t/quick?student=${session.studentId}&${back}`)} />
           <NewWay icon={<FilePlus size={24} aria-hidden />} title="Ghép từ đề cũ" hint="Tự chọn từng câu" onClick={() => navigate(`/t/exams/new?${back}`)} />
           <NewWay icon={<FileArrowUp size={24} aria-hidden />} title="Dán LaTeX" hint="Nhập cả phiếu ex_test" onClick={() => navigate(`/t/import?mode=exam&${back}`)} />
           <NewWay icon={<Sparkle size={24} aria-hidden />} title="Sinh bằng AI" hint="Gemini soạn, thầy/cô duyệt" onClick={() => navigate(`/t/import?mode=exam&ai=1&${back}`)} />

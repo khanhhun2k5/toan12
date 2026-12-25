@@ -1,12 +1,12 @@
 // Khu khích lệ: XP, chuỗi, thành tựu, lời khen.
 import { useState } from 'react';
 import { Fire, Heart, Medal as MedalIcon, RocketLaunch, Star, type Icon } from './icons';
-import { BADGES, BADGE_FAMILIES, TIER_LABELS, type BadgeDef, type BadgeFamily, type Praise, type Progress } from '@toan12/shared';
+import { BADGES, BADGE_FAMILIES, GROUP_LABELS, TIER_LABELS, type BadgeDef, type BadgeFamily, type BadgeGroup, type Praise, type Progress } from '@toan12/shared';
 import { fmtDate, fmtScore } from '../lib/format';
 import { Dialog } from './Dialog';
 import { Fit } from './layout';
 import { Medal } from './Medal';
-import { Button, Card, EmptyState, SectionTitle, cx } from './ui';
+import { Button, Card, EmptyState, SectionTitle, Segmented, cx } from './ui';
 
 export const STICKERS: { id: 'star' | 'rocket' | 'medal' | 'heart' | 'fire'; label: string; Icon: Icon }[] = [
   { id: 'star', label: 'Ngôi sao', Icon: Star },
@@ -75,6 +75,9 @@ function familyStates(p: Earned): FamilyState[] {
     return { family, value, got, next, top: [...family.badges].reverse().find((b) => got.has(b.id)) ?? null, ratio: next ? Math.min(1, value / next.goal) : 1 };
   });
 }
+/** Nhóm có thành tựu bậc cao lên trước, sau đó là nhóm sắp đạt mốc kế tiếp */
+const byShine = (a: FamilyState, b: FamilyState) => (b.top?.tier ?? 0) - (a.top?.tier ?? 0) || b.ratio - a.ratio;
+const HOME_COUNT = 10;
 const goalText = (s: FamilyState) => (s.next ? `${fmtScore(Math.min(s.value, s.next.goal))}/${s.next.goal} ${s.family.unit}` : 'Đã đạt mốc cao nhất');
 
 function GoalBar({ s, className }: { s: FamilyState; className?: string }) {
@@ -85,10 +88,13 @@ function GoalBar({ s, className }: { s: FamilyState; className?: string }) {
   );
 }
 
-/** Thẻ thành tựu: mỗi nhóm một huy chương cao nhất đã đạt và tiến độ tới mốc sau. compact cho trang chủ học sinh. */
+/** Thẻ thành tựu: mỗi nhóm một huy chương cao nhất đã đạt và tiến độ tới mốc sau. compact cho trang chủ học sinh: chỉ các nhóm nổi bật. */
 export function AchievementCard({ progress, compact, className }: { progress: Earned; compact?: boolean; className?: string }) {
   const [open, setOpen] = useState(false);
+  const [group, setGroup] = useState<BadgeGroup>('effort');
   const states = familyStates(progress);
+  const shine = [...states].sort(byShine);
+  const total = (g: BadgeGroup) => states.filter((s) => s.family.group === g).reduce((n, s) => n + s.family.badges.filter((b) => s.got.has(b.id)).length, 0);
   // Mốc gần đạt nhất, để học sinh biết nên cố thêm ở đâu
   const near = states.filter((s) => s.next).sort((a, b) => b.ratio - a.ratio)[0];
   return (
@@ -106,7 +112,7 @@ export function AchievementCard({ progress, compact, className }: { progress: Ea
       {compact ? (
         <>
           <ul className="grid grid-cols-5 gap-x-1 gap-y-1.5 short:grid-cols-10 short:gap-x-0.5">
-            {states.map((s) => (
+            {shine.slice(0, HOME_COUNT).map((s) => (
               <li key={s.family.id} title={`${s.top ? `${s.top.name}, bậc ${TIER_LABELS[s.top.tier]}` : 'Chưa đạt'}. ${s.next ? `${s.next.description}: ${goalText(s)}` : goalText(s)}`} className="flex min-w-0 flex-col items-center">
                 <Medal id={(s.top ?? s.family.badges[0]!).id} locked={!s.top} className="size-12 short:size-8" />
                 <span className="max-w-full truncate text-xs text-muted short:sr-only">{s.family.name}</span>
@@ -129,10 +135,12 @@ export function AchievementCard({ progress, compact, className }: { progress: Ea
           )}
         </>
       ) : (
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 fit:min-h-0 fit:flex-1 fit:auto-rows-fr fit:gap-x-3 fit:gap-y-1">
-          {states.map((s) => (
-            <li key={s.family.id} title={s.next?.description} className="flex min-h-0 min-w-0 items-center gap-2.5">
-              <Medal id={(s.top ?? s.family.badges[0]!).id} locked={!s.top} className="size-14 shrink-0 fit:h-full fit:max-h-16 fit:w-12" />
+        <Fit items={shine} row={60} gap={6} minCol={230} mobile={8} unit="nhóm">
+          {(slice, { cols }) => (
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 fit:gap-x-3 fit:gap-y-1.5" style={cols > 1 ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined}>
+          {slice.map((s) => (
+            <li key={s.family.id} title={s.next?.description} className="flex min-w-0 items-center gap-2.5 fit:h-15">
+              <Medal id={(s.top ?? s.family.badges[0]!).id} locked={!s.top} className="size-14 shrink-0" />
               <div className="min-w-0 flex-1">
                 <p className="flex items-baseline justify-between gap-2 text-sm leading-tight">
                   <b className="truncate font-semibold">{s.top?.name ?? s.family.name}</b>
@@ -144,9 +152,12 @@ export function AchievementCard({ progress, compact, className }: { progress: Ea
             </li>
           ))}
         </ul>
+          )}
+        </Fit>
       )}
       <Dialog open={open} onClose={() => setOpen(false)} title="Tất cả thành tựu" wide footer={<Button onClick={() => setOpen(false)}>Đóng</Button>}>
-        {states.map((s) => (
+        <Segmented label="Loại thành tựu" value={group} onChange={setGroup} small options={(Object.keys(GROUP_LABELS) as BadgeGroup[]).map((g) => ({ value: g, label: `${GROUP_LABELS[g]} (${total(g)})` }))} />
+        {states.filter((s) => s.family.group === group).map((s) => (
           <section key={s.family.id}>
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="font-semibold">{s.family.name}</h3>

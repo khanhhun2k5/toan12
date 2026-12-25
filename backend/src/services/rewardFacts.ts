@@ -1,7 +1,8 @@
 // Dựng SubmissionFact (đầu vào của computeRewards) từ attempts + assignments.
-// correctByType đếm từ results + snapshot types ngay trong SQLite (json_each) nên không phải tải snapshot lớn.
+// Số câu đúng theo dạng, mức độ và chủ đề đếm từ results + snapshot types ngay trong SQLite (json_each) nên không phải tải snapshot lớn.
 import {
   computeRewards,
+  type Level,
   type Praise,
   type Progress,
   type QuestionResult,
@@ -10,6 +11,14 @@ import {
   type SubmissionFact,
 } from '@toan12/shared';
 import { num, rows, type Row } from '../lib/db';
+
+type Counts = Required<Pick<SubmissionFact, 'correctByType' | 'correctByLevel' | 'topics'>>;
+const emptyCounts = (): Counts => ({ correctByType: {}, correctByLevel: {}, topics: [] });
+function count(c: Counts, type: QuestionType, level: Level | null | undefined, topic: string | null, n: number) {
+  c.correctByType[type] = (c.correctByType[type] ?? 0) + n;
+  if (level) c.correctByLevel[level] = (c.correctByLevel[level] ?? 0) + n;
+  if (topic && !c.topics.includes(topic)) c.topics.push(topic);
+}
 
 /** Lấy facts của nhiều học sinh bằng 2 truy vấn (1 round trip). `excludeAttemptId` dùng khi tính "trước khi nộp". */
 export async function loadFacts(
@@ -32,22 +41,22 @@ export async function loadFacts(
       .bind(excl, ids),
     db
       .prepare(
-        `SELECT t.id AS attempt_id, json_extract(s.value, '$.type') AS qtype, COUNT(*) AS n
+        `SELECT t.id AS attempt_id, json_extract(s.value, '$.type') AS qtype,
+                json_extract(s.value, '$.level') AS level, json_extract(s.value, '$.topic') AS topic, COUNT(*) AS n
          FROM attempts t JOIN assignments a ON a.id = t.assignment_id AND a.deleted = 0,
               json_each(t.snapshot) s, json_each(t.results) r
          WHERE t.submitted_at IS NOT NULL AND t.id <> ? AND t.student_id IN (SELECT value FROM json_each(?))
            AND json_extract(r.value, '$.questionId') = json_extract(s.value, '$.questionId')
            AND json_extract(r.value, '$.correct') = 1
-         GROUP BY t.id, qtype`,
+         GROUP BY t.id, qtype, level, topic`,
       )
       .bind(excl, ids),
   ]);
-  const byAttempt = new Map<string, Partial<Record<QuestionType, number>>>();
+  const byAttempt = new Map<string, Counts>();
   for (const r of typeRows!.results) {
     const id = r.attempt_id as string;
-    const m = byAttempt.get(id) ?? {};
-    m[r.qtype as QuestionType] = num(r.n);
-    byAttempt.set(id, m);
+    if (!byAttempt.has(id)) byAttempt.set(id, emptyCounts());
+    count(byAttempt.get(id)!, r.qtype as QuestionType, r.level as Level | null, r.topic as string | null, num(r.n));
   }
   for (const r of factRows!.results) {
     const list = out.get(r.student_id as string);
@@ -58,7 +67,7 @@ export async function loadFacts(
       submittedAt: r.submitted_at as string,
       dueAt: (r.due_at as string | null) ?? null,
       score10: num(r.score10),
-      correctByType: byAttempt.get(r.attempt_id as string) ?? {},
+      ...(byAttempt.get(r.attempt_id as string) ?? emptyCounts()),
     });
   }
   return out;
@@ -71,13 +80,14 @@ export function factFromGrading(args: {
   submittedAt: string;
   dueAt: string | null;
   score10: number;
-  types: Record<string, QuestionType>;
+  questions: { questionId: string; type: QuestionType; level?: Level; topic: string }[];
   results: QuestionResult[];
 }): SubmissionFact {
-  const correctByType: Partial<Record<QuestionType, number>> = {};
+  const counts = emptyCounts();
+  const byId = new Map(args.questions.map((q) => [q.questionId, q]));
   for (const r of args.results) {
-    const t = args.types[r.questionId];
-    if (r.correct && t) correctByType[t] = (correctByType[t] ?? 0) + 1;
+    const q = byId.get(r.questionId);
+    if (r.correct && q) count(counts, q.type, q.level, q.topic, 1);
   }
   return {
     attemptId: args.attemptId,
@@ -85,7 +95,7 @@ export function factFromGrading(args: {
     submittedAt: args.submittedAt,
     dueAt: args.dueAt,
     score10: args.score10,
-    correctByType,
+    ...counts,
   };
 }
 

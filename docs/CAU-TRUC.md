@@ -23,6 +23,7 @@ toan12/
 │  ├─ latex.ts                      Tách nội dung, đọc/ghi ex_test
 │  ├─ richText.ts                   * LaTeX <-> trình soạn trực quan
 │  ├─ grading.ts  validate.ts  rewards.ts
+│  ├─ generator/                   sinh câu hỏi không dùng AI: core (dựng câu, định dạng), calculus, geometry, algebra, data, extra (khuôn theo chủ đề), index (chọn khuôn, ghép đề)
 │
 ├─ backend/
 │  ├─ migrations/                   0001 ... 0006_session_sheets.sql *

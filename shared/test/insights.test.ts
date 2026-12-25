@@ -17,9 +17,36 @@ describe('thành tựu', () => {
     for (const f of BADGE_FAMILIES)
       f.badges.slice(1).forEach((b, i) => {
         expect(b.goal).toBeGreaterThan(f.badges[i]!.goal);
-        expect(b.tier).toBeGreaterThan(f.badges[i]!.tier);
+        expect(b.tier).toBeGreaterThanOrEqual(f.badges[i]!.tier);
       });
     expect(Object.keys(BADGES)).toHaveLength(BADGE_FAMILIES.reduce((s, f) => s + f.badges.length, 0));
+  });
+  it('hơn 140 thành tựu, mã chữ thường không trùng', () => {
+    const all = BADGE_FAMILIES.flatMap((f) => f.badges.map((b) => b.id));
+    expect(new Set(all).size).toBe(all.length);
+    expect(all.length).toBeGreaterThan(140);
+    expect(BADGE_FAMILIES.at(-1)!.id).toBe('collect');
+  });
+  it('ngày giờ tính theo Việt Nam, tuần bắt đầu thứ Hai', () => {
+    const on = (iso: string, i = 0) => fact(i, { submittedAt: iso, dueAt: null });
+    // 23:30 UTC thứ Sáu 02/01/2026 là 6:30 sáng thứ Bảy 03/01 ở Việt Nam
+    const a = computeRewards([on('2026-01-02T23:30:00Z')]).best;
+    expect(a).toMatchObject({ weekend: 1, morning: 1, days: 1, weeks: 1, ontime: 0 });
+    // Chủ nhật 04/01 và thứ Hai 05/01 thuộc hai tuần liền nhau; nghỉ một tuần thì chuỗi tính lại
+    expect(computeRewards([on('2026-01-04T05:00:00Z'), on('2026-01-05T05:00:00Z', 1), on('2026-01-20T05:00:00Z', 2)]).best).toMatchObject({ weeks: 2, days: 3 });
+    expect(computeRewards([5, 6, 7].map((d, i) => on(`2026-01-0${d}T05:00:00Z`, i))).best.busyweek).toBe(1);
+  });
+  it('trung bình 5 bài, kỷ lục, đứng dậy, tăng liên tiếp', () => {
+    const b = computeRewards([4, 7, 8, 9, 9.5].map((s, i) => fact(i, { score10: s }))).best;
+    expect(b).toMatchObject({ average: 7.5, record: 4, rebound: 1, rise: 4, steady: 4, nine: 2, good: 3 });
+    expect(computeRewards([9, 9, 9, 9].map((s, i) => fact(i, { score10: s }))).best).toMatchObject({ average: 0, record: 0, rise: 0 });
+  });
+  it('mức độ, chủ đề, bộ sưu tập', () => {
+    const list = Array.from({ length: 12 }, (_, i) => fact(i, { score10: 10, correctByType: { mcq: 12 }, correctByLevel: { 1: 5, 2: 3, 3: 3, 4: 1 }, topics: [`T${i}`, 'T0'] }));
+    const r = computeRewards(list);
+    expect(r.best).toMatchObject({ basic: 96, hard: 48, expert: 12, topics: 12, bigtest: 12, correct: 144 });
+    expect(r.best.collect).toBeGreaterThanOrEqual(25);
+    expect(r.badges.map((b) => b.id)).toEqual(expect.arrayContaining(['collect_10', 'collect_25', 'topics_10', 'expert_10']));
   });
   it('đạt đúng mốc, đúng bài, không sớm hơn', () => {
     const list = Array.from({ length: 15 }, (_, i) => fact(i));

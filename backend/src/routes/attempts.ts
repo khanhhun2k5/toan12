@@ -1,6 +1,6 @@
 // /api/attempts — lưu nháp, nộp bài (chấm trên snapshot), xem kết quả.
 import { Hono } from 'hono';
-import { computeRewards, gradeExam, xpFor, type QuestionType, type StudentAnswer } from '@toan12/shared';
+import { computeRewards, gradeExam, xpFor, type StudentAnswer } from '@toan12/shared';
 import type { AppEnv } from '../env';
 import { HttpError, badRequest, conflict, forbidden, notFound, readJson } from '../lib/http';
 import { nowIso, parseJson, type Row } from '../lib/db';
@@ -142,14 +142,13 @@ attemptRoutes.post('/:id/submit', requireRole('student'), async (c) => {
   // Phần thưởng trước/sau lần nộp này.
   const beforeFacts = (await loadFacts(db, [me.id], row.id as string)).get(me.id) ?? [];
   const before = computeRewards(beforeFacts);
-  const types = Object.fromEntries(snapshot.map((s) => [s.questionId, s.type])) as Record<string, QuestionType>;
   const fact = factFromGrading({
     attemptId: row.id as string,
     kind: row.kind as 'homework' | 'classwork',
     submittedAt,
     dueAt: (row.due_at as string | null) ?? null,
     score10: grade.score10,
-    types,
+    questions: snapshot,
     results: grade.results,
   });
   const after = computeRewards([...beforeFacts, fact]);

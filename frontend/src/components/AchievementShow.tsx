@@ -2,7 +2,7 @@
 // cái sau luôn lớn hơn cái trước: nhiều pháo hơn, lâu hơn, thêm tia sáng rồi pháo hoa.
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { BADGES, BADGE_FAMILIES, TIER_LABELS, type BadgeId } from '@toan12/shared';
+import { BADGE_FAMILIES, badgeOf, TIER_LABELS, type BadgeId } from '@toan12/shared';
 import { usePrefersReducedMotion } from '../lib/hooks';
 import { Medal, TIER_COLORS } from './Medal';
 import { cx } from './ui';
@@ -39,11 +39,11 @@ export function AchievementShow({ ids, firstOrder, onClose }: { ids: BadgeId[]; 
   const canvas = useRef<HTMLCanvasElement>(null);
   const next = useRef<HTMLButtonElement>(null);
   const [at, setAt] = useState(0);
-  const list = [...ids].sort((a, b) => BADGES[a].tier - BADGES[b].tier);
+  const list = [...ids].sort((a, b) => badgeOf(a).tier - badgeOf(b).tier);
   const powers: number[] = [];
-  for (const id of list) powers.push(Math.min(5, Math.max(BADGES[id].tier, (powers.at(-1) ?? 0) + 1)));
+  for (const id of list) powers.push(Math.min(5, Math.max(badgeOf(id).tier, (powers.at(-1) ?? 0) + 1)));
   const id = list[at]!;
-  const def = BADGES[id];
+  const def = badgeOf(id);
   const power = powers[at]!;
   const color = TIER_COLORS[def.tier];
   const family = BADGE_FAMILIES.find((f) => f.id === def.family)!;
