@@ -7,9 +7,9 @@ import { fromLocalInput } from '../../lib/format';
 import { Button, FormErrors } from '../../components/ui';
 import { Dialog } from '../../components/Dialog';
 import { useToast } from '../../components/Toast';
-import { AssignFields, StudentPicker, defaultAssignOptions, dueError, type AssignOptions } from '../../features/assign/AssignFields';
+import { AssignFields, StudentPicker, assignedText, defaultAssignOptions, dueError, type AssignOptions } from '../../features/assign/AssignFields';
 
-/** preset: chọn sẵn học sinh + loại bài (giao phiếu bài tập của một buổi học). */
+/** preset: chọn sẵn học sinh + loại bài (giao phiếu của một buổi học). */
 export function AssignDialog({ exam, onClose, preset }: { exam: { id: string; title: string } | null; onClose: () => void; preset?: { studentId: string; kind: AssignmentKind } }) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -26,7 +26,8 @@ export function AssignDialog({ exam, onClose, preset }: { exam: { id: string; ti
     mutationFn: () =>
       api.assignments.create({ examId: exam!.id, studentIds: [...picked], kind: opts.kind, oralReview: opts.oralReview, allowPause: opts.allowPause, dueAt: fromLocalInput(opts.due), note: opts.note.trim() || undefined }),
     onSuccess: (r) => {
-      toast.success(`Đã giao bài cho ${r.assignments.length} học sinh.`);
+      toast.success(assignedText(r.assignments.length, opts.due));
+      void qc.invalidateQueries({ queryKey: ['sessions'] });
       void qc.invalidateQueries({ queryKey: ['assignments'] });
       void qc.invalidateQueries({ queryKey: ['overview'] });
       setPicked(new Set());

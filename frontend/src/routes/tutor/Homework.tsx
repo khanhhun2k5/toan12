@@ -33,6 +33,7 @@ export function Homework() {
     mutationFn: (id: string) => api.assignments.remove(id),
     onSuccess: () => {
       toast.success('Đã xoá bài đã giao.');
+      void qc.invalidateQueries({ queryKey: ['sessions'] });
       setDel(null);
       void qc.invalidateQueries({ queryKey: ['assignments'] });
       void qc.invalidateQueries({ queryKey: ['overview'] });
@@ -212,6 +213,7 @@ function EditDialog({ a, onClose }: { a: Assignment; onClose: () => void }) {
     mutationFn: () => api.assignments.update(a.id, { dueAt: fromLocalInput(due), allowPause }),
     onSuccess: () => {
       toast.success('Đã cập nhật bài đã giao.');
+      void qc.invalidateQueries({ queryKey: ['sessions'] });
       void qc.invalidateQueries({ queryKey: ['assignments'] });
       void qc.invalidateQueries({ queryKey: ['overview'] });
       onClose();

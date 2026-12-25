@@ -1,5 +1,4 @@
-// In đề / phiếu học tập / phiếu bài tập của gia sư.
-// ?session=<id> điền tên học sinh + ngày học; ?kind=class|homework đặt tiêu đề phiếu.
+// In đề / phiếu của gia sư. ?session=<id> điền tên học sinh + ngày học.
 import { useParams, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -7,13 +6,10 @@ import { fmtYmd } from '../../lib/format';
 import { ErrorState, PageSkeleton } from '../../components/ui';
 import { ExamSheet } from '../../components/ExamSheet';
 
-const KICKER: Record<string, string> = { class: 'PHIẾU HỌC TẬP', homework: 'PHIẾU BÀI TẬP' };
-
 export default function PrintExam() {
   const { examId = '' } = useParams();
   const [params] = useSearchParams();
   const sessionId = params.get('session') ?? '';
-  const kind = params.get('kind') ?? '';
   const exam = useQuery({ queryKey: ['exam', examId], queryFn: () => api.exams.get(examId) });
   const session = useQuery({ queryKey: ['session', sessionId], queryFn: () => api.sessions.get(sessionId), enabled: !!sessionId });
 
@@ -26,7 +22,6 @@ export default function PrintExam() {
       title={e.title}
       description={e.description}
       durationMin={e.durationMin}
-      kicker={KICKER[kind]}
       studentName={s?.studentName}
       aside={s && <p>Ngày {fmtYmd(s.date)}</p>}
       subject={s?.topic}
@@ -34,7 +29,6 @@ export default function PrintExam() {
       backTo={sessionId ? '/t/sessions' : '/t/exams'}
       canShowAnswers
       defaultAnswers={params.get('answers') === '1'}
-      defaultWorkspace={kind === 'class'}
     />
   );
 }

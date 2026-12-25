@@ -1,4 +1,4 @@
-// Ngân hàng câu hỏi: tìm kiếm không dấu, lọc theo chủ đề → dạng bài, đã dùng/chưa dùng, học sinh chưa làm;
+// Câu hỏi: mặc định đi từ đề (chọn đề đã kiểm tra rồi lấy câu ra); hoặc cả ngân hàng với bộ lọc chủ đề, dạng bài, mức độ...;
 // danh sách bên trái, nội dung câu đang chọn bên phải. Chọn nhiều câu để tạo đề.
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -6,13 +6,14 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { CheckCircle, FileArrowUp, FilePlus, Files, PencilSimple, Plus, Sparkle, Trash, Books } from '../../components/icons';
 import { LEVEL_LABELS, TYPE_LABELS, type Level, type Question, type QuestionType } from '@toan12/shared';
 import { api } from '../../lib/api';
-import { useDebounced, useNoScroll } from '../../lib/hooks';
+import { useDebounced, useNoScroll, useParamState } from '../../lib/hooks';
 import { Async, Button, Card, Chip, EmptyState, IconButton, LinkButton, ListSkeleton, Select, TextInput, cx } from '../../components/ui';
 import { ConfirmDialog } from '../../components/Dialog';
 import { FILL_SCROLL, Page, Pager, PanelField, Slicer, useFitRows } from '../../components/layout';
 import { QuestionView, TYPE_SHORT, TypeChip } from '../../components/QuestionView';
 import { MathText } from '../../components/MathText';
 import { useToast } from '../../components/Toast';
+import { ExamPicker, SourceSwitch, useExams, type QuestionSource } from '../../features/ExamPicker';
 
 const ROW = 58;
 type Usage = '' | 'used' | 'unused';
@@ -37,8 +38,17 @@ export function Questions() {
   const [del, setDel] = useState<Question | null>(null);
   const search = useDebounced(text, 250);
 
-  const params = { q: search, type, level, topic, subtopic: subtopic ?? undefined, usage, notDoneBy: student, page, pageSize: rows };
-  const list = useQuery({ queryKey: ['questions', params], queryFn: () => api.questions.list(params), enabled: rows > 0, placeholderData: keepPreviousData });
+  const [sourceParam, setSource] = useParamState('nguon', 'exam');
+  const [examId, setExamId] = useParamState('de');
+  const exams = useExams();
+  // Chưa có đề nào thì chỉ còn cách xem cả ngân hàng
+  const source: QuestionSource = sourceParam === 'bank' || exams.data?.exams.length === 0 ? 'bank' : 'exam';
+  const byExam = source === 'exam';
+  // Máy tính: mở sẵn đề mới nhất. Điện thoại: chọn đề trước, câu hiện sau.
+  const exam = byExam ? (exams.data?.exams.find((e) => e.id === examId) ?? (fit ? exams.data?.exams[0] : undefined)) : undefined;
+
+  const params = byExam ? { examId: exam?.id, page, pageSize: rows } : { q: search, type, level, topic, subtopic: subtopic ?? undefined, usage, notDoneBy: student, page, pageSize: rows };
+  const list = useQuery({ queryKey: ['questions', params], queryFn: () => api.questions.list(params), enabled: rows > 0 && (!byExam || !!exam), placeholderData: keepPreviousData });
   const topics = useQuery({ queryKey: ['question-topics'], queryFn: api.questions.topics });
   const students = useQuery({ queryKey: ['students'], queryFn: api.users.students });
   const topicInfo = topics.data?.topics.find((t) => t.topic === topic);
@@ -50,7 +60,7 @@ export function Questions() {
     if (list.data && page > pages) setPage(pages);
   }, [list.data, page, pages]);
   const shown = list.data?.items.find((x) => x.id === open) ?? list.data?.items[0];
-  const filtered = !!(search || type || level || topic || usage || student);
+  const filtered = byExam || !!(search || type || level || topic || usage || student);
 
   const remove = useMutation({
     mutationFn: (id: string) => api.questions.remove(id),
@@ -75,10 +85,44 @@ export function Questions() {
       return n;
     });
 
+  const chooseExam = (id: string) => {
+    setExamId(id);
+    setPage(1);
+    setOpen(null);
+  };
+  /** Chọn (hoặc bỏ chọn) mọi câu của đề đang mở, kể cả câu ở trang khác */
+  const pickAll = useMutation({
+    mutationFn: (id: string) => api.questions.list({ examId: id, pageSize: 100 }),
+    onSuccess: ({ items }) =>
+      setPicked((m) => {
+        const n = new Map(m);
+        const all = items.every((x) => n.has(x.id));
+        for (const x of items) {
+          if (all) n.delete(x.id);
+          else n.set(x.id, x);
+        }
+        return n;
+      }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const picker = <ExamPicker exams={exams} value={exam?.id} onChange={(e) => chooseExam(e.id)} />;
+
   return (
     <Page
       icon={Books}
       title="Câu hỏi"
+      tabs={
+        !!exams.data?.exams.length && (
+          <SourceSwitch
+            value={source}
+            onChange={(v) => {
+              setSource(v);
+              setPage(1);
+              setOpen(null);
+            }}
+          />
+        )
+      }
       actions={
         <>
           <LinkButton small to="/t/import?ai=1">
@@ -92,7 +136,7 @@ export function Questions() {
           </LinkButton>
         </>
       }
-      panel={{
+      panel={byExam ? { title: 'Chọn đề', icon: Files, phone: false, fill: true, children: picker } : {
         active: activeFilters + Number(!!text),
         onClear: () => {
           setText('');
@@ -183,8 +227,25 @@ export function Questions() {
           </div>
         </div>
       )}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-2" aria-busy={list.isFetching}>
+      {byExam && !exam && picker}
+      <div className={cx('grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-2', byExam && !exam && 'phone:hidden')} aria-busy={list.isFetching}>
         <Card raised={fit} className="flex min-w-0 flex-col !border-0 !bg-transparent !p-0 fit:min-h-0 fit:!border fit:!bg-surface fit:!p-2">
+          {exam && (
+            <div className="flex shrink-0 items-center gap-2 pb-2 fit:border-b fit:border-line fit:px-2 fit:pb-1.5">
+              <div className="min-w-0 flex-1 leading-tight">
+                <h2 className="truncate font-semibold" title={exam.title}>
+                  {exam.title}
+                </h2>
+                <p className="text-xs text-muted tnum">{exam.questionCount} câu</p>
+              </div>
+              <Button small variant="secondary" className="fit:hidden" onClick={() => chooseExam('')}>
+                Đổi đề
+              </Button>
+              <Button small variant="secondary" className="shrink-0 fit:!min-h-8" loading={pickAll.isPending} onClick={() => pickAll.mutate(exam.id)}>
+                Chọn cả đề
+              </Button>
+            </div>
+          )}
           <div ref={ref} className="min-w-0 fit:min-h-0 fit:flex-1 fit:overflow-hidden">
             <Async
               q={list}
@@ -192,8 +253,8 @@ export function Questions() {
               isEmpty={(d) => d.items.length === 0}
               empty={
                 <EmptyState
-                  title={filtered ? 'Không có câu nào khớp bộ lọc' : 'Chưa có câu hỏi nào'}
-                  hint={filtered ? 'Thử bỏ bớt bộ lọc hoặc đổi từ khoá.' : 'Soạn câu đầu tiên, nhập nhanh từ mã LaTeX ex_test hoặc sinh bằng AI.'}
+                  title={byExam ? 'Đề này không còn câu nào trong ngân hàng' : filtered ? 'Không có câu nào khớp bộ lọc' : 'Chưa có câu hỏi nào'}
+                  hint={byExam ? 'Các câu của đề đã bị xoá. Chọn đề khác.' : filtered ? 'Thử bỏ bớt bộ lọc hoặc đổi từ khoá.' : 'Soạn câu đầu tiên, nhập nhanh từ mã LaTeX ex_test hoặc sinh bằng AI.'}
                   action={
                     <div className="flex flex-wrap justify-center gap-2">
                       <LinkButton to="/t/questions/new" variant="primary">Soạn câu mới</LinkButton>
@@ -214,7 +275,7 @@ export function Questions() {
                             {box}
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-[13px] text-muted">
-                                <b className="font-semibold text-primary">{TYPE_SHORT[q.type]}</b>, {[LEVEL_LABELS[q.level], q.subtopic || q.topic].filter(Boolean).join(', ')}
+                                <b className="font-semibold text-primary">{q.position ? `Câu ${q.position}, ${TYPE_SHORT[q.type].toLowerCase()}` : TYPE_SHORT[q.type]}</b>, {[LEVEL_LABELS[q.level], q.subtopic || q.topic].filter(Boolean).join(', ')}
                               </p>
                               <MathText source={q.content} figures={q.figures} clamp={2} lazy />
                               <div className="flex items-center justify-between gap-2">
@@ -238,7 +299,7 @@ export function Questions() {
                         <span className="relative z-10 flex">{box}</span>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-xs text-muted">
-                            <b className="font-semibold text-primary">{TYPE_SHORT[q.type]}</b>, {[LEVEL_LABELS[q.level], q.topic, q.subtopic].filter(Boolean).join(', ')}
+                            <b className="font-semibold text-primary">{q.position ? `Câu ${q.position}, ${TYPE_SHORT[q.type].toLowerCase()}` : TYPE_SHORT[q.type]}</b>, {[LEVEL_LABELS[q.level], q.topic, q.subtopic].filter(Boolean).join(', ')}
                           </p>
                           <div className="h-7 overflow-hidden" inert>
                             <MathText source={q.content} figures={q.figures} clamp={2} lazy className="!text-[15px] !leading-7" />

@@ -1,4 +1,4 @@
-// Soạn đề: trái là ngân hàng câu, phải là đề hiện tại (kéo thả hoặc nút lên/xuống, ô điểm từng câu).
+// Soạn đề: trái là nguồn câu (theo đề cũ hoặc cả ngân hàng), phải là đề hiện tại (kéo thả hoặc nút lên/xuống, ô điểm từng câu).
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,9 +10,11 @@ import { useDebounced, useNoScroll } from '../../lib/hooks';
 import { useUnsavedGuard } from '../../lib/unsaved';
 import { Async, Button, Card, EmptyState, Field, FormErrors, IconButton, LinkButton, ListSkeleton, PageSkeleton, SectionTitle, Segmented, Select, TextArea, TextInput, cx } from '../../components/ui';
 import { Fit, Page, Pager, PanelField, Slicer, useFitRows } from '../../components/layout';
-import { TYPE_SHORT } from '../../components/QuestionView';
+import { QuestionView, TYPE_SHORT } from '../../components/QuestionView';
 import { MathText } from '../../components/MathText';
+import { Dialog } from '../../components/Dialog';
 import { useToast } from '../../components/Toast';
+import { ExamPicker, SourceSwitch, useExams, type QuestionSource } from '../../features/ExamPicker';
 import { AssignDialog } from './AssignDialog';
 import { SheetTargetBanner, useSheetTarget } from './SessionSheets';
 
@@ -74,8 +76,21 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
   const search = useDebounced(text, 250);
   const fit = useNoScroll();
   const { ref, rows } = useFitRows(ROW, 6, 8);
-  const params = { q: search, type, topic, usage: unused ? ('unused' as const) : ('' as const), page, pageSize: rows };
-  const bank = useQuery({ queryKey: ['questions', params], queryFn: () => api.questions.list(params), enabled: rows > 0, placeholderData: keepPreviousData });
+  const [sourceChoice, setSourceChoice] = useState<QuestionSource>('exam');
+  const [fromId, setFromId] = useState('');
+  const allExams = useExams();
+  // Không lấy câu từ chính đề đang sửa
+  const exams = { ...allExams, data: allExams.data && { exams: allExams.data.exams.filter((e) => e.id !== savedId) } } as typeof allExams;
+  const source: QuestionSource = sourceChoice === 'bank' || exams.data?.exams.length === 0 ? 'bank' : 'exam';
+  const byExam = source === 'exam';
+  const from = byExam ? (exams.data?.exams.find((e) => e.id === fromId) ?? (fit ? exams.data?.exams[0] : undefined)) : undefined;
+  const chooseExam = (id: string) => {
+    setFromId(id);
+    setPage(1);
+  };
+  const [preview, setPreview] = useState<Question | null>(null);
+  const params = byExam ? { examId: from?.id, page, pageSize: rows } : { q: search, type, topic, usage: unused ? ('unused' as const) : ('' as const), page, pageSize: rows };
+  const bank = useQuery({ queryKey: ['questions', params], queryFn: () => api.questions.list(params), enabled: rows > 0 && (!byExam || !!from), placeholderData: keepPreviousData });
   const pages = bank.data ? Math.max(1, Math.ceil(bank.data.total / bank.data.pageSize)) : 1;
   useEffect(() => {
     if (bank.data && page > pages) setPage(pages);
@@ -90,6 +105,12 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
     setItems((l) => (l.some((i) => i.question.id === question.id) ? l : [...l, { question, points: DEFAULT_POINTS[question.type] }]));
     setReveal(items.length);
   };
+  const addAll = useMutation({
+    mutationFn: (id: string) => api.questions.list({ examId: id, pageSize: 100 }),
+    onSuccess: (r) => setItems((l) => [...l, ...r.items.filter((x) => !l.some((i) => i.question.id === x.id)).map((question) => ({ question, points: DEFAULT_POINTS[question.type] }))]),
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const picker = <ExamPicker exams={exams} value={from?.id} onChange={(e) => chooseExam(e.id)} />;
   const remove = (i: number) => setItems((l) => l.filter((_, j) => j !== i));
   const move = (from: number, to: number) =>
     setItems((l) => {
@@ -118,7 +139,7 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
         questions: items.map((i) => ({ questionId: i.question.id, points: i.points })),
       });
       if (!v.ok) throw Object.assign(new Error('Đề chưa hợp lệ.'), { errors: v.errors });
-      return savedId ? api.exams.update(savedId, v.value) : api.exams.create({ ...v.value, sheet: sheet.sheetRef });
+      return savedId ? api.exams.update(savedId, v.value) : api.exams.create({ ...v.value, sheet });
     },
     onSuccess: (r, { thenAssign }) => {
       setErrors(null);
@@ -128,9 +149,9 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
       if (!exam) guard.release();
       void qc.invalidateQueries({ queryKey: ['exams'] });
       void qc.invalidateQueries({ queryKey: ['exam', r.exam.id] });
-      if (!exam && sheet.target) {
+      if (!exam && sheet) {
         void qc.invalidateQueries({ queryKey: ['sessions'] });
-        toast.success(`Đã gắn ${sheet.label.toLowerCase()} vào buổi học.`);
+        toast.success('Đã gắn phiếu vào buổi học.');
         navigate('/t/sessions');
       } else if (!exam) navigate(`/t/exams/${r.exam.id}`, { replace: true, state: { assign: thenAssign } });
       else if (thenAssign) setAssign(true);
@@ -143,7 +164,7 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
       icon={Files}
       title={exam ? 'Sửa đề' : 'Tạo đề mới'}
       back={{ to: '/t/exams', label: 'Danh sách đề' }}
-      panel={{
+      panel={byExam ? { title: 'Lấy câu từ đề', icon: Files, phone: false, fill: true, children: picker } : {
         title: 'Lọc ngân hàng',
         active: Number(!!text) + Number(!!topic) + Number(!!type) + Number(unused),
         onClear: () => {
@@ -181,7 +202,7 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
                 <Presentation size={18} aria-hidden /> Trình chiếu
               </LinkButton>
             )}
-            {sheet.target && !exam ? (
+            {sheet && !exam ? (
               <Button small onClick={() => save.mutate({ thenAssign: false })} loading={save.isPending}>
                 Lưu phiếu
               </Button>
@@ -198,7 +219,7 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
           </>
         }
     >
-      {sheet.target && !exam && <SheetTargetBanner label={sheet.label} />}
+      {sheet && !exam && <SheetTargetBanner />}
       {errors && <FormErrors error={{ errors }} />}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div className="grid fit:hidden">
@@ -206,8 +227,24 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
         </div>
         {/* Ngân hàng câu */}
         <Card className={cx('flex min-w-0 flex-col fit:min-h-0', view !== 'bank' && 'phone:hidden')}>
-          <SectionTitle icon={Books}>Ngân hàng câu hỏi</SectionTitle>
-          <div ref={ref} className="min-w-0 fit:min-h-0 fit:flex-1 fit:overflow-hidden">
+          <SectionTitle icon={Books} action={!!exams.data?.exams.length && <SourceSwitch value={source} onChange={(v) => { setSourceChoice(v); setPage(1); }} />}>
+            Lấy câu
+          </SectionTitle>
+          {byExam && !from && picker}
+          {from && (
+            <div className="mb-1.5 flex shrink-0 items-center gap-2">
+              <p className="min-w-0 flex-1 truncate text-sm font-semibold" title={from.title}>
+                {from.title}
+              </p>
+              <Button small variant="ghost" className="fit:hidden" onClick={() => chooseExam('')}>
+                Đổi đề
+              </Button>
+              <Button small variant="ghost" className="shrink-0 text-primary fit:!min-h-8" loading={addAll.isPending} onClick={() => addAll.mutate(from.id)}>
+                <Plus size={16} aria-hidden /> Thêm cả đề
+              </Button>
+            </div>
+          )}
+          <div ref={ref} className={cx('min-w-0 fit:min-h-0 fit:flex-1 fit:overflow-hidden', byExam && !from && 'phone:hidden')}>
             <Async q={bank} skeleton={<ListSkeleton rows={4} className="h-14" />} isEmpty={(d) => d.items.length === 0} empty={<EmptyState title="Không tìm thấy câu nào" hint="Đổi từ khoá hoặc soạn thêm câu mới." />}>
               {(d) => (
                 <ul className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
@@ -215,7 +252,7 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
                     const used = inExam.has(qq.id);
                     return (
                       <li key={qq.id} className={cx('flex items-center gap-2 rounded-xl border border-line px-2.5 py-2 fit:h-14 fit:py-0', used && 'bg-bg')}>
-                        <Brief q={qq} fit={fit} />
+                        <Brief q={qq} fit={fit} onOpen={() => setPreview(qq)} />
                         <Button small variant={used ? 'ghost' : 'secondary'} className="shrink-0 !px-2.5" disabled={used} title={used ? undefined : 'Thêm vào đề'} onClick={() => add(qq)} aria-label={used ? 'Đã có trong đề' : 'Thêm vào đề'}>
                           {used ? <Check size={18} aria-hidden /> : <Plus size={18} aria-hidden />}
                         </Button>
@@ -275,7 +312,7 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
                           <DotsSixVertical size={18} />
                         </span>
                         <span className="w-6 shrink-0 font-bold text-primary tnum">{i + 1}.</span>
-                        <Brief q={it.question} fit={fit} />
+                        <Brief q={it.question} fit={fit} onOpen={() => setPreview(it.question)} />
                         <div className="ml-auto flex shrink-0 items-center">
                           <label className="flex items-center gap-1 text-sm text-muted">
                             <span className="sr-only">Điểm câu {i + 1}</span>
@@ -320,6 +357,27 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
           />
         )}
       </Suspense>
+      <Dialog
+        open={!!preview}
+        onClose={() => setPreview(null)}
+        wide
+        title={preview?.position ? `Câu ${preview.position}` : 'Xem câu hỏi'}
+        footer={
+          preview && (
+            <Button
+              disabled={inExam.has(preview.id)}
+              onClick={() => {
+                add(preview);
+                setPreview(null);
+              }}
+            >
+              {inExam.has(preview.id) ? 'Đã có trong đề' : 'Thêm vào đề'}
+            </Button>
+          )
+        }
+      >
+        {preview && <QuestionView q={preview} answer={preview.answer} />}
+      </Dialog>
       {guard.dialog}
       <AssignDialog exam={assign && savedId ? { id: savedId, title } : null} onClose={() => setAssign(false)} />
     </Page>
@@ -328,11 +386,12 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
 
 const TOOL = '!size-8 pointer-coarse:!size-11';
 /** Câu hỏi rút gọn trong danh sách: loại câu, dạng bài và dòng đầu của đề */
-function Brief({ q, fit }: { q: Question; fit: boolean }) {
+function Brief({ q, fit, onOpen }: { q: Question; fit: boolean; onOpen: () => void }) {
   return (
-    <div className="min-w-0 flex-1 basis-40 fit:basis-0" title={q.subtopic || q.topic || undefined}>
+    <div className="relative min-w-0 flex-1 basis-40 rounded-lg hover:bg-primary-soft fit:basis-0" title="Bấm để xem cả câu">
+      <button type="button" aria-label={`Xem câu ${q.position ?? TYPE_SHORT[q.type].toLowerCase()}`} onClick={onOpen} className="absolute inset-0 z-10 rounded-lg" />
       <p className="truncate text-xs text-muted">
-        <b className="font-semibold text-primary">{TYPE_SHORT[q.type]}</b>
+        <b className="font-semibold text-primary">{q.position ? `Câu ${q.position}, ${TYPE_SHORT[q.type].toLowerCase()}` : TYPE_SHORT[q.type]}</b>
         {(q.subtopic || q.topic) && `, ${q.subtopic || q.topic}`}
       </p>
       <div className="fit:h-7 fit:overflow-hidden">

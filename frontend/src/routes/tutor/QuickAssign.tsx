@@ -12,7 +12,7 @@ import { Button, Card, Chip, EmptyState, Field, FormErrors, LinkButton, Select, 
 import { FILL_SCROLL, NumberStrip, Page, PanelField } from '../../components/layout';
 import { QuestionView, TYPE_SHORT } from '../../components/QuestionView';
 import { useToast } from '../../components/Toast';
-import { AssignFields, StudentPicker, defaultAssignOptions, dueError, type AssignOptions } from '../../features/assign/AssignFields';
+import { AssignFields, StudentPicker, assignedText, defaultAssignOptions, dueError, type AssignOptions } from '../../features/assign/AssignFields';
 
 const QuestionEditDialog = lazy(() => import('../../features/question-editor/QuestionEditDialog'));
 const TYPES: QuestionType[] = ['mcq', 'tf', 'short'];
@@ -91,7 +91,7 @@ export default function QuickAssign() {
     onSuccess: ({ assign, id }) => {
       for (const key of ['exams', 'exam', 'assignments', 'overview', 'questions']) void qc.invalidateQueries({ queryKey: [key] });
       guard.release();
-      toast.success(assign ? `Đã giao bài cho ${picked.size} học sinh.` : 'Đã lưu đề.');
+      toast.success(assign ? assignedText(picked.size, opts.due) : 'Đã lưu đề.');
       navigate(assign ? '/t/homework' : `/t/exams/${id}`);
     },
   });

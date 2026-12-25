@@ -5,7 +5,7 @@ import type { AppEnv } from '../env';
 import { badRequest, notFound, readJson, str } from '../lib/http';
 import { nowIso } from '../lib/db';
 import { assertCanViewStudent, requireAuth, requireRole } from '../middleware/auth';
-import { MAX_PAYMENT_INFO, buildSalaryMonth, getFee, getPaymentInfo, getTeachingDays, salaryHistory, setFee, setPaymentInfo, setTeachingDays } from '../services/salary';
+import { MAX_PAYMENT_INFO, MAX_QR_CHARS, buildSalaryMonth, getFee, getPaymentInfo, getPaymentQr, getTeachingDays, salaryHistory, setFee, setPaymentInfo, setPaymentQr, setTeachingDays } from '../services/salary';
 import { buildFeeReport } from '../services/feeReport';
 
 export const salaryRoutes = new Hono<AppEnv>();
@@ -24,7 +24,7 @@ salaryRoutes.get('/', requireRole('tutor'), async (c) => c.json(await buildSalar
 salaryRoutes.get('/history', requireRole('tutor'), async (c) => {
   const months = Math.floor(Number(c.req.query('months') ?? 12));
   if (!Number.isFinite(months) || months < 1 || months > 36) throw badRequest('Số tháng từ 1 đến 36.');
-  return c.json({ months: await salaryHistory(c.env.DB, months) });
+  return c.json(await salaryHistory(c.env.DB, months));
 });
 
 salaryRoutes.get('/student/:id', async (c) => {
@@ -72,6 +72,18 @@ salaryRoutes.get('/report', requireRole('tutor'), async (c) => {
 const settingsBody = async (db: D1Database) => ({ feePerSession: await getFee(db), paymentInfo: await getPaymentInfo(db), teachingDays: await getTeachingDays(db) });
 
 settingsRoutes.get('/', async (c) => c.json(await settingsBody(c.env.DB)));
+
+settingsRoutes.get('/payment-qr', async (c) => c.json({ image: await getPaymentQr(c.env.DB) }));
+
+// Chỉ nhận ảnh điểm (không nhận SVG vì có thể chứa mã chạy được). null = gỡ mã QR.
+settingsRoutes.put('/payment-qr', async (c) => {
+  const { image } = await readJson(c);
+  if (image !== null && (typeof image !== 'string' || image.length > MAX_QR_CHARS || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image))) {
+    throw badRequest('Ảnh mã QR phải là PNG, JPG hoặc WebP, tối đa khoảng 500 KB.');
+  }
+  await setPaymentQr(c.env.DB, image as string | null);
+  return c.json({ image: await getPaymentQr(c.env.DB) });
+});
 
 // Chỉ cập nhật trường có trong body.
 settingsRoutes.put('/', async (c) => {

@@ -24,20 +24,21 @@ function parse(text: string, withTime: boolean, time: string): string | null {
 }
 
 /** Giờ và phút theo 24 giờ. `optional`: cho phép để trống. */
-export function TimeSelect({ value, onChange, label, optional }: { value: string; onChange: (v: string) => void; label: string; optional?: boolean }) {
+export function TimeSelect({ value, onChange, label, optional, fill }: { value: string; onChange: (v: string) => void; label: string; optional?: boolean; /** Giãn hết bề ngang khung chứa */ fill?: boolean }) {
   const [h = '', m = ''] = value.split(':');
+  const width = fill ? 'min-w-0 flex-1 !px-2 tnum' : '!w-20 !px-2.5 tnum';
   const minutes = range(60, 5);
   if (m && !minutes.includes(m)) minutes.push(m);
   return (
     <div className="flex items-center gap-1.5" role="group" aria-label={label}>
-      <Select aria-label={`${label}: giờ`} className="!w-20 !px-2.5 tnum" value={h} onChange={(e) => onChange(e.target.value ? `${e.target.value}:${m || '00'}` : '')}>
+      <Select aria-label={`${label}: giờ`} className={width} value={h} onChange={(e) => onChange(e.target.value ? `${e.target.value}:${m || '00'}` : '')}>
         {(optional || !h) && <option value="">--</option>}
         {range(24).map((x) => (
           <option key={x}>{x}</option>
         ))}
       </Select>
       <span aria-hidden>:</span>
-      <Select aria-label={`${label}: phút`} className="!w-20 !px-2.5 tnum" value={m} disabled={!h} onChange={(e) => onChange(`${h}:${e.target.value}`)}>
+      <Select aria-label={`${label}: phút`} className={width} value={m} disabled={!h} onChange={(e) => onChange(`${h}:${e.target.value}`)}>
         {!m && <option value="">--</option>}
         {minutes.sort().map((x) => (
           <option key={x}>{x}</option>

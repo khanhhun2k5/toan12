@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { averageScore, focusTopic, learningGaps, onTimeRate, scoreTrend, skillGrid, sliceLearning, studentAlerts, studyCalendar, type ClassRow, type LearningData, type LearningFact } from '../src';
+import { averageScore, focusTopic, learningGaps, monthLearning, onTimeRate, scoreTrend, skillGrid, sliceLearning, studentAlerts, studyCalendar, type ClassRow, type LearningData, type LearningFact } from '../src';
 
 const asOf = '2026-12-25T05:00:00.000Z';
 const ago = (d: number) => new Date(Date.parse(asOf) - d * 86_400_000).toISOString();
@@ -39,6 +39,23 @@ describe('cắt kỳ và so với kỳ trước', () => {
   it('tỉ lệ đúng hạn bỏ qua bài còn hạn', () => {
     expect(onTimeRate(sliceLearning(data, 30, 'all').cur)).toEqual({ rate: 0.5, onTime: 1, late: 0, missed: 1, total: 2 });
     expect(onTimeRate({ attempts: [], facts: [], homework: [] })).toBeNull();
+  });
+});
+
+describe('cắt theo tháng cho báo cáo phụ huynh', () => {
+  it('lấy đúng tháng và tháng liền trước', () => {
+    const { cur, prev, recent } = monthLearning(data, '2026-12');
+    expect(cur.attempts.map((a) => a.id)).toEqual(['a', 'b']);
+    expect(cur.facts).toHaveLength(3);
+    expect(cur.sessions).toHaveLength(1);
+    expect(prev.attempts.map((a) => a.id)).toEqual(['old']);
+    expect(recent).toHaveLength(3);
+    expect(monthLearning(data, '2026-11').recent.map((a) => a.id)).toEqual(['old']);
+  });
+  it('ranh giới tháng tính theo giờ Việt Nam', () => {
+    const d = { ...data, attempts: [{ ...data.attempts[0]!, id: 'x', date: '2026-11-30T18:00:00.000Z' }] }; // 01:00 ngày 1/12
+    expect(monthLearning(d, '2026-12').cur.attempts.map((a) => a.id)).toEqual(['x']);
+    expect(monthLearning(d, '2027-01').prev.attempts.map((a) => a.id)).toEqual(['x']);
   });
 });
 

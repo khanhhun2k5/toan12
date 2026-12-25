@@ -128,7 +128,10 @@ Quy ước số: mục tiêu 8 điểm; chủ đề dưới 3 câu không kết 
 - `/t/exams`: danh sách đề (tìm kiếm client không dấu). `/t/exams/new`, `/t/exams/:id`: builder: trái là ngân hàng câu (tìm/lọc, nút thêm), phải là đề hiện tại (kéo thả hoặc nút lên/xuống, ô điểm từng câu mặc định theo `DEFAULT_POINTS`, tổng điểm, nút "Chia đều thang 10"), tên, mô tả, thời gian. Nút "Giao bài" mở dialog chọn học sinh (nhiều), loại (BTVN/trên lớp), hạn nộp (datetime-local), ghi chú. Nút "Trình chiếu".
 - `/t/present/:examId`: **chế độ dạy tại nhà học sinh**: toàn màn hình, chữ to (`text-2xl`), 1 câu/lần, phím ← →, nút "Hiện đáp án" (đáp án đúng sáng lên + pháo giấy nhỏ), "Hiện lời giải", đồng hồ bấm giờ tuỳ chọn.
 - `/t/homework`: bảng bài đã giao; dải trái lọc theo học sinh, trạng thái, loại bài (có số lượng).
-- `/t/sessions`: lịch cả tháng và chi tiết buổi đang chọn (`SessionMonth`), kèm phiếu học tập, phiếu bài tập; dải trái chọn tháng, học sinh, trạng thái.
+- `/t/sessions`: lịch cả tháng (`SessionMonth`), buổi đang chọn sửa trực tiếp và tự lưu (`SessionEditor`): thẻ Thông tin và thẻ Phiếu; dải trái chọn tháng, học sinh, trạng thái. Phiếu không phân loại, mỗi phiếu hiện hạn nộp và kết quả.
+- `/t/salary`: học phí từng em trong tháng và bảng thu học phí 12 tháng (`PaymentGrid`: hàng là học sinh, cột là tháng); dải trái có 12 ô tháng kèm dấu đã thu / chưa thu, và chọn học sinh.
+- `/t/report/:studentId/:month`: tình hình học tập trong tháng (`MonthReport`), các buổi học, học phí, mã QR nhận tiền (`PaymentQrForm`, có cả ở Cài đặt).
+- `/t/questions` và soạn đề: hai cách lấy câu, Theo đề (mặc định, `ExamPicker`) và Cả ngân hàng (bộ lọc chủ đề, dạng bài, mức độ).
 - `/t/students`: tab Học sinh / Phụ huynh, tìm kiếm, thêm (form tạo tài khoản: tên hiển thị, tên đăng nhập gợi ý tự động không dấu, mật khẩu ngẫu nhiên có nút sao chép), sửa, khoá, đặt lại mật khẩu, liên kết phụ huynh ↔ học sinh.
 - `/t/students/:id`: hồ sơ HS: nút "Ra đề cho học sinh này", "Gửi lời khen"; tab Kết quả (dashboard), Bài đã giao, Buổi học, Khích lệ.
 - `/t/salary`: chọn tháng; thẻ lớn tổng tiền + số buổi; bảng từng học sinh (số buổi × đơn giá = thành tiền, công tắc "Đã thanh toán"); biểu đồ cột thu nhập 12 tháng; nút "Sao chép tin nhắn báo học phí" (văn bản gọn gửi qua Zalo: "Học phí tháng 11/2026 của em X: 8 buổi × 200.000đ = 1.600.000đ").

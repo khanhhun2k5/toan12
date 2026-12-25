@@ -1,17 +1,18 @@
-// Báo cáo học phí tháng gửi phụ huynh: buổi học, ngày, nội dung, phiếu + kết quả, tiền từng buổi, tổng tiền,
-// thông tin chuyển khoản. Xuất ảnh PNG (gửi Zalo) hoặc in / lưu PDF.
+// Báo cáo tháng gửi phụ huynh: tình hình học tập, buổi học, phiếu + kết quả, tiền từng buổi, tổng tiền,
+// thông tin chuyển khoản và mã QR. Xuất ảnh PNG (gửi Zalo) hoặc in / lưu PDF.
 // Khối báo cáo dùng màu cố định (nền trắng) để ảnh và bản in giống nhau ở cả chế độ sáng lẫn tối.
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, CaretLeft, CaretRight, DownloadSimple, Printer } from '../../components/icons';
-import { STATUS_LABELS, formatVnd, monthLabel, searchNormalize, type FeeReport as Report, type FeeReportSheet } from '@toan12/shared';
+import { ArrowLeft, CaretLeft, CaretRight, DownloadSimple, Printer, QrCode } from '../../components/icons';
+import { STATUS_LABELS, formatVnd, monthLabel, searchNormalize, type FeeReport as Report, type LearningData, type SessionSheet } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fmtDateTime, fmtScore, fmtYmd, shiftMonth } from '../../lib/format';
 import { Button, ErrorState, IconButton, PageSkeleton, cx } from '../../components/ui';
+import { Dialog } from '../../components/Dialog';
 import { useToast } from '../../components/Toast';
-
-const SHEET_LABEL: Record<FeeReportSheet['kind'], string> = { class: 'Phiếu học tập', homework: 'Phiếu bài tập' };
+import { MonthReport } from '../../features/learning/MonthReport';
+import { PaymentQrForm } from '../../features/paymentQr';
 
 export default function FeeReport() {
   const { studentId = '', month = '' } = useParams();
@@ -20,6 +21,9 @@ export default function FeeReport() {
   const ref = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const q = useQuery({ queryKey: ['fee-report', studentId, month], queryFn: () => api.salary.report(studentId, month) });
+  const learning = useQuery({ queryKey: ['stats', studentId], queryFn: () => api.stats.student(studentId) });
+  const [qr, setQr] = useState(false);
+  const ready = !!q.data && !!learning.data;
 
   const savePng = async () => {
     if (!ref.current || !q.data) return;
@@ -55,11 +59,14 @@ export default function FeeReport() {
               <CaretRight size={20} aria-hidden />
             </IconButton>
           </div>
-          <div className="ml-auto flex gap-2">
-            <Button variant="secondary" onClick={() => void savePng()} loading={busy} disabled={!q.data}>
+          <div className="ml-auto flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => setQr(true)}>
+              <QrCode size={20} aria-hidden /> {q.data && !q.data.paymentQr ? 'Thêm mã QR' : 'Mã QR'}
+            </Button>
+            <Button variant="secondary" onClick={() => void savePng()} loading={busy} disabled={!ready}>
               <DownloadSimple size={20} aria-hidden /> Tải ảnh
             </Button>
-            <Button onClick={() => window.print()} disabled={!q.data}>
+            <Button onClick={() => window.print()} disabled={!ready}>
               <Printer size={20} aria-hidden /> In / Lưu PDF
             </Button>
           </div>
@@ -67,27 +74,31 @@ export default function FeeReport() {
       </div>
 
       <div className="mx-auto max-w-[760px] px-4 py-6 print:max-w-none print:p-0">
-        {q.isPending ? (
+        {q.isPending || learning.isPending ? (
           <PageSkeleton />
         ) : q.isError ? (
           <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />
+        ) : learning.isError ? (
+          <ErrorState message={learning.error.message} onRetry={() => void learning.refetch()} />
         ) : (
-          <div ref={ref} className="bg-white text-neutral-900 shadow-lg print:shadow-none">
-            <ReportBody r={q.data} />
+          <div ref={ref} className="bg-white text-neutral-900 shadow-lg [print-color-adjust:exact] print:shadow-none">
+            <ReportBody r={q.data} learning={learning.data} />
           </div>
         )}
       </div>
+      <Dialog open={qr} onClose={() => setQr(false)} title="Mã QR nhận tiền">
+        <PaymentQrForm />
+      </Dialog>
     </div>
   );
 }
 
-function sheetResult(s: FeeReportSheet): string {
-  if (!s.status) return 'chưa giao online';
-  if (s.score10 !== null) return `${fmtScore(s.score10)}/10`;
-  return STATUS_LABELS[s.status].toLowerCase();
+function sheetResult({ assignment: a }: SessionSheet): string {
+  if (!a) return '';
+  return ` (${a.score10 !== null ? `${fmtScore(a.score10)}/10` : STATUS_LABELS[a.status].toLowerCase()})`;
 }
 
-function ReportBody({ r }: { r: Report }) {
+function ReportBody({ r, learning }: { r: Report; learning: LearningData }) {
   const cancelled = r.sessions.filter((s) => s.status === 'cancelled').length;
   const sheetIds = new Set(r.sessions.flatMap((s) => s.sheets.map((x) => x.examId)));
   const otherWork = r.assignments.filter((a) => !sheetIds.has(a.examId));
@@ -95,7 +106,7 @@ function ReportBody({ r }: { r: Report }) {
     <div className="p-8 text-[15px] leading-relaxed">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b-2 border-neutral-900 pb-4">
         <div>
-          <p className="text-sm font-semibold text-blue-700">Báo cáo học phí</p>
+          <p className="text-sm font-semibold text-blue-700">Báo cáo học tập và học phí</p>
           <h1 className="text-2xl font-bold">{monthLabel(r.month)}</h1>
         </div>
         <p className="text-right">
@@ -103,15 +114,16 @@ function ReportBody({ r }: { r: Report }) {
         </p>
       </header>
 
-      <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <dl className="mb-6 grid grid-cols-3 gap-3">
         <Stat label="Số buổi đã học" value={String(r.sessionsDone)} />
         <Stat label="Học phí mỗi buổi" value={formatVnd(r.feePerSession)} />
-        <Stat label="Điểm trung bình bài làm" value={r.averageScore === null ? 'Chưa có' : `${fmtScore(r.averageScore)}/10`} />
         <div className="rounded-xl bg-blue-700 px-4 py-3 text-white">
           <dt className="text-xs opacity-90">Tổng học phí</dt>
           <dd className="text-xl font-bold tnum">{formatVnd(r.totalAmount)}</dd>
         </div>
       </dl>
+
+      <MonthReport data={learning} month={r.month} />
 
       <h2 className="mb-2 text-lg font-bold">Các buổi học</h2>
       {r.sessions.length === 0 ? (
@@ -146,9 +158,9 @@ function ReportBody({ r }: { r: Report }) {
                     <span className="text-neutral-400">Không có</span>
                   ) : (
                     s.sheets.map((x) => (
-                      <div key={x.kind}>
-                        <span className="text-neutral-600">{SHEET_LABEL[x.kind]}:</span> {x.title}
-                        <span className="font-semibold"> ({sheetResult(x)})</span>
+                      <div key={x.examId}>
+                        {x.title}
+                        <span className="font-semibold">{sheetResult(x)}</span>
                       </div>
                     ))
                   )}
@@ -157,7 +169,7 @@ function ReportBody({ r }: { r: Report }) {
               </tr>
             ))}
           </tbody>
-          <tfoot>
+          <tfoot className="table-row-group">
             <tr className="font-bold">
               <td colSpan={4} className="border border-neutral-300 px-2 py-1.5 text-right">
                 Tổng cộng ({r.sessionsDone} buổi{cancelled ? `, ${cancelled} buổi huỷ không tính` : ''})
@@ -183,18 +195,25 @@ function ReportBody({ r }: { r: Report }) {
         </section>
       )}
 
-      <footer className="print-avoid mt-6 grid gap-3 border-t border-neutral-300 pt-4 sm:grid-cols-[1fr_auto] sm:items-end">
-        <div className="text-sm">
-          {r.paymentInfo ? (
+      <footer className="print-avoid mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-neutral-300 pt-4">
+        {r.paymentQr && (
+          <figure className="shrink-0 text-center">
+            <img src={r.paymentQr} alt="Mã QR chuyển khoản học phí" className="max-h-52 max-w-44 object-contain" />
+            <figcaption className="mt-1 text-xs text-neutral-600">Quét mã để chuyển khoản</figcaption>
+          </figure>
+        )}
+        <div className="min-w-52 flex-1 text-sm">
+          {(r.paymentInfo || r.paymentQr) && (
             <>
               <p className="font-semibold">Thông tin chuyển khoản</p>
-              <p className="whitespace-pre-line">{r.paymentInfo}</p>
-              <p className="mt-1 text-neutral-600">
+              {r.paymentInfo && <p className="whitespace-pre-line">{r.paymentInfo}</p>}
+              <p className="mt-1">
+                Số tiền: <b className="tnum">{formatVnd(r.totalAmount)}</b>
+              </p>
+              <p>
                 Nội dung: <b>HP {r.month.slice(5)}/{r.month.slice(0, 4)} {r.student.name}</b>
               </p>
             </>
-          ) : (
-            <p className="text-neutral-500">Thêm thông tin chuyển khoản trong Cài đặt để in kèm báo cáo.</p>
           )}
         </div>
         <p className={cx('rounded-lg px-3 py-1.5 text-sm font-semibold', r.paid ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-900')}>

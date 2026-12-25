@@ -1,5 +1,5 @@
 // Trang đầu của gia sư, gọn trong một màn hình: số liệu tháng, học sinh cần chú ý, bài vừa nộp, bài sắp đến hạn, thu nhập.
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { formatVnd, studentAlerts, type Alert, type Assignment, type ClassRow } from '@toan12/shared';
 import { api } from '../../lib/api';
@@ -8,8 +8,8 @@ import { dueText, firstName, fmtDateTime, fmtPct, fmtScore, greeting } from '../
 import { useClearParams, useNoScroll, useParamState, useSize } from '../../lib/hooks';
 import { Async, Card, Chip, EmptyState, LinkButton, ScoreRing, SectionTitle, Select, Skeleton, Stat, cx } from '../../components/ui';
 import { Fit, Page, PanelField, Slicer } from '../../components/layout';
-import { IncomeBars, IncomeLegend } from '../../components/charts/IncomeBars';
-import { Bars, CalendarCheck, CalendarPlus, CheckCircle, ClipboardText, Hourglass, House, Lightning, PencilSimpleLine, Target, TrendDown, UsersThree, Wallet, Warning, WarningCircle, type Icon } from '../../components/icons';
+import { PaymentGrid, PaymentLegend, oldDebt } from '../../components/charts/PaymentGrid';
+import { CalendarCheck, CalendarPlus, CheckCircle, ClipboardText, Hourglass, House, Lightning, PencilSimpleLine, Receipt, Target, TrendDown, UsersThree, Wallet, Warning, WarningCircle, type Icon } from '../../components/icons';
 import { Sparkline } from '../../components/charts/Sparkline';
 import { topicIcon } from '../../features/learning/topicIcon';
 
@@ -161,6 +161,7 @@ function StudentsAndIncome({ rows, total }: { rows: { r: ClassRow; alerts: Alert
   const fit = useNoScroll();
   // Điện thoại không giới hạn chiều cao: luôn đủ chỗ, thẻ cao theo nội dung
   const room = !fit || height - need - 12 >= 130;
+  const navigate = useNavigate();
   const hist = useQuery({ queryKey: ['salary-history'], queryFn: () => api.salary.history(12) });
   return (
     <div ref={ref} className="flex min-w-0 flex-col gap-3 fit:min-h-0">
@@ -199,11 +200,13 @@ function StudentsAndIncome({ rows, total }: { rows: { r: ClassRow; alerts: Alert
       </Card>
       {(room || height === 0) && (
         <Card className="flex min-w-0 flex-col fit:min-h-0 fit:flex-1">
-          <SectionTitle icon={Bars} action={<IncomeLegend />}>
-            Thu nhập 12 tháng
+          <SectionTitle icon={Receipt} action={hist.data && <PaymentLegend debt={oldDebt(hist.data.students)} />}>
+            Thu học phí
           </SectionTitle>
           <Async q={hist} skeleton={<Skeleton className="h-32" />}>
-            {(h) => <IncomeBars months={h.months} />}
+            {(h) => (
+              <PaymentGrid compact data={h} rows={h.students} onMonth={(m) => navigate(`/t/salary?thang=${m}`)} />
+            )}
           </Async>
         </Card>
       )}

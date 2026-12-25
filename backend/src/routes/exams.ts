@@ -43,17 +43,15 @@ async function assertQuestionsExist(db: D1Database, input: ExamInput): Promise<v
 }
 
 /**
- * body.sheet = { sessionId, slot: 'class' | 'homework' }: gắn đề vừa tạo vào buổi học NGAY trong cùng batch
+ * body.sheet = { sessionId }: gắn đề vừa tạo vào buổi học NGAY trong cùng batch
  * (một transaction), để tạo đề và gắn phiếu cùng thành công hoặc cùng thất bại.
  */
 async function sheetStatement(db: D1Database, raw: unknown, examId: string): Promise<D1PreparedStatement[]> {
   if (raw === undefined || raw === null) return [];
-  const o = raw as Record<string, unknown>;
-  const col = o.slot === 'class' ? 'class_exam_id' : o.slot === 'homework' ? 'homework_exam_id' : null;
-  const sessionId = typeof o.sessionId === 'string' ? o.sessionId : '';
-  if (!col || !sessionId) throw badRequest('Thông tin buổi học để gắn phiếu không hợp lệ.');
+  const { sessionId } = raw as Record<string, unknown>;
+  if (typeof sessionId !== 'string' || !sessionId) throw badRequest('Thông tin buổi học để gắn phiếu không hợp lệ.');
   if (!(await db.prepare('SELECT 1 AS ok FROM sessions WHERE id = ?').bind(sessionId).first())) throw badRequest('Không tìm thấy buổi học để gắn phiếu.');
-  return [db.prepare(`UPDATE sessions SET ${col} = ? WHERE id = ?`).bind(examId, sessionId)];
+  return [db.prepare('INSERT INTO session_sheets (session_id, exam_id, added_at) VALUES (?, ?, ?)').bind(sessionId, examId, nowIso())];
 }
 
 const questionRows = (db: D1Database, examId: string, input: ExamInput) =>

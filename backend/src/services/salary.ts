@@ -1,5 +1,5 @@
 // Lương / học phí theo tháng.
-import { DEFAULT_FEE_PER_SESSION, DEFAULT_TEACHING_DAYS, lastMonths, parseTeachingDays, vnMonth, type SalaryMonth, type SalaryRow, type TeachingDay } from '@toan12/shared';
+import { DEFAULT_FEE_PER_SESSION, DEFAULT_TEACHING_DAYS, lastMonths, parseTeachingDays, vnMonth, type SalaryHistory, type SalaryHistoryRow, type SalaryMonth, type SalaryRow, type TeachingDay } from '@toan12/shared';
 import { num, rows, strOrNull, type Row } from '../lib/db';
 
 const FEE_KEY = 'fee_per_session';
@@ -31,6 +31,21 @@ export async function setPaymentInfo(db: D1Database, value: string): Promise<voi
     .prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
     .bind(PAYMENT_KEY, value)
     .run();
+}
+
+const QR_KEY = 'payment_qr';
+/** Trình duyệt đã thu nhỏ ảnh trước khi gửi; giới hạn này giữ một dòng D1 gọn */
+export const MAX_QR_CHARS = 700_000;
+
+/** Ảnh mã QR nhận tiền, lưu dạng data URL. Tách khỏi các cài đặt khác vì nặng hơn nhiều. */
+export async function getPaymentQr(db: D1Database): Promise<string | null> {
+  const r = await db.prepare('SELECT value FROM settings WHERE key = ?').bind(QR_KEY).first<Row>();
+  return typeof r?.value === 'string' ? r.value : null;
+}
+
+export async function setPaymentQr(db: D1Database, value: string | null): Promise<void> {
+  if (value === null) await db.prepare('DELETE FROM settings WHERE key = ?').bind(QR_KEY).run();
+  else await db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(QR_KEY, value).run();
 }
 
 const SCHEDULE_KEY = 'teaching_days';
@@ -91,21 +106,21 @@ export async function buildSalaryMonth(db: D1Database, month: string, studentId?
   };
 }
 
-/** Lịch sử n tháng gần nhất (tăng dần theo tháng, tháng không có buổi vẫn có dòng 0). */
+/** Lịch sử n tháng gần nhất (tăng dần theo tháng, tháng không có buổi vẫn có dòng 0), chung và theo từng học sinh. */
 export async function salaryHistory(
   db: D1Database,
   months: number,
   now = new Date(),
-): Promise<{ month: string; sessions: number; amount: number; paidAmount: number }[]> {
+): Promise<SalaryHistory> {
   const list = lastMonths(vnMonth(now), months);
   const first = list[0]!;
   const [sessionRows, payRows] = await Promise.all([
     rows(
       db
         .prepare(
-          `SELECT substr(date, 1, 7) AS month, student_id,
-             SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END) AS sessions, COALESCE(SUM(fee), 0) AS amount
-           FROM sessions WHERE date >= ? GROUP BY month, student_id`,
+          `SELECT substr(s.date, 1, 7) AS month, s.student_id, u.display_name AS student_name,
+             SUM(CASE WHEN s.status = 'done' THEN 1 ELSE 0 END) AS sessions, COALESCE(SUM(s.fee), 0) AS amount
+           FROM sessions s JOIN users u ON u.id = s.student_id WHERE s.date >= ? GROUP BY month, s.student_id`,
         )
         .bind(`${first}-01`),
     ),
@@ -113,12 +128,18 @@ export async function salaryHistory(
   ]);
   const paid = new Set(payRows.map((r) => `${strOrNull(r.month)}|${r.student_id as string}`));
   const acc = new Map(list.map((m) => [m, { month: m, sessions: 0, amount: 0, paidAmount: 0 }]));
+  const students = new Map<string, SalaryHistoryRow>();
   for (const r of sessionRows) {
     const a = acc.get(r.month as string);
     if (!a) continue;
     a.sessions += num(r.sessions);
     a.amount += num(r.amount);
-    if (paid.has(`${r.month as string}|${r.student_id as string}`)) a.paidAmount += num(r.amount);
+    const id = r.student_id as string;
+    const isPaid = paid.has(`${a.month}|${id}`);
+    if (isPaid) a.paidAmount += num(r.amount);
+    const st = students.get(id) ?? { studentId: id, studentName: r.student_name as string, months: list.map((month) => ({ month, sessions: 0, amount: 0, paid: false })) };
+    st.months[list.indexOf(a.month)] = { month: a.month, sessions: num(r.sessions), amount: num(r.amount), paid: isPaid };
+    students.set(id, st);
   }
-  return list.map((m) => acc.get(m)!);
+  return { months: list.map((m) => acc.get(m)!), students: [...students.values()].sort((a, b) => a.studentName.localeCompare(b.studentName, 'vi')) };
 }

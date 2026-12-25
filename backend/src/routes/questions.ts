@@ -29,6 +29,7 @@ questionRoutes.get('/', async (c) => {
   const usage = c.req.query('usage');
   const notDoneBy = c.req.query('notDoneBy');
   const q = c.req.query('q');
+  const examId = c.req.query('examId');
   if (usage && usage !== 'used' && usage !== 'unused') throw badRequest('Bộ lọc đã dùng/chưa dùng không hợp lệ.');
   if (type && type !== 'mcq' && type !== 'tf' && type !== 'short') throw badRequest('Dạng câu không hợp lệ.');
   if (level && !['1', '2', '3', '4'].includes(level)) throw badRequest('Mức độ phải từ 1 đến 4.');
@@ -52,17 +53,20 @@ questionRoutes.get('/', async (c) => {
     params.push(notDoneBy);
   }
 
+  // Các câu của một đề, theo đúng số thứ tự trong đề
+  if (examId) (where.push('src.exam_id = ?'), params.push(examId));
+
   const fts = q ? toFtsQuery(q) : null;
-  const from = fts ? 'questions_fts JOIN questions q ON q.seq = questions_fts.rowid' : 'questions q';
+  const from = (fts ? 'questions_fts JOIN questions q ON q.seq = questions_fts.rowid' : 'questions q') + (examId ? ' JOIN exam_questions src ON src.question_id = q.id' : '');
   if (fts) where.unshift('questions_fts MATCH ?');
   const bind = fts ? [fts, ...params] : params;
-  const order = fts ? 'bm25(questions_fts), q.id' : 'q.updated_at DESC, q.id';
+  const order = examId ? 'src.position' : fts ? 'bm25(questions_fts), q.id' : 'q.updated_at DESC, q.id';
 
   const [countRes, listRes] = await db.batch<Row>([
     db.prepare(`SELECT COUNT(*) AS n FROM ${from} WHERE ${where.join(' AND ')}`).bind(...bind),
-    db.prepare(`SELECT q.* FROM ${from} WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ? OFFSET ?`).bind(...bind, pageSize, offset),
+    db.prepare(`SELECT q.*${examId ? ', src.position AS exam_position' : ''} FROM ${from} WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ? OFFSET ?`).bind(...bind, pageSize, offset),
   ]);
-  const items = listRes!.results.map(rowToQuestion);
+  const items: Question[] = listRes!.results.map((r) => (examId ? { ...rowToQuestion(r), position: num(r.exam_position) } : rowToQuestion(r)));
   // Các đề đang dùng từng câu (1 truy vấn cho cả trang)
   if (items.length) {
     const used = await rows(

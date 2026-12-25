@@ -1,4 +1,5 @@
 // Phân tích kết quả học tập: hàm thuần, chạy ở trình duyệt để bộ lọc phản hồi ngay, không gọi lại máy chủ.
+import { lastMonths } from './money';
 import type { AssignmentKind, AssignmentStatus, Level, QuestionType } from './types';
 
 export const TARGET_SCORE = 8;
@@ -58,6 +59,20 @@ export function sliceLearning(d: LearningData, days: number, kind: AssignmentKin
     return { attempts, facts: d.facts.filter((f) => ids.has(f.attemptId)), homework: d.homework.filter((h) => inside(h.assignedAt)) };
   };
   return { cur: pick(end - days * DAY, end), prev: pick(end - 2 * days * DAY, end - days * DAY) };
+}
+
+export interface MonthSlice extends LearningSlice {
+  sessions: LearningData['sessions'];
+}
+/** Cắt dữ liệu theo tháng YYYY-MM (giờ Việt Nam) để in báo cáo; prev là tháng liền trước, recent là tối đa 10 bài gần nhất tính tới hết tháng. */
+export function monthLearning(d: LearningData, month: string): { cur: MonthSlice; prev: MonthSlice; recent: LearningAttempt[] } {
+  const monthOf = (iso: string) => vnDay(Date.parse(iso)).slice(0, 7);
+  const pick = (m: string): MonthSlice => {
+    const attempts = d.attempts.filter((a) => monthOf(a.date) === m);
+    const ids = new Set(attempts.map((a) => a.id));
+    return { attempts, facts: d.facts.filter((f) => ids.has(f.attemptId)), homework: d.homework.filter((h) => monthOf(h.assignedAt) === m), sessions: d.sessions.filter((s) => s.date.startsWith(m)) };
+  };
+  return { cur: pick(month), prev: pick(lastMonths(month, 2)[0]!), recent: d.attempts.filter((a) => monthOf(a.date) <= month).slice(-10) };
 }
 
 export const averageScore = (s: LearningSlice): number | null => (s.attempts.length ? mean(s.attempts.map((a) => a.score10)) : null);

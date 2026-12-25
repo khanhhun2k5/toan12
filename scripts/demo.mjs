@@ -17,8 +17,9 @@ const sh = (cmd, cwd = root) => execSync(cmd, { cwd, stdio: 'inherit', env: { ..
 
 if (process.argv.includes('--reset') || (existsSync(store) && !existsSync(done))) rmSync(store, { recursive: true, force: true });
 if (!process.argv.includes('--no-build')) sh('npm run build');
+// Luôn chạy migration: dữ liệu mẫu tạo từ bản cũ cũng được nâng cấp, không mất gì
+sh('npx wrangler d1 migrations apply DB --local --persist-to .wrangler/demo', backend);
 if (!existsSync(done)) {
-  sh('npx wrangler d1 migrations apply DB --local --persist-to .wrangler/demo', backend);
   await seed();
   writeFileSync(done, new Date().toISOString());
 }
@@ -77,11 +78,14 @@ async function seed() {
   const iso = (t) => new Date(t).toISOString();
   const points = { mcq: 0.25, tf: 1, short: 0.5 };
   const fix = [];
+  const paid = new Set(); // học sinh|tháng đã thu tiền
+  const thisMonth = new Date(now + 7 * 3_600_000).toISOString().slice(0, 7);
   const pick = (list, n) => [...list].map((q) => [rnd(), q]).sort((a, b) => a[0] - b[0]).slice(0, n).map((x) => x[1]);
 
   for (const st of students) {
     const me = await client(st.username);
     const span = st.tests > 5 ? 300 : 12;
+    const given = [];
     for (let k = 0; k < st.tests; k++) {
       const t = k / Math.max(1, st.tests - 1);
       const at = now - (1 - t) * span * DAY - DAY * 0.6 - rnd() * 3 * DAY;
@@ -92,6 +96,7 @@ async function seed() {
       const { exam } = await tutor('POST', '/exams', { title: homework ? `Bài về nhà ${k + 1}: ${main}` : `Kiểm tra trên lớp ${Math.ceil(k / 4)}`, description: '', durationMin: homework ? null : 45, questions: list.map((q) => ({ questionId: q.id, points: points[q.type] })) });
       const { assignments } = await tutor('POST', '/assignments', { examId: exam.id, studentIds: [st.id], kind: homework ? 'homework' : 'classwork', dueAt: null });
       const asg = assignments[0].id;
+      given.push(exam.id);
       const missed = homework && k > 0 && rnd() < st.skip;
       const late = homework && !missed && rnd() < st.late;
       fix.push(db.prepare('UPDATE assignments SET assigned_at = ?, due_at = ? WHERE id = ?').bind(iso(at - 2 * DAY), homework ? iso(at + (late || missed ? -0.2 : 1) * DAY) : null, asg));
@@ -116,9 +121,16 @@ async function seed() {
       const day = date.getUTCDay();
       if (!st.days[day] || rnd() < 0.14) continue;
       const topic = topics[Math.floor(rnd() * topics.length)];
-      await tutor('POST', '/sessions', { studentId: st.id, date: date.toISOString().slice(0, 10), startTime: st.days[day], durationMin: 90, topic, content: 'Ôn lý thuyết và chữa bài về nhà.', tutorNote: rnd() < 0.5 ? 'Em làm bài tập trung, cần trình bày rõ hơn.' : '', rating: 3 + Math.floor(rnd() * 3), status: 'done' });
+      const { session } = await tutor('POST', '/sessions', { studentId: st.id, date: date.toISOString().slice(0, 10), startTime: st.days[day], durationMin: 90, topic, content: 'Ôn lý thuyết và chữa bài về nhà.', tutorNote: rnd() < 0.5 ? 'Em làm bài tập trung, cần trình bày rõ hơn.' : '', rating: 3 + Math.floor(rnd() * 3), status: 'done' });
+      // Mỗi buổi kèm phiếu gần ngày đó nhất
+      const near = given[Math.min(given.length - 1, Math.floor((1 - d / span) * given.length))];
+      if (near) await tutor('POST', `/sessions/${session.id}/sheets`, { examIds: [near] });
+      if (session.date.slice(0, 7) < thisMonth) paid.add(`${st.id}|${session.date.slice(0, 7)}`);
     }
   }
+  // Các tháng trước đã thu đủ, trừ tháng gần nhất của em Bình
+  const last = [...paid].filter((k) => k.startsWith(students[1].id)).sort().pop();
+  for (const k of paid) if (k !== last) await tutor('PUT', '/salary/payments', { studentId: k.split('|')[0], month: k.split('|')[1], paid: true });
   // Bài đang chờ làm
   const mk = async (title, studentIds, hours) => {
     const { exam } = await tutor('POST', '/exams', { title, description: '', durationMin: null, questions: pick(all, 10).map((q) => ({ questionId: q.id, points: points[q.type] })) });

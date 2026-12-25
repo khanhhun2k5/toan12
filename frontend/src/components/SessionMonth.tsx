@@ -24,8 +24,8 @@ interface Props {
   month: string;
   sessions: Session[];
   showStudent?: boolean;
-  actions?: (s: Session) => ReactNode;
-  footer?: (s: Session) => ReactNode;
+  /** Gia sư: thay phần đọc bằng khung sửa trực tiếp. Gọi `keep` trước khi đổi ngày để lịch vẫn theo đúng buổi đang sửa. */
+  editor?: (s: Session, keep: () => void) => ReactNode;
   empty?: ReactNode;
   stats?: ReactNode;
   plan?: SessionPlan;
@@ -33,19 +33,32 @@ interface Props {
   colorOf?: (studentId: string) => string;
 }
 
-export function SessionMonth({ month, sessions, showStudent, actions, footer, empty, stats, plan, colorOf = () => 'var(--primary)' }: Props) {
+export function SessionMonth({ month, sessions, showStudent, editor, empty, stats, plan, colorOf = () => 'var(--primary)' }: Props) {
   const fit = useNoScroll();
   const [picked, setPicked] = useState<{ date: string; id?: string } | null>(null);
   const today = vnDate();
   const sorted = useMemo(() => [...sessions].sort((a, b) => (a.date + (a.startTime ?? '')).localeCompare(b.date + (b.startTime ?? ''))), [sessions]);
   const weeks = weeksOf(month);
   const latest = [...sorted].reverse().find((s) => s.date <= today) ?? sorted[0];
+  // Buổi đang chọn vừa được đổi ngày thì đi theo buổi đó.
   // Đổi tháng thì ngày đang chọn không còn trên lịch: quay về buổi gần nhất của tháng đó
-  const at = picked?.date.startsWith(month) ? picked.date : (latest?.date ?? null);
+  const kept = sorted.find((s) => s.id === picked?.id && s.date.startsWith(month));
+  const at = kept?.date ?? (picked?.date.startsWith(month) ? picked.date : (latest?.date ?? null));
   const sameDay = sorted.filter((s) => s.date === at);
   const cur = sameDay.find((s) => s.id === picked?.id) ?? sameDay[0];
+  const keep = (s: Session) => () => setPicked({ date: s.date, id: s.id });
   const state = (d: string) => (plan ? planOf(plan.days, plan.busy, d, today) : null);
   const missing = weeks.flat().filter((d): d is string => !!d && state(d) === 'missing');
+  const dayTabs = sameDay.length > 1 && (
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Các buổi trong ngày">
+      {sameDay.map((s) => (
+        <button key={s.id} type="button" aria-pressed={s.id === cur?.id} title={s.studentName} onClick={() => setPicked({ date: s.date, id: s.id })} className={cx('inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 pointer-coarse:min-h-11 text-[13px] font-medium', s.id === cur?.id ? 'border-primary bg-primary-soft text-primary' : 'border-control hover:bg-primary-soft')}>
+          <Dot color={colorOf(s.studentId)} />
+          {showStudent ? firstName(s.studentName) : s.topic} {s.startTime}
+        </button>
+      ))}
+    </div>
+  );
   const noSessions = empty ?? <EmptyState icon={<CalendarBlank size={34} aria-hidden />} title="Tháng này chưa có buổi học" hint="Chọn tháng khác để xem." />;
 
   return (
@@ -56,8 +69,14 @@ export function SessionMonth({ month, sessions, showStudent, actions, footer, em
           <PhoneGrid weeks={weeks} sorted={sorted} plan={plan} state={state} at={at} today={today} colorOf={colorOf} onPick={(date) => setPicked({ date })} />
           {sameDay.length > 0 ? (
             <section className="grid gap-2" aria-live="polite">
-              <h2 className="font-semibold">{fmtDayLong(at!)}</h2>
-              {sameDay.map((s) => (
+              {!editor && <h2 className="font-semibold">{fmtDayLong(at!)}</h2>}
+              {editor && dayTabs}
+              {editor && cur && (
+                <Card raised={false} className="!p-3">
+                  {editor(cur, keep(cur))}
+                </Card>
+              )}
+              {!editor && sameDay.map((s) => (
                 <Card key={s.id} raised={false} className="grid gap-2 !p-3">
                   <div className="flex min-w-0 items-center gap-2">
                     {showStudent && <Dot color={colorOf(s.studentId)} />}
@@ -66,12 +85,10 @@ export function SessionMonth({ month, sessions, showStudent, actions, footer, em
                       <p className="text-[13px] text-muted tnum">{[s.startTime, `${s.durationMin} phút`].filter(Boolean).join(', ')}</p>
                     </div>
                     {s.status === 'cancelled' ? <Chip tone="bad">Đã huỷ</Chip> : <Stars value={s.rating} />}
-                    {actions && <span className="-my-2 -mr-2 flex shrink-0">{actions(s)}</span>}
                   </div>
                   {showStudent && <Part label="Chủ đề">{s.topic}</Part>}
                   <Part label="Nội dung đã dạy">{s.content}</Part>
                   <Part label="Nhận xét">{s.tutorNote}</Part>
-                  {footer?.(s)}
                 </Card>
               ))}
             </section>
@@ -88,21 +105,9 @@ export function SessionMonth({ month, sessions, showStudent, actions, footer, em
           </Card>
           {cur ? (
             <Card className="flex min-h-0 flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-semibold">{fmtDayLong(cur.date)}</h2>
-                <div className="flex shrink-0">{actions?.(cur)}</div>
-              </div>
-              {sameDay.length > 1 && (
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Các buổi trong ngày">
-                  {sameDay.map((s) => (
-                    <button key={s.id} type="button" aria-pressed={s.id === cur.id} title={s.studentName} onClick={() => setPicked({ date: s.date, id: s.id })} className={cx('inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[13px] font-medium', s.id === cur.id ? 'border-primary bg-primary-soft text-primary' : 'border-control hover:bg-primary-soft')}>
-                      <Dot color={colorOf(s.studentId)} />
-                      {showStudent ? firstName(s.studentName) : s.topic} {s.startTime}
-                    </button>
-                  ))}
-                </div>
-              )}
-              <div className={cx(FILL_SCROLL, 'grid content-start gap-2.5')}>
+              {!editor && <h2 className="font-semibold">{fmtDayLong(cur.date)}</h2>}
+              {dayTabs}
+              {editor ? editor(cur, keep(cur)) : <div className={cx(FILL_SCROLL, 'grid content-start gap-2.5')}>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   {showStudent && <span className="font-semibold">{cur.studentName}</span>}
                   <span className="inline-flex items-center gap-1 text-sm text-muted">
@@ -115,8 +120,7 @@ export function SessionMonth({ month, sessions, showStudent, actions, footer, em
                 <Part label="Chủ đề">{cur.topic}</Part>
                 <Part label="Nội dung đã dạy">{cur.content}</Part>
                 <Part label="Nhận xét">{cur.tutorNote}</Part>
-                {footer?.(cur)}
-              </div>
+              </div>}
             </Card>
           ) : plan && at ? (
             <EmptyDay date={at} state={state(at)} today={today} plan={plan} hidden={plan.busy.has(at)} />

@@ -90,36 +90,49 @@ describe('tạo phiếu nhanh + phiếu buổi học', () => {
     expect((await hs.post('/api/exams/auto', { title: 'x', topic: 'Mặt cầu', counts: { mcq: 1 } })).status).toBe(403);
   });
 
-  it('gắn/gỡ phiếu học tập và phiếu bài tập; HS xem buổi của mình, không gắn được', async () => {
+  it('thêm/gỡ nhiều phiếu của buổi, kèm hạn nộp; HS xem buổi của mình, không gắn được', async () => {
     const s = await tutor.post('/api/sessions', { studentId: ids.hocsinha, date: today, startTime: '18:00', durationMin: 90, topic: 'Mặt cầu', content: 'Tìm tâm, bán kính', tutorNote: 'Tiến bộ', rating: 4, status: 'done' });
     ids.session = s.json.session.id;
-    expect(s.json.session).toMatchObject({ classSheet: null, homeworkSheet: null });
+    expect(s.json.session.sheets).toEqual([]);
     const url = `/api/sessions/${ids.session}/sheets`;
-    const put = await tutor.put(url, { classExamId: ids.sheet, homeworkExamId: ids.sheet });
-    expect(put.status).toBe(200);
-    expect(put.json.session.classSheet).toEqual({ examId: ids.sheet, title: 'Phiếu tìm tâm' });
-    expect((await tutor.put(url, { homeworkExamId: null })).json.session).toMatchObject({ homeworkSheet: null, classSheet: { examId: ids.sheet } });
-    expect((await tutor.put(url, { classExamId: 'khongco' })).status).toBe(400);
-    expect((await tutor.put(url, {})).status).toBe(400);
-    expect((await tutor.put('/api/sessions/khongco/sheets', { classExamId: null })).status).toBe(404);
-    expect((await hs.put(url, { classExamId: null })).status).toBe(403);
-    expect((await hs.get(`/api/sessions/${ids.session}`)).json.session.classSheet.title).toBe('Phiếu tìm tâm');
+    const extra = (await tutor.post('/api/exams', { title: 'Phiếu thêm', description: '', durationMin: null, questions: [{ questionId: ids.q[2], points: 1 }] })).json.exam.id;
+    const add = await tutor.post(url, { examIds: [ids.sheet, extra, ids.sheet] });
+    expect(add.status).toBe(200);
+    expect(add.json.session.sheets).toEqual([
+      { examId: ids.sheet, title: 'Phiếu tìm tâm', assignment: null },
+      { examId: extra, title: 'Phiếu thêm', assignment: null },
+    ]);
+    expect((await tutor.post(url, { examIds: [extra] })).json.session.sheets).toHaveLength(2); // thêm lại không trùng
+
+    // Hạn nộp hiện theo lần giao cho đúng học sinh của buổi, không lẫn em khác
+    const dueAt = new Date(Date.now() + 86_400_000).toISOString();
+    await tutor.post('/api/assignments', { examId: extra, studentIds: [ids.hocsinhb], kind: 'homework', dueAt: null });
+    expect((await tutor.get(`/api/sessions/${ids.session}`)).json.session.sheets[1].assignment).toBeNull();
+    await tutor.post('/api/assignments', { examId: extra, studentIds: [ids.hocsinha], kind: 'homework', dueAt });
+    const listed = (await tutor.get(`/api/sessions?month=${month}`)).json.sessions[0];
+    expect(listed.sheets[1].assignment).toMatchObject({ dueAt, status: 'pending', score10: null });
+
+    expect((await tutor.post(url, { examIds: ['khongco'] })).status).toBe(400);
+    expect((await tutor.post(url, { examIds: [] })).status).toBe(400);
+    expect((await tutor.post('/api/sessions/khongco/sheets', { examIds: [extra] })).status).toBe(404);
+    expect((await hs.post(url, { examIds: [extra] })).status).toBe(403);
+    expect((await hs.del(`${url}/${extra}`)).status).toBe(403);
+    expect((await hs.get(`/api/sessions/${ids.session}`)).json.session.sheets).toHaveLength(2);
     expect((await hs2.get(`/api/sessions/${ids.session}`)).status).toBe(403);
-    await tutor.put(url, { homeworkExamId: ids.sheet });
+    expect((await tutor.del(`${url}/${extra}`)).json.session.sheets.map((x: { examId: string }) => x.examId)).toEqual([ids.sheet]);
+    expect((await tutor.del(`${url}/${extra}`)).status).toBe(404);
   });
 
   it('tạo đề kèm sheet: gắn vào buổi trong cùng transaction; buổi không tồn tại thì không tạo đề', async () => {
     const before = (await tutor.get('/api/exams')).json.exams.length;
-    const bad = await tutor.post('/api/exams', { title: 'Phiếu lỗi', description: '', durationMin: null, questions: [{ questionId: ids.q[1], points: 1 }], sheet: { sessionId: 'khongco', slot: 'class' } });
+    const bad = await tutor.post('/api/exams', { title: 'Phiếu lỗi', description: '', durationMin: null, questions: [{ questionId: ids.q[1], points: 1 }], sheet: { sessionId: 'khongco' } });
     expect(bad.status).toBe(400);
-    expect((await tutor.post('/api/exams', { title: 'x', description: '', durationMin: null, questions: [{ questionId: ids.q[1], points: 1 }], sheet: { sessionId: ids.session, slot: 'xyz' } })).status).toBe(400);
+    expect((await tutor.post('/api/exams', { title: 'x', description: '', durationMin: null, questions: [{ questionId: ids.q[1], points: 1 }], sheet: { sessionId: 5 } })).status).toBe(400);
     expect((await tutor.get('/api/exams')).json.exams.length).toBe(before); // không có đề mồ côi
-    const ok = await tutor.post('/api/exams', { title: 'Phiếu lớp mới', description: '', durationMin: null, questions: [{ questionId: ids.q[1], points: 1 }], sheet: { sessionId: ids.session, slot: 'class' } });
+    const ok = await tutor.post('/api/exams', { title: 'Phiếu lớp mới', description: '', durationMin: null, questions: [{ questionId: ids.q[1], points: 1 }], sheet: { sessionId: ids.session } });
     expect(ok.status).toBe(200);
-    expect((await tutor.get(`/api/sessions/${ids.session}`)).json.session.classSheet).toEqual({ examId: ok.json.exam.id, title: 'Phiếu lớp mới' });
-    const auto = await tutor.post('/api/exams/auto', { title: 'Phiếu nhà', topic: 'Mặt cầu', counts: { short: 1 }, sheet: { sessionId: ids.session, slot: 'homework' } });
-    expect((await tutor.get(`/api/sessions/${ids.session}`)).json.session.homeworkSheet.examId).toBe(auto.json.exam.id);
-    await tutor.put(`/api/sessions/${ids.session}/sheets`, { classExamId: ids.sheet, homeworkExamId: ids.sheet });
+    const auto = await tutor.post('/api/exams/auto', { title: 'Phiếu nhà', topic: 'Mặt cầu', counts: { short: 1 }, sheet: { sessionId: ids.session } });
+    expect((await tutor.get(`/api/sessions/${ids.session}`)).json.session.sheets.map((x: { examId: string }) => x.examId)).toEqual([ids.sheet, ok.json.exam.id, auto.json.exam.id]);
   });
 });
 
@@ -144,14 +157,44 @@ describe('báo cáo học phí', () => {
     expect(r.json).toMatchObject({ month, student: { id: ids.hocsinha, name: 'Học sinh A' }, sessionsDone: 1, totalAmount: 200000, paid: false, paymentInfo: 'Ngân hàng X, STK 0123456789' });
     expect(r.json.sessions).toHaveLength(1);
     expect(r.json.sessions[0]).toMatchObject({ topic: 'Mặt cầu', fee: 200000, tutorNote: 'Tiến bộ' });
-    const hw = r.json.sessions[0].sheets.find((x: { kind: string }) => x.kind === 'homework');
-    expect(hw).toMatchObject({ title: 'Phiếu tìm tâm', status: 'submitted', score10: 10 });
+    const hw = r.json.sessions[0].sheets.find((x: { title: string }) => x.title === 'Phiếu tìm tâm');
+    expect(hw.assignment).toMatchObject({ status: 'submitted', score10: 10 });
     expect(r.json.assignments.map((a: { examTitle: string }) => a.examTitle)).toContain('Phiếu tìm tâm');
     expect(r.json.averageScore).not.toBeNull();
 
     expect((await tutor.get(`/api/salary/report?studentId=khongco&month=${month}`)).status).toBe(404);
     expect((await tutor.get(`/api/salary/report?month=${month}`)).status).toBe(400);
     expect((await hs.get(`/api/salary/report?studentId=${ids.hocsinha}&month=${month}`)).status).toBe(403);
+  });
+});
+
+describe('mã QR nhận tiền', () => {
+  it('tải lên, vào báo cáo, gỡ; từ chối SVG và người không phải gia sư', async () => {
+    const url = '/api/settings/payment-qr';
+    const image = 'data:image/png;base64,iVBORw0KGgo=';
+    expect((await tutor.get(url)).json).toEqual({ image: null });
+    expect((await tutor.put(url, { image })).json).toEqual({ image });
+    const report = `/api/salary/report?studentId=${ids.hocsinha}&month=${month}`;
+    expect((await tutor.get(report)).json.paymentQr).toBe(image);
+    for (const bad of ['data:image/svg+xml;base64,PHN2Zz4=', 'https://example.com/qr.png', 'data:image/png;base64,' + 'A'.repeat(700_000), 5, undefined]) expect((await tutor.put(url, { image: bad })).status).toBe(400);
+    expect((await hs.get(url)).status).toBe(403);
+    expect((await hs.put(url, { image })).status).toBe(403);
+    expect((await tutor.put(url, { image: null })).json).toEqual({ image: null });
+    expect((await tutor.get(report)).json.paymentQr).toBeNull();
+  });
+});
+
+describe('câu hỏi theo đề', () => {
+  it('đúng thứ tự trong đề, ghép được với bộ lọc khác', async () => {
+    const order = [ids.q[4], ids.q[0], ids.q[2]];
+    const id = (await tutor.post('/api/exams', { title: 'Đề nguồn', description: '', durationMin: null, questions: order.map((questionId) => ({ questionId, points: 1 })) })).json.exam.id;
+    const all = (await tutor.get(`/api/questions?examId=${id}`)).json;
+    expect(all.total).toBe(3);
+    expect(all.items.map((x: { id: string; position: number }) => [x.position, x.id])).toEqual(order.map((x, i) => [i + 1, x]));
+    const mcq = (await tutor.get(`/api/questions?examId=${id}&type=mcq&q=tim%20tam`)).json;
+    expect(mcq.items.map((x: { position: number }) => x.position)).toEqual([2, 3]);
+    expect((await tutor.get('/api/questions?examId=khongco')).json.total).toBe(0);
+    expect((await tutor.get('/api/questions')).json.items[0]).not.toHaveProperty('position');
   });
 });
 

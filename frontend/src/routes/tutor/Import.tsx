@@ -196,7 +196,7 @@ export default function ImportPage() {
         description: description.trim(),
         durationMin,
         questions: saved.current.map((q) => ({ questionId: q.id, points: DEFAULT_POINTS[q.type] })),
-        sheet: sheet.sheetRef,
+        sheet,
       });
       return { count: saved.current.length, examId: exam.exam.id };
     },
@@ -206,9 +206,9 @@ export default function ImportPage() {
       saved.current = [];
       if (examId) {
         void qc.invalidateQueries({ queryKey: ['exams'] });
-        if (sheet.target) {
+        if (sheet) {
           void qc.invalidateQueries({ queryKey: ['sessions'] });
-          toast.success(`Đã tạo ${sheet.label.toLowerCase()} ${count} câu và gắn vào buổi học.`);
+          toast.success(`Đã tạo phiếu ${count} câu và gắn vào buổi học.`);
           navigate('/t/sessions');
         } else {
           toast.success(`Đã tạo đề ${count} câu, các câu cũng đã vào ngân hàng.`);
@@ -253,7 +253,7 @@ export default function ImportPage() {
         open: true,
         children: (
           <>
-            {!sheet.target && (
+            {!sheet && (
               <Slicer
                 label="Lưu thành"
                 value={mode}
@@ -300,7 +300,7 @@ export default function ImportPage() {
         ),
       }}
     >
-      {sheet.target && <SheetTargetBanner label={sheet.label} />}
+      {sheet && <SheetTargetBanner />}
       {save.error && <FormErrors error={save.error} />}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-2">
         <Card className="flex min-w-0 flex-col gap-2 fit:min-h-0">

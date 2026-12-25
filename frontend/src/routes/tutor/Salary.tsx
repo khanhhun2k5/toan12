@@ -1,14 +1,14 @@
-// Lương theo tháng: tổng tiền, từng học sinh, công tắc đã thanh toán (optimistic), biểu đồ 12 tháng, tin nhắn báo học phí.
+// Lương theo tháng: tổng tiền, từng học sinh, công tắc đã thanh toán (optimistic), bảng thu 12 tháng, tin nhắn báo học phí.
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, Receipt, Wallet, Bars, CheckCircle, Hourglass } from '../../components/icons';
+import { Check, Copy, Receipt, Wallet, CalendarCheck, CheckCircle, Hourglass, User, UsersThree } from '../../components/icons';
 import { formatVnd, monthLabel, vnMonth, type SalaryMonth, type SalaryRow } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { useClearParams, useCopy, useNoScroll, useParamState } from '../../lib/hooks';
 import { Async, Button, Card, EmptyState, IconButton, Skeleton, Switch, SectionTitle, Stat } from '../../components/ui';
-import { MonthPicker, PhoneMonth } from '../../components/MonthPicker';
+import { MonthTiles, PhoneMonth } from '../../components/MonthPicker';
 import { Fit, Page, Slicer } from '../../components/layout';
-import { IncomeBars, IncomeLegend } from '../../components/charts/IncomeBars';
+import { PayMark, PaymentGrid, PaymentLegend, oldDebt, payState } from '../../components/charts/PaymentGrid';
 import { useToast } from '../../components/Toast';
 
 function feeMessage(month: string, fee: number, r: SalaryRow): string {
@@ -20,11 +20,21 @@ export function Salary() {
   const qc = useQueryClient();
   const toast = useToast();
   const [month, setMonth] = useParamState('thang', vnMonth());
-  const [paid, setPaid] = useParamState('tt');
-  const clear = useClearParams('tt');
+  const [student, setStudent] = useParamState('hs');
+  const clear = useClearParams('hs');
   const fit = useNoScroll();
   const q = useQuery({ queryKey: ['salary', month], queryFn: () => api.salary.month(month) });
   const hist = useQuery({ queryKey: ['salary-history'], queryFn: () => api.salary.history(12) });
+
+  const history = (hist.data?.students ?? []).filter((r) => !student || r.studentId === student);
+  /** Dấu trên ô tháng: còn em nào chưa đóng thì tháng đó chưa thu đủ */
+  const mark = (m: string) => {
+    const states = history.map((r) => r.months.find((x) => x.month === m)).map((x) => x && payState(x));
+    const state = states.includes('due') ? 'due' : states.includes('open') ? 'open' : states.includes('paid') ? 'paid' : null;
+    return state && { icon: <PayMark state={state} size={14} />, text: { due: 'chưa thu đủ', open: 'đang trong tháng', paid: 'đã thu đủ' }[state] };
+  };
+  // Mọi em từng học trong 12 tháng, cộng các em có buổi ở tháng đang xem (tháng cũ hơn 12 tháng)
+  const names = [...new Map([...(hist.data?.students ?? []), ...(q.data?.rows ?? [])].map((r) => [r.studentId, r.studentName]))].sort((a, b) => a[1].localeCompare(b[1], 'vi'));
 
   const pay = useMutation({
     mutationFn: (b: { studentId: string; paid: boolean }) => api.salary.setPaid({ ...b, month }),
@@ -52,22 +62,18 @@ export function Salary() {
       icon={Wallet}
       title="Lương"
       panel={{
-        active: Number(!!paid),
+        active: Number(!!student),
         onClear: clear,
         children: (
           <>
             <div className="hidden fit:block">
-              <MonthPicker month={month} onChange={setMonth} />
+              <MonthTiles month={month} onChange={setMonth} mark={mark} />
             </div>
             <Slicer
-              label="Thanh toán"
-              value={paid}
-              onChange={setPaid}
-              options={[
-                { value: '', label: 'Tất cả', count: q.data?.rows.length },
-                { value: 'paid', label: 'Đã thanh toán', count: q.data?.rows.filter((r) => r.paid).length },
-                { value: 'unpaid', label: 'Chưa thanh toán', count: q.data?.rows.filter((r) => !r.paid).length },
-              ]}
+              label="Học sinh"
+              value={student}
+              onChange={setStudent}
+              options={[{ value: '', label: 'Tất cả', icon: <UsersThree size={16} aria-hidden /> }, ...names.map(([id, name]) => ({ value: id, label: name, icon: <User size={16} aria-hidden /> }))]}
             />
           </>
         ),
@@ -76,7 +82,11 @@ export function Salary() {
       <PhoneMonth month={month} onChange={setMonth} />
       <Async q={q} skeleton={<div className="grid gap-3 sm:grid-cols-3" role="status" aria-label="Đang tải"><Skeleton className="h-20" /><Skeleton className="h-20" /><Skeleton className="h-20" /></div>}>
         {(s) => {
-          const list = s.rows.filter((r) => !paid || r.paid === (paid === 'paid'));
+          const list = s.rows.filter((r) => !student || r.studentId === student).sort((a, b) => Number(a.paid) - Number(b.paid)); // chưa đóng lên trước
+          const sum = (rows: SalaryRow[]) => rows.reduce((n, r) => n + r.amount, 0);
+          const total = sum(list);
+          const got = sum(list.filter((r) => r.paid));
+          const sessions = list.reduce((n, r) => n + r.sessions, 0);
           const toggle = (r: SalaryRow) => <Switch checked={r.paid} onChange={(v) => pay.mutate({ studentId: r.studentId, paid: v })} label={`Đã thanh toán, ${r.studentName}`} />;
           const report = (r: SalaryRow) => (
             <Link to={`/t/report/${r.studentId}/${s.month}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-primary hover:bg-primary-soft pointer-coarse:h-11">
@@ -86,17 +96,17 @@ export function Salary() {
           return (
             <>
               <div className="grid shrink-0 grid-cols-2 gap-3 max-sm:[&>:first-child]:col-span-2 sm:grid-cols-3">
-                <Stat icon={Wallet} label={`Thu nhập ${monthLabel(s.month).toLowerCase()}`} value={formatVnd(s.totalAmount)} hint={`${s.totalSessions} buổi, ${formatVnd(s.feePerSession)} mỗi buổi`} />
-                <Stat icon={CheckCircle} label="Đã thu" value={formatVnd(s.paidAmount)} hint={`${s.totalAmount ? Math.round((s.paidAmount / s.totalAmount) * 100) : 0}% thu nhập trong tháng`} />
-                <Stat icon={Hourglass} label="Còn phải thu" value={formatVnd(s.totalAmount - s.paidAmount)} hint={`${s.rows.filter((r) => !r.paid && r.amount > 0).length} học sinh chưa thanh toán`} />
+                <Stat icon={Wallet} label={`Thu nhập ${monthLabel(s.month).toLowerCase()}`} value={formatVnd(total)} hint={`${sessions} buổi, ${formatVnd(s.feePerSession)} mỗi buổi`} />
+                <Stat icon={CheckCircle} label="Đã thu" value={formatVnd(got)} hint={`${total ? Math.round((got / total) * 100) : 0}% thu nhập trong tháng`} />
+                <Stat icon={Hourglass} label="Còn phải thu" value={formatVnd(total - got)} hint={`${list.filter((r) => !r.paid && r.amount > 0).length} học sinh chưa thanh toán`} />
               </div>
               <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
                 <Card className="flex min-w-0 flex-col fit:min-h-0">
                   <SectionTitle icon={Receipt}>Học phí từng học sinh</SectionTitle>
                   {list.length === 0 ? (
-                    <EmptyState title={s.rows.length ? 'Không có học sinh nào khớp' : 'Tháng này chưa có buổi học'} hint={s.rows.length ? 'Chọn trạng thái thanh toán khác.' : 'Ghi buổi học ở mục Buổi học, lương sẽ tự tính ở đây.'} />
+                    <EmptyState title={student ? 'Tháng này em chưa có buổi học' : 'Tháng này chưa có buổi học'} hint="Ghi buổi học ở mục Buổi học, lương sẽ tự tính ở đây." />
                   ) : (
-                    <Fit items={list} row={48} head={30} unit="học sinh" resetKey={month + paid}>
+                    <Fit items={list} row={48} head={30} unit="học sinh" resetKey={month + student}>
                       {(slice) =>
                         !fit ? (
                           <ul>
@@ -157,13 +167,15 @@ export function Salary() {
                   )}
                 </Card>
                 <Card className="flex min-w-0 flex-col fit:min-h-0">
-                  <SectionTitle icon={Bars}>Thu nhập 12 tháng</SectionTitle>
+                  <SectionTitle icon={CalendarCheck}>Thu học phí theo tháng</SectionTitle>
                   <Async q={hist} skeleton={<Skeleton className="h-40" />}>
-                    {(h) => <IncomeBars months={h.months} />}
+                    {(h) => (
+                      <>
+                        <PaymentGrid data={h} rows={history} month={month} onMonth={setMonth} />
+                        <PaymentLegend debt={oldDebt(history)} />
+                      </>
+                    )}
                   </Async>
-                  <div className="shrink-0 pt-1">
-                    <IncomeLegend />
-                  </div>
                 </Card>
               </div>
             </>

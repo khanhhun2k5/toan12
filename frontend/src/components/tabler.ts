@@ -100,6 +100,7 @@ export {
   IconPlus,
   IconPresentation,
   IconPrinter,
+  IconQrcode,
   IconReceipt,
   IconRefresh,
   IconRocket,

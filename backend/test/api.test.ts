@@ -543,6 +543,11 @@ describe('buổi học + lương', () => {
     expect(hist.json.months).toHaveLength(3);
     expect(hist.json.months[2]).toEqual({ month, sessions: 2, amount: 400000, paidAmount: 400000 });
     expect(hist.json.months[0]).toEqual({ month: expect.any(String), sessions: 0, amount: 0, paidAmount: 0 });
+    // Từng học sinh: mỗi tháng một ô để vẽ bảng thu học phí
+    const row1 = hist.json.students.find((r: { studentId: string }) => r.studentId === ids.hs1);
+    expect(row1.months).toHaveLength(3);
+    expect(row1.months[2]).toMatchObject({ month, sessions: 2, amount: 400000, paid: true });
+    expect(row1.months[0]).toMatchObject({ amount: 0, paid: false });
     expect((await tutor.get('/api/salary/history?months=0')).status).toBe(400);
     expect((await tutor.get('/api/salary/history')).json.months).toHaveLength(12);
   });

@@ -27,7 +27,7 @@ interface Props {
   title: string;
   description?: string;
   durationMin: number | null;
-  /** Dòng chữ nhỏ trên tên đề, vd: PHIẾU BÀI TẬP */
+  /** Dòng chữ nhỏ trên tên đề, vd: BÀI VỀ NHÀ */
   kicker?: string;
   studentName?: string;
   /** Các dòng thêm ở góc phải, vd: ngày học, hạn nộp */

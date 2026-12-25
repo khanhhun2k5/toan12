@@ -20,6 +20,7 @@ import type {
   Question,
   QuestionInput,
   QuestionType,
+  SalaryHistory,
   SalaryMonth,
   Session,
   SessionInput,
@@ -135,6 +136,8 @@ export interface QuestionListParams {
   subtopic?: string;
   usage?: 'used' | 'unused' | '';
   notDoneBy?: string;
+  /** Chỉ các câu của một đề, theo thứ tự trong đề */
+  examId?: string;
   level?: number | '';
   page?: number;
   pageSize?: number;
@@ -182,7 +185,6 @@ export interface AppSettings {
 }
 export interface SheetRef {
   sessionId: string;
-  slot: 'class' | 'homework';
 }
 export interface AutoSheetInput {
   sheet?: SheetRef;
@@ -283,19 +285,22 @@ export const api = {
     update: (id: string, b: SessionInput) => put<{ session: Session }>(`/sessions/${id}`, b),
     remove: (id: string) => del<{ ok: true }>(`/sessions/${id}`),
     get: (id: string) => get<{ session: Session }>(`/sessions/${id}`),
-    setSheets: (id: string, b: { classExamId?: string | null; homeworkExamId?: string | null }) => put<{ session: Session }>(`/sessions/${id}/sheets`, b),
+    addSheets: (id: string, examIds: string[]) => post<{ session: Session }>(`/sessions/${id}/sheets`, { examIds }),
+    removeSheet: (id: string, examId: string) => del<{ session: Session }>(`/sessions/${id}/sheets/${examId}`),
   },
   salary: {
     month: (month: string) => get<SalaryMonth>('/salary' + qs({ month })),
     student: (id: string, month: string) => get<SalaryMonth>(`/salary/student/${id}` + qs({ month })),
-    history: (months = 12) =>
-      get<{ months: { month: string; sessions: number; amount: number; paidAmount: number }[] }>('/salary/history' + qs({ months })),
+    history: (months = 12) => get<SalaryHistory>('/salary/history' + qs({ months })),
     setPaid: (b: { studentId: string; month: string; paid: boolean }) => put<SalaryMonth>('/salary/payments', b),
     report: (studentId: string, month: string) => get<FeeReport>('/salary/report' + qs({ studentId, month })),
   },
   settings: {
     get: () => get<AppSettings>('/settings'),
     update: (b: Partial<AppSettings>) => put<AppSettings>('/settings', b),
+    /** Ảnh mã QR nhận tiền (data URL), null = chưa có / gỡ */
+    paymentQr: () => get<{ image: string | null }>('/settings/payment-qr'),
+    setPaymentQr: (image: string | null) => put<{ image: string | null }>('/settings/payment-qr', { image }),
   },
   praises: {
     create: (b: { studentId: string; message: string; sticker: PraiseSticker }) => post<{ praise: Praise }>('/praises', b),

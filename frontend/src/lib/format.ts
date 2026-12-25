@@ -60,14 +60,18 @@ export function fromLocalInput(v: string): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
+/** Khoảng còn lại tới một thời điểm: "còn 20 giờ", "còn 3 ngày" */
+export function leftText(iso: string): string {
+  const h = (Date.parse(iso) - Date.now()) / 3_600_000;
+  return h < 1 ? `còn ${Math.max(1, Math.round(h * 60))} phút` : h < 48 ? `còn ${Math.floor(h)} giờ` : `còn ${Math.floor(h / 24)} ngày`;
+}
+
+/** Hạn nộp luôn ghi rõ ngày giờ, kèm khoảng còn lại */
 export function dueText(iso: string | null): string {
   if (!iso) return 'Không có hạn';
   const ms = Date.parse(iso) - Date.now();
   if (ms < 0) return 'Quá hạn ' + fmtDateTime(iso);
-  const h = ms / 3_600_000;
-  if (h < 1) return `Còn ${Math.max(1, Math.round(ms / 60000))} phút`;
-  if (h < 24) return `Còn ${Math.floor(h)} giờ`;
-  return 'Hạn ' + fmtDateTime(iso);
+  return `Hạn ${fmtDateTime(iso)} (${leftText(iso)})`;
 }
 export function shiftMonth(month: string, delta: number): string {
   const [y, m] = month.split('-').map(Number) as [number, number];

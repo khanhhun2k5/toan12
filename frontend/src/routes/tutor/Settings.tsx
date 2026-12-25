@@ -7,6 +7,7 @@ import { downloadText } from '../../lib/hooks';
 import { Async, Button, Card, Field, FormErrors, Skeleton, TextInput, TextArea } from '../../components/ui';
 import { Page } from '../../components/layout';
 import { ScheduleForm } from '../../features/schedule';
+import { PaymentQrForm } from '../../features/paymentQr';
 import { useToast } from '../../components/Toast';
 
 export function Settings() {
@@ -24,7 +25,13 @@ export function Settings() {
           </Card>
           <ExportCard />
         </div>
-        <PasswordCard />
+        <div className="grid gap-3">
+          <Card>
+            <h2 className="mb-2 font-semibold">Mã QR nhận tiền</h2>
+            <PaymentQrForm />
+          </Card>
+          <PasswordCard />
+        </div>
       </div>
     </Page>
   );
@@ -86,6 +93,7 @@ function PaymentInfoCard() {
     mutationFn: () => api.settings.update({ paymentInfo: info ?? '' }),
     onSuccess: () => {
       toast.success('Đã lưu thông tin chuyển khoản.');
+      void qc.invalidateQueries({ queryKey: ['fee-report'] });
       void qc.invalidateQueries({ queryKey: ['settings'] });
     },
   });

@@ -92,6 +92,7 @@ export const PlayCircle = icon(T.IconPlayerPlay, T.IconPlayerPlayFilled);
 export const Plus = icon(T.IconPlus);
 export const Presentation = icon(T.IconPresentation);
 export const Printer = icon(T.IconPrinter);
+export const QrCode = icon(T.IconQrcode);
 export const Question = icon(T.IconHelpCircle);
 export const Receipt = icon(T.IconReceipt);
 export const RocketLaunch = icon(T.IconRocket);

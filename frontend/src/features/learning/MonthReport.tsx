@@ -1,0 +1,139 @@
+// Tình hình học tập một tháng trong báo cáo gửi phụ huynh. Màu cố định (nền trắng) để ảnh và bản in giống nhau.
+import type { ReactNode } from 'react';
+import { TARGET_SCORE, averageScore, focusTopic, learningGaps, monthLearning, onTimeRate, type LearningAttempt, type LearningData } from '@toan12/shared';
+import { fmtDate, fmtPct, fmtScore } from '../../lib/format';
+import { ArrowDown, ArrowUp, CheckCircle, ClipboardText, Star, Target, type Icon } from '../../components/icons';
+
+const BLUE = '#1d4ed8';
+const FAINT = '#93b4f5';
+const FOCUS = '#bd4b00';
+const GREY = '#525252';
+const mean = (a: number[]) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
+
+export function MonthReport({ data, month }: { data: LearningData; month: string }) {
+  const { cur, prev, recent } = monthLearning(data, month);
+  const avg = averageScore(cur);
+  const before = averageScore(prev);
+  const onTime = onTimeRate(cur);
+  const mood = mean(cur.sessions.flatMap((s) => (s.rating === null ? [] : [s.rating])));
+  const gaps = learningGaps(cur.facts);
+  const focus = focusTopic(gaps);
+  const topics = gaps.slice(0, 6); // mất nhiều điểm nhất lên trước
+  const inMonth = new Set(cur.attempts.map((a) => a.id));
+  return (
+    <section className="print-avoid mb-6">
+      <h2 className="mb-2 text-lg font-bold">Tình hình học tập</h2>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Tile icon={Target} label="Điểm trung bình" value={avg === null ? 'Chưa có' : `${fmtScore(avg, 1)}/10`} delta={avg !== null && before !== null ? avg - before : null} />
+        <Tile icon={ClipboardText} label="Bài đã nộp" value={String(cur.attempts.length)} />
+        <Tile icon={CheckCircle} label="Nộp đúng hạn" value={onTime ? `${onTime.onTime}/${onTime.total}` : 'Chưa có'} />
+        <Tile icon={Star} label="Tinh thần" value={mood === null ? 'Chưa có' : `${fmtScore(mood, 1)}/5`} />
+      </dl>
+      {recent.length > 0 && (
+        <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+          <Panel title="Điểm các bài gần đây">
+            <Scores list={recent} inMonth={inMonth} />
+          </Panel>
+          <Panel title="Kết quả theo chủ đề trong tháng">
+            {topics.length ? (
+              <ul className="grid gap-2 text-[13px]">
+                {topics.map((g) => (
+                  <li key={g.label}>
+                    <div className="flex justify-between gap-2 leading-5">
+                      <span className="min-w-0 truncate">{g.label}</span>
+                      <b className="tnum">{fmtPct(g.ratio)}</b>
+                    </div>
+                    <div className="h-2 rounded-full bg-neutral-200">
+                      <div className="h-2 rounded-full" style={{ width: fmtPct(g.ratio), background: g === focus ? FOCUS : BLUE }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-neutral-600">Tháng này chưa có bài nào được chấm.</p>
+            )}
+          </Panel>
+        </div>
+      )}
+      {focus && (
+        <p className="mt-3 rounded-xl border-l-4 bg-neutral-100 px-4 py-2 text-sm" style={{ borderColor: FOCUS }}>
+          Nên ôn thêm: <b>{focus.label}</b>, phần em đang mất nhiều điểm (đạt {fmtPct(focus.ratio)}).
+        </p>
+      )}
+    </section>
+  );
+}
+
+function Tile({ icon: I, label, value, delta }: { icon: Icon; label: string; value: string; delta?: number | null }) {
+  const d = delta ? Math.round(delta * 10) / 10 : 0;
+  const Arrow = d > 0 ? ArrowUp : ArrowDown;
+  return (
+    <div className="rounded-xl border border-neutral-300 px-3 py-2">
+      <dt className="flex items-center gap-1 text-xs text-neutral-600">
+        <I size={15} className="shrink-0 text-blue-700" aria-hidden /> {label}
+      </dt>
+      <dd className="text-xl font-bold tnum">{value}</dd>
+      {d !== 0 && (
+        <dd className="flex items-center gap-0.5 text-xs text-neutral-600">
+          <Arrow size={13} weight="bold" aria-hidden /> {d > 0 ? 'Tăng' : 'Giảm'} {fmtScore(Math.abs(d), 1)} so với tháng trước
+        </dd>
+      )}
+    </div>
+  );
+}
+
+const Panel = ({ title, children }: { title: string; children: ReactNode }) => (
+  <div className="rounded-xl border border-neutral-300 p-3">
+    <h3 className="mb-2 text-sm font-semibold">{title}</h3>
+    {children}
+  </div>
+);
+
+/** Bài trong tháng tô đậm, bài các tháng trước tô nhạt để thấy mạch điểm */
+function Scores({ list, inMonth }: { list: LearningAttempt[]; inMonth: Set<string> }) {
+  const [W, H, L, R, T, B] = [360, 170, 20, 14, 18, 20];
+  const n = list.length;
+  const x = (i: number) => (n === 1 ? (L + W - R) / 2 : L + 14 + (i * (W - L - R - 28)) / (n - 1));
+  const y = (v: number) => T + (1 - v / 10) * (H - T - B);
+  const every = Math.ceil(n / 5);
+  return (
+    <>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`Điểm ${n} bài gần đây: ${list.map((a) => fmtScore(a.score10, 1)).join('; ')}`}>
+        {[0, 5, 10].map((g) => (
+          <g key={g}>
+            <line x1={L} x2={W - R} y1={y(g)} y2={y(g)} stroke="#d4d4d4" />
+            <text x={L - 5} y={y(g) + 4} textAnchor="end" fontSize={11} fill={GREY}>
+              {g}
+            </text>
+          </g>
+        ))}
+        <line x1={L} x2={W - R} y1={y(TARGET_SCORE)} y2={y(TARGET_SCORE)} stroke={FOCUS} strokeWidth={1.3} strokeDasharray="2 4" />
+        <polyline points={list.map((a, i) => `${x(i)},${y(a.score10)}`).join(' ')} fill="none" stroke={FAINT} strokeWidth={2} strokeLinejoin="round" />
+        {list.map((a, i) => (
+          <g key={a.id}>
+            <circle cx={x(i)} cy={y(a.score10)} r={4.5} fill={inMonth.has(a.id) ? BLUE : FAINT} stroke="#ffffff" strokeWidth={1.5} />
+            <text x={x(i)} y={y(a.score10) - 8} textAnchor="middle" fontSize={11} fontWeight={600} fill="#171717" stroke="#ffffff" strokeWidth={3} paintOrder="stroke">
+              {fmtScore(a.score10, 1)}
+            </text>
+            {(n - 1 - i) % every === 0 && (
+              <text x={x(i)} y={H - 4} textAnchor="middle" fontSize={10.5} fill={GREY}>
+                {fmtDate(a.date).slice(0, 5)}
+              </text>
+            )}
+          </g>
+        ))}
+      </svg>
+      <p className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-neutral-600">
+        <span className="inline-flex items-center gap-1">
+          <span className="size-2 rounded-full" style={{ background: BLUE }} /> Trong tháng
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span className="size-2 rounded-full" style={{ background: FAINT }} /> Trước đó
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span className="w-4 border-t-2 border-dotted" style={{ borderColor: FOCUS }} /> Mục tiêu {TARGET_SCORE}
+        </span>
+      </p>
+    </>
+  );
+}

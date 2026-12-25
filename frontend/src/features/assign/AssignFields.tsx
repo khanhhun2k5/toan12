@@ -1,8 +1,10 @@
 // Các ô dùng chung khi giao bài: chọn học sinh, loại bài, hạn nộp (có nút chọn nhanh), tuỳ chọn, lời nhắn.
 import { useQuery } from '@tanstack/react-query';
-import { addDays, vnDate, weekdayOf, type AssignmentKind } from '@toan12/shared';
+import { addDays, nearestTeachingDate, teachingOn, vnDate, weekdayOf, type AssignmentKind, type TeachingDay } from '@toan12/shared';
 import { api } from '../../lib/api';
-import { fromLocalInput } from '../../lib/format';
+import { fmtDayLong, fmtYmd, fromLocalInput, leftText } from '../../lib/format';
+import { CalendarBlank, WarningCircle } from '../../components/icons';
+import { useSettings } from '../schedule';
 import { EmptyState, ErrorState, Field, InfoTip, LinkButton, ListSkeleton, Segmented, TextInput, cx } from '../../components/ui';
 import { DatePicker } from '../../components/DatePicker';
 
@@ -20,11 +22,14 @@ export const defaultAssignOptions = (kind: AssignmentKind = 'homework'): AssignO
 function evening(days: number): string {
   return `${addDays(vnDate(), days)}T21:00`;
 }
-/** Nút chọn nhanh, đều là 21:00 của ngày đó */
-const duePresets = () => {
+/** Nút chọn nhanh: 21:00 của ngày đó, riêng Buổi tới là giờ vào học theo lịch cố định */
+const duePresets = (days: TeachingDay[]) => {
+  const next = nearestTeachingDate(days, addDays(vnDate(), 1));
+  const time = next && teachingOn(days, next)?.time;
   const toSunday = 7 - weekdayOf(vnDate()) || 7;
   return [
     { label: 'Không hạn', value: '' },
+    ...(next && time ? [{ label: 'Buổi tới', value: `${next}T${time}` }] : []),
     { label: 'Ngày mai', value: evening(1) },
     { label: '3 ngày', value: evening(3) },
     { label: 'Chủ nhật', value: evening(toSunday) },
@@ -36,22 +41,45 @@ export const dueError = (due: string): string | null => {
   return iso && Date.parse(iso) < Date.now() ? 'Hạn nộp đã qua, thầy/cô chọn thời điểm khác.' : null;
 };
 
+export const assignedText = (n: number, due: string) => `Đã giao bài cho ${n} học sinh, ${due ? `hạn ${fmtYmd(due.slice(0, 10))} ${due.slice(11)}` : 'không đặt hạn'}.`;
+
+/** Hạn học sinh sẽ thấy, viết đủ thứ, ngày, giờ để thầy/cô kiểm lại trước khi giao */
+function DueSummary({ due }: { due: string }) {
+  const iso = fromLocalInput(due);
+  if (iso && dueError(due)) return null;
+  const I = iso ? CalendarBlank : WarningCircle;
+  return (
+    <p role="status" className={cx('flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm', iso ? 'bg-primary-soft' : 'bg-warn-soft text-warn')}>
+      <I size={18} className={cx('shrink-0', iso && 'text-primary')} aria-hidden />
+      {iso ? (
+        <span>
+          Hạn nộp: <b className="tnum">{fmtDayLong(due.slice(0, 10))} {due.slice(11)}</b>, {leftText(iso)}
+        </span>
+      ) : (
+        'Chưa đặt hạn, học sinh sẽ thấy "Không có hạn"'
+      )}
+    </p>
+  );
+}
+
 const PILL = 'inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2 text-[13px] font-medium transition pointer-coarse:min-h-11 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary';
 const pill = (on: boolean) => cx(PILL, on ? 'border-primary bg-primary-soft text-primary' : 'border-control bg-surface text-ink hover:border-primary');
 
 export function DueField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const days = useSettings().data?.teachingDays ?? [];
   return (
     <div className="grid gap-1.5">
       <Field label="Hạn nộp" error={dueError(value)} group>
         <DatePicker label="Hạn nộp" withTime value={value} onChange={onChange} invalid={!!dueError(value)} />
       </Field>
-      <div className="flex flex-wrap gap-1" role="group" aria-label="Chọn nhanh hạn nộp lúc 21:00">
-        {duePresets().map((p) => (
-          <button key={p.label} type="button" aria-pressed={value === p.value} title={p.value ? '21:00' : undefined} onClick={() => onChange(p.value)} className={cx(pill(value === p.value), '!px-1.5')}>
+      <div className="flex flex-wrap gap-1" role="group" aria-label="Chọn nhanh hạn nộp">
+        {duePresets(days).map((p) => (
+          <button key={p.label} type="button" aria-pressed={value === p.value} title={p.value ? `${fmtYmd(p.value.slice(0, 10))} ${p.value.slice(11)}` : undefined} onClick={() => onChange(p.value)} className={cx(pill(value === p.value), '!px-1.5')}>
             {p.label}
           </button>
         ))}
       </div>
+      <DueSummary due={value} />
     </div>
   );
 }

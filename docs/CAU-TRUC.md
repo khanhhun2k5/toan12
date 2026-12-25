@@ -25,7 +25,7 @@ toan12/
 │  ├─ grading.ts  validate.ts  rewards.ts
 │
 ├─ backend/
-│  ├─ migrations/                   0001 ... 0005_pause.sql *
+│  ├─ migrations/                   0001 ... 0006_session_sheets.sql *
 │  └─ src/
 │     ├─ routes/                    Chỉ đọc request, kiểm quyền, trả response
 │     ├─ services/                  Nghiệp vụ + SQL

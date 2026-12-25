@@ -144,9 +144,13 @@ Có giới hạn thời gian: nộp muộn hơn `started_at + duration + 2 phút
 | POST | `/ai/generate` | gia sư | `{ topic, subtopic, level, counts{mcq,tf,short} (1-20 câu), notes }` → `{ questions: QuestionInput[], dropped }`. Không lưu. 503 chưa cấu hình, 429 hết lượt |
 | POST | `/exams/suggest` | gia sư | `{ topic, subtopic?, level?, counts, studentIds, exclude? }` → `{ questions, shortage, reusedIds }`. Chỉ gợi ý câu, KHÔNG tạo đề. |
 | POST | `/exams/auto` | gia sư | `{ title, topic, subtopic?, level?, studentId?, durationMin?, counts }` → `{ exam, shortage, reused }` |
-| GET | `/sessions/:id` | canViewStudent | Một buổi học (có `classSheet`, `homeworkSheet`) |
-| PUT | `/sessions/:id/sheets` | gia sư | `{ classExamId?, homeworkExamId? }` (null = gỡ) |
-| GET | `/salary/report?studentId&month` | gia sư | `FeeReport`: buổi, phiếu + kết quả, bài trong tháng, tổng tiền, điểm TB, thông tin chuyển khoản |
+| GET | `/questions?examId=<id>` | gia sư | Câu của một đề, theo thứ tự trong đề, mỗi câu có `position`. Kết hợp được với các bộ lọc khác |
+| GET | `/sessions/:id` | canViewStudent | Một buổi học, có `sheets: { examId, title, assignment: { id, dueAt, status, score10, attemptId } \| null }[]` |
+| POST | `/sessions/:id/sheets` | gia sư | `{ examIds: string[] }` (1-50, trùng thì bỏ qua) → `{ session }`. Phiếu không phân loại |
+| DELETE | `/sessions/:id/sheets/:examId` | gia sư | Gỡ phiếu, đề vẫn còn → `{ session }` |
+| GET | `/salary/history?months=` | gia sư | `{ months, students }`; `students[].months[]` là số buổi, tiền, đã thu hay chưa của từng tháng |
+| GET/PUT | `/settings/payment-qr` | gia sư | `{ image: dataURL \| null }`, PNG, JPEG hoặc WebP, tối đa 700.000 ký tự |
+| GET | `/salary/report?studentId&month` | gia sư | `FeeReport`: buổi, phiếu + kết quả, bài trong tháng, tổng tiền, điểm TB, thông tin chuyển khoản, `paymentQr` |
 | GET/PUT | `/settings` | gia sư | thêm `paymentInfo` (≤ 500 ký tự); PUT chỉ đổi trường có trong body; `teachingDays: { day: 1-7 (1 = Thứ hai), time: 'HH:MM' \| null }[]` là lịch dạy cố định, mặc định Thứ hai và Thứ năm |
 
 Đăng nhập: khoá 15 phút sau 5 lần sai theo cặp (tên đăng nhập, IP); mỗi IP tối đa 30 lần sai / 15 phút trên mọi tài khoản (cả `/auth/setup`).

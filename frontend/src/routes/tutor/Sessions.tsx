@@ -1,12 +1,12 @@
-// Buổi học: lịch cả tháng, chi tiết buổi đang chọn, form ghi / sửa buổi học.
+// Buổi học: lịch cả tháng, buổi đang chọn sửa trực tiếp ở khung bên phải, form ghi buổi mới.
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { GearSix, PencilSimple, Plus, Star, Trash, CalendarCheck } from '../../components/icons';
+import { GearSix, Plus, CalendarCheck } from '../../components/icons';
 import { nearestTeachingDate, teachingOn, validateSession, vnDate, vnMonth, type TeachingDay, type Session, type SessionInput } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { useClearParams, useParamState } from '../../lib/hooks';
-import { Async, Button, EmptyState, ErrorState, Field, FormErrors, IconButton, ListSkeleton, Segmented, Select, TextArea, TextInput, cx } from '../../components/ui';
+import { Async, Button, EmptyState, ErrorState, Field, FormErrors, ListSkeleton, Segmented, Select, TextArea, TextInput } from '../../components/ui';
 import { ConfirmDialog, Dialog } from '../../components/Dialog';
 import { MonthPicker, PhoneMonth } from '../../components/MonthPicker';
 import { Page, Slicer } from '../../components/layout';
@@ -14,9 +14,9 @@ import { SessionMonth } from '../../components/SessionMonth';
 import { DatePicker, TimeSelect } from '../../components/DatePicker';
 import { ScheduleForm, scheduleText, useSettings } from '../../features/schedule';
 import { useToast } from '../../components/Toast';
-import { SessionSheets } from './SessionSheets';
+import { SessionEditor, StarInput } from './SessionEditor';
 
-type FormState = { edit: Session | null; preset?: Partial<SessionInput> };
+type FormState = { preset?: Partial<SessionInput> };
 const COLORS = 6;
 
 export function Sessions() {
@@ -34,7 +34,7 @@ export function Sessions() {
   // /t/sessions?new=1 mở sẵn form (lối tắt ở trang Tổng quan)
   useEffect(() => {
     if (params.get('new')) {
-      setForm({ edit: null });
+      setForm({});
       setParams((old) => { const n = new URLSearchParams(old); n.delete('new'); return n; }, { replace: true });
     }
   }, [params, setParams]);
@@ -47,8 +47,30 @@ export function Sessions() {
   const students = useQuery({ queryKey: ['students'], queryFn: api.users.students });
   const order = (students.data ?? []).map((s) => s.id).sort();
   const colorOf = (id: string) => `var(--who-${(Math.max(0, order.indexOf(id)) % COLORS) + 1})`;
-  const add = (date: string, cancelled?: boolean) => setForm({ edit: null, preset: { date, startTime: (days && teachingOn(days, date)?.time) ?? null, status: cancelled ? 'cancelled' : 'done' } });
+  const add = (date: string, cancelled?: boolean) => setForm({ preset: { date, startTime: (days && teachingOn(days, date)?.time) ?? null, status: cancelled ? 'cancelled' : 'done' } });
   const names = [...new Map(all.map((s) => [s.studentId, s.studentName]))];
+  /** Buổi vừa lưu có thể sang tháng khác hoặc không còn khớp bộ lọc: đưa trang tới đúng chỗ của nó */
+  const saved = async (n: Session, keep: () => void, open: boolean) => {
+    const to = n.date.slice(0, 7);
+    if (!open) return void qc.invalidateQueries({ queryKey: ['sessions'] });
+    keep();
+    if (to !== month) {
+      await qc.invalidateQueries({ queryKey: ['sessions'], refetchType: 'none' });
+      await qc.fetchQuery({ queryKey: ['sessions', { studentId: '', month: to }], queryFn: () => api.sessions.list({ month: to }) });
+    }
+    if (to !== month || (student && student !== n.studentId) || (status && status !== n.status)) setParams(
+      (old) => {
+        const p = new URLSearchParams(old);
+        if (to === vnMonth()) p.delete('thang');
+        else p.set('thang', to);
+        if (student && student !== n.studentId) p.delete('hs');
+        if (status && status !== n.status) p.delete('tt');
+        return p;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+    if (to === month) qc.setQueriesData<{ sessions: Session[] }>({ queryKey: ['sessions'] }, (d) => d && { sessions: d.sessions.map((x) => (x.id === n.id ? n : x)) });
+  };
   const remove = useMutation({
     mutationFn: (id: string) => api.sessions.remove(id),
     onSuccess: () => {
@@ -66,7 +88,7 @@ export function Sessions() {
       icon={CalendarCheck}
       title="Buổi học"
       actions={
-        <Button small onClick={() => setForm({ edit: null })}>
+        <Button small onClick={() => setForm({})}>
           <Plus size={18} aria-hidden /> Ghi buổi học
         </Button>
       }
@@ -114,18 +136,8 @@ export function Sessions() {
             showStudent
             colorOf={colorOf}
             plan={days && { days, busy: new Set(all.map((s) => s.date)), onAdd: add }}
-            empty={<EmptyState title="Tháng này chưa có buổi học" hint="Ghi buổi học sau mỗi buổi dạy để tính lương và báo phụ huynh." action={<Button onClick={() => setForm({ edit: null })}>Ghi buổi học</Button>} />}
-            footer={(s) => <SessionSheets key={s.id} s={s} />}
-            actions={(s) => (
-              <>
-                <IconButton label="Sửa buổi học" className="!size-9 pointer-coarse:!size-11" onClick={() => setForm({ edit: s })}>
-                  <PencilSimple size={18} aria-hidden />
-                </IconButton>
-                <IconButton label="Xoá buổi học" className="!size-9 pointer-coarse:!size-11" onClick={() => setDel(s)}>
-                  <Trash size={18} aria-hidden />
-                </IconButton>
-              </>
-            )}
+            empty={<EmptyState title="Tháng này chưa có buổi học" hint="Ghi buổi học sau mỗi buổi dạy để tính lương và báo phụ huynh." action={<Button onClick={() => setForm({})}>Ghi buổi học</Button>} />}
+            editor={(s, keep) => <SessionEditor key={s.id} s={s} onSaved={(n, open) => saved(n, keep, open)} onDelete={() => setDel(s)} />}
           />
         )}
       </Async>
@@ -163,14 +175,14 @@ function SessionForm({ state, days, onClose }: { state: FormState | null; days: 
   useEffect(() => {
     if (!state) return;
     setErrors(null);
-    setF(state.edit ? { ...state.edit } : { ...blank(days), ...state.preset });
+    setF({ ...blank(days), ...state.preset });
     // Lịch cố định tải xong sau khi mở form thì điền lại ngày mặc định
   }, [state, days.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = useMutation({
-    mutationFn: (v: SessionInput) => (state?.edit ? api.sessions.update(state.edit.id, v) : api.sessions.create(v)),
+    mutationFn: (v: SessionInput) => api.sessions.create(v),
     onSuccess: () => {
-      toast.success('Đã lưu buổi học.');
+      toast.success('Đã ghi buổi học.');
       void qc.invalidateQueries({ queryKey: ['sessions'] });
       void qc.invalidateQueries({ queryKey: ['salary'] });
       void qc.invalidateQueries({ queryKey: ['overview'] });
@@ -193,7 +205,7 @@ function SessionForm({ state, days, onClose }: { state: FormState | null; days: 
       open={!!state}
       onClose={onClose}
       wide
-      title={state?.edit ? 'Sửa buổi học' : 'Ghi buổi học'}
+      title="Ghi buổi học"
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -250,21 +262,7 @@ function SessionForm({ state, days, onClose }: { state: FormState | null; days: 
           <TextArea rows={3} value={f.tutorNote} onChange={(e) => set('tutorNote', e.target.value)} />
         </Field>
         <Field label="Tinh thần học tập" group className="sm:col-span-2">
-          <div className="flex items-center gap-1" role="radiogroup" aria-label="Tinh thần học tập từ 1 đến 5 sao">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={f.rating === n}
-                aria-label={`${n} sao`}
-                onClick={() => set('rating', f.rating === n ? null : n)}
-                className="inline-flex size-11 items-center justify-center rounded-xl hover:bg-primary-soft active:scale-95"
-              >
-                <Star size={28} weight={f.rating !== null && n <= f.rating ? 'fill' : 'regular'} className={cx(f.rating !== null && n <= f.rating ? 'text-reward' : 'text-muted')} aria-hidden />
-              </button>
-            ))}
-          </div>
+          <StarInput value={f.rating} onChange={(v) => set('rating', v)} />
         </Field>
       </div>
       <FormErrors error={errors ? { errors } : null} />

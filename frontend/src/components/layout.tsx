@@ -26,11 +26,13 @@ export interface PanelProps {
   open?: boolean;
   /** false: điện thoại không cần nút lọc vì nội dung này đã có sẵn trong trang */
   phone?: boolean;
+  /** Nội dung tự lấp chiều cao và chia trang (danh sách đề), không cuộn cả dải */
+  fill?: boolean;
   children: ReactNode;
 }
 
 /** Dải bên trái: bộ lọc hoặc thông tin chọn nhanh. */
-function SidePanel({ title = 'Bộ lọc', icon: I = FunnelSimple, active = 0, onClear, open, phone = true, children }: PanelProps) {
+function SidePanel({ title = 'Bộ lọc', icon: I = FunnelSimple, active = 0, onClear, open, phone = true, fill, children }: PanelProps) {
   const fit = useNoScroll();
   const [slim, setSlim] = useState(readSlim);
   const [mobile, setMobile] = useState(false);
@@ -99,7 +101,7 @@ function SidePanel({ title = 'Bộ lọc', icon: I = FunnelSimple, active = 0, o
           <span className="[writing-mode:vertical-rl]">{title}</span>
         </button>
       )}
-      <div id={id} className={cx('content-start gap-3 fit:min-h-0 fit:flex-1 fit:overflow-y-auto fit:p-3.5', open ? 'grid' : 'hidden', slim ? 'fit:hidden' : 'fit:grid')}>
+      <div id={id} className={cx('gap-3 fit:min-h-0 fit:flex-1 fit:p-3.5', fill ? 'flex-col' : 'content-start fit:overflow-y-auto', open ? (fill ? 'flex' : 'grid') : 'hidden', slim ? 'fit:hidden' : fill ? 'fit:flex' : 'fit:grid')}>
         {children}
       </div>
     </aside>
