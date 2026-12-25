@@ -4,5 +4,10 @@ dist/
 .dev.vars
 *.log
 .DS_Store
-graphify-out/cache/hook_sessions/
-graphify-out/cache/last_query_stamp
+
+# Local Graphify state
+graphify-out/cache/
+graphify-out/.graphify*
+!graphify-out/.graphify_labels.json
+!graphify-out/.graphify_root
+graphify-out/cost.json

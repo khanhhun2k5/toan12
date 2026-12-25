@@ -64,7 +64,7 @@ Quy tắc phụ thuộc: `pages -> features -> components -> lib -> shared`. Kh�
 
 Mỗi bước là một lần sửa riêng, chạy lại typecheck và toàn bộ test trước khi sang bước sau.
 
-1. Đưa dự án vào Git (hiện chưa có). Đây là việc cần làm trước tiên: chưa có lịch sử thì di chuyển file rất rủi ro.
+1. Commit các thay đổi hiện tại lên một nhánh Git riêng trước khi di chuyển file, để luôn có điểm quay lại.
 2. Chuyển `Result`, `AssignDialog`, `ExamSheet`, `AiPanel` vào `features/`.
 3. Tách SQL của `routes/exams.ts` sang `services/exams.ts`.
 4. Tách `lib/api.ts` và `types.ts`, giữ file cũ làm nơi export lại để không phải sửa mọi import một lúc.
@@ -74,7 +74,7 @@ Mỗi bước là một lần sửa riêng, chạy lại typecheck và toàn b�
 
 | Mức | Việc | Lý do |
 |---|---|---|
-| Cao | Đưa vào Git, sao lưu D1 định kỳ (`wrangler d1 export`) | Mất máy hoặc xoá nhầm là mất ngân hàng câu |
+| Cao | Commit thường xuyên, sao lưu D1 định kỳ (`wrangler d1 export`) | Mất máy hoặc xoá nhầm là mất ngân hàng câu |
 | Cao | Test đầu-cuối cho làm bài, tạm dừng, nộp bài | Hiện chỉ test được API, chưa có test giao diện trong dự án |
 | Vừa | Render TikZ không phụ thuộc `tikzjax.com` | Dịch vụ ngoài ngừng là không render được hình mới |
 | Vừa | Lịch sử phiên bản của câu hỏi | Sửa một câu sẽ đổi ở mọi đề chưa làm, chưa hoàn tác được |
