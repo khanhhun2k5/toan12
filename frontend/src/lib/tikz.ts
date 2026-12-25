@@ -8,6 +8,7 @@
 // trước khi tikzjax.js chạy, onload kích hoạt render, ta đọc <svg> rồi bỏ iframe.
 // Lần đầu ~5 s (tải WASM), các lần sau nhanh hơn nhờ cache HTTP của trình duyệt.
 // Dự phòng khi CDN lỗi: ô "Dán SVG" trong trang soạn câu hỏi.
+import { t } from '@toan12/shared';
 
 const BASE = 'https://tikzjax.com/v1';
 const TIMEOUT_MS = 60_000;
@@ -57,7 +58,7 @@ function renderOne(code: string): Promise<string> {
       fn();
     };
     const timer = window.setTimeout(
-      () => finish(() => reject(new TikzError('Render hình quá lâu (60 giây). Kiểm tra mã TikZ hoặc dùng "Dán SVG".'))),
+      () => finish(() => reject(new TikzError(t('Render hình quá lâu (60 giây). Kiểm tra mã TikZ hoặc dùng "Dán SVG".')))),
       TIMEOUT_MS,
     );
     // Dò SVG trong iframe; TikZJax thay thẻ script bằng <svg> khi xong.
@@ -70,7 +71,7 @@ function renderOne(code: string): Promise<string> {
         finish(() => resolve(svg.outerHTML));
       }
     }, 150);
-    frame.onerror = () => finish(() => reject(new TikzError('Không tải được TikZJax. Kiểm tra mạng hoặc dùng "Dán SVG".')));
+    frame.onerror = () => finish(() => reject(new TikzError(t('Không tải được TikZJax. Kiểm tra mạng hoặc dùng "Dán SVG".'))));
     document.body.appendChild(frame);
   });
 }

@@ -1,4 +1,5 @@
 // Hộp thoại giao một đề có sẵn: chọn học sinh (nhiều), loại, hạn nộp, ghi chú.
+import { t } from '@toan12/shared';
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AssignmentKind } from '@toan12/shared';
@@ -41,14 +42,14 @@ export function AssignDialog({ exam, onClose, preset }: { exam: { id: string; ti
       open={!!exam}
       onClose={onClose}
       wide
-      title={`Giao bài: ${exam?.title ?? ''}`}
+      title={t('Giao bài: {0}', exam?.title ?? '')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Huỷ
+            {t('Huỷ')}
           </Button>
           <Button onClick={() => send.mutate()} loading={send.isPending} disabled={picked.size === 0 || !!dueError(opts.due)}>
-            {picked.size ? `Giao cho ${picked.size} học sinh` : 'Chọn học sinh để giao'}
+            {picked.size ? t('Giao cho {0} học sinh', picked.size) : t('Chọn học sinh để giao')}
           </Button>
         </>
       }

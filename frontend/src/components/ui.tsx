@@ -1,4 +1,5 @@
 // Bộ component giao diện cơ bản (theo UI.md: bo góc thẻ 16px, nút/input 12px, chip tròn).
+import { locale, t } from '@toan12/shared';
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Link } from 'react-router';
 import type { UseQueryResult } from '@tanstack/react-query';
@@ -215,7 +216,7 @@ export function Skeleton({ className }: { className?: string }) {
 }
 export function ListSkeleton({ rows = 4, className = 'h-20' }: { rows?: number; className?: string }) {
   return (
-    <div className="grid gap-3" role="status" aria-label="Đang tải">
+    <div className="grid gap-3" role="status" aria-label={t('Đang tải')}>
       {Array.from({ length: rows }, (_, i) => (
         <Skeleton key={i} className={className} />
       ))}
@@ -224,7 +225,7 @@ export function ListSkeleton({ rows = 4, className = 'h-20' }: { rows?: number; 
 }
 export function PageSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-4 p-4" role="status" aria-label="Đang tải">
+    <div className="grid grid-cols-1 gap-4 p-4" role="status" aria-label={t('Đang tải')}>
       <Skeleton className="h-9 w-64" />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
@@ -251,10 +252,10 @@ export function ErrorState({ message, onRetry }: { message?: string; onRetry?: (
   return (
     <div role="alert" className="flex flex-col items-center gap-3 rounded-2xl border border-bad/40 bg-bad-soft px-6 py-8 text-center">
       <WarningCircle size={36} className="text-bad" aria-hidden />
-      <p className="font-medium text-ink">{message || 'Có lỗi kết nối, vui lòng thử lại.'}</p>
+      <p className="font-medium text-ink">{message || t('Có lỗi kết nối, vui lòng thử lại.')}</p>
       {onRetry && (
         <Button variant="secondary" onClick={onRetry}>
-          Thử lại
+          {t('Thử lại')}
         </Button>
       )}
     </div>
@@ -308,7 +309,7 @@ export function InfoTip({ text }: { text: string }) {
   const id = useId();
   return (
     <span className="relative inline-flex" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
-      <button type="button" aria-label="Cách tính" aria-expanded={open} aria-describedby={open ? id : undefined} onClick={() => setOpen(!open)} onBlur={() => setOpen(false)} className="inline-flex size-7 items-center justify-center rounded-full text-muted hover:bg-primary-soft hover:text-primary -my-1 pointer-coarse:-my-3 pointer-coarse:size-11">
+      <button type="button" aria-label={t('Cách tính')} aria-expanded={open} aria-describedby={open ? id : undefined} onClick={() => setOpen(!open)} onBlur={() => setOpen(false)} className="inline-flex size-7 items-center justify-center rounded-full text-muted hover:bg-primary-soft hover:text-primary -my-1 pointer-coarse:-my-3 pointer-coarse:size-11">
         <Info size={18} aria-hidden />
       </button>
       {open && (
@@ -327,7 +328,7 @@ export function Delta({ value, text, goodWhenUp = true }: { value: number; text:
   return (
     <span className={cx('inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-sm font-semibold tnum', flat ? 'bg-bg text-muted' : value > 0 === goodWhenUp ? 'bg-good-soft text-good' : 'bg-bad-soft text-bad')}>
       <I size={15} weight="bold" aria-hidden />
-      <span className="sr-only">{flat ? 'Không đổi' : value > 0 ? 'Tăng' : 'Giảm'}</span>
+      <span className="sr-only">{flat ? t('Không đổi') : value > 0 ? t('Tăng') : t('Giảm')}</span>
       {text}
     </span>
   );
@@ -365,9 +366,9 @@ export function Stat({ label, value, unit, hint, tone, icon, delta, info, childr
 export function ScoreRing({ score, size = 48 }: { score: number; size?: number }) {
   const c = 2 * Math.PI * 20;
   const tone = score >= 8 ? 'text-good' : score < 5 ? 'text-bad' : 'text-primary';
-  const label = score.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+  const label = score.toLocaleString(locale(), { maximumFractionDigits: 1 });
   return (
-    <span role="img" aria-label={`${label} điểm`} className={cx('relative inline-flex shrink-0 items-center justify-center', tone)} style={{ width: size, height: size }}>
+    <span role="img" aria-label={t('{0} điểm', label)} className={cx('relative inline-flex shrink-0 items-center justify-center', tone)} style={{ width: size, height: size }}>
       <svg viewBox="0 0 48 48" className="absolute inset-0 -rotate-90" aria-hidden>
         <circle cx="24" cy="24" r="20" fill="none" className="stroke-line" strokeWidth="4" />
         <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${(score / 10) * c} ${c}`} />
@@ -411,7 +412,7 @@ export function Tabs<T extends string>({ value, onChange, tabs, label }: { value
 export function FormErrors({ error }: { error: unknown }) {
   if (!error) return null;
   const e = error as { message?: string; errors?: string[] };
-  const lines = e.errors && e.errors.length ? e.errors : [e.message || 'Có lỗi xảy ra, vui lòng thử lại.'];
+  const lines = e.errors && e.errors.length ? e.errors : [e.message || t('Có lỗi xảy ra, vui lòng thử lại.')];
   return (
     <div role="alert" className="rounded-xl border border-bad/40 bg-bad-soft px-3.5 py-2.5 text-sm text-bad">
       {lines.map((l, i) => (

@@ -1,4 +1,5 @@
 // Hồ sơ một học sinh: kết quả, bài đã giao, buổi học, khích lệ. Mỗi mục gọn trong một màn hình, đổi học sinh ở dải trái.
+import { t, tMany } from '@toan12/shared';
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -17,11 +18,11 @@ import { STICKERS } from '../../components/Rewards';
 import { useToast } from '../../components/Toast';
 
 const TABS = [
-  { value: 'overview', label: 'Kết quả', icon: ChartLineUp },
-  { value: 'homework', label: 'Bài đã giao', icon: ClipboardText },
-  { value: 'sessions', label: 'Buổi học', icon: CalendarCheck },
-  { value: 'rewards', label: 'Khích lệ', icon: Medal },
-  { value: 'oral', label: 'Hỏi lại', icon: ChatIcon },
+  { value: 'overview', label: t('Kết quả'), icon: ChartLineUp },
+  { value: 'homework', label: t('Bài đã giao'), icon: ClipboardText },
+  { value: 'sessions', label: tMany('Buổi học'), icon: CalendarCheck },
+  { value: 'rewards', label: t('Khích lệ'), icon: Medal },
+  { value: 'oral', label: t('Hỏi lại'), icon: ChatIcon },
 ] as const;
 type Tab = (typeof TABS)[number]['value'];
 
@@ -40,17 +41,17 @@ export default function StudentDetail() {
 
   return (
     <Page
-      title={student?.displayName ?? 'Học sinh'}
-      back={{ to: '/t/students', label: 'Danh sách học sinh' }}
+      title={student?.displayName ?? t('Học sinh')}
+      back={{ to: '/t/students', label: t('Danh sách học sinh') }}
       // Chưa có câu nào để hỏi lại thì không hiện mục này
-      tabs={<Tabs value={tab} onChange={setTab} label="Hồ sơ học sinh" tabs={TABS.filter((t) => t.value !== 'oral' || asked > 0 || tab === 'oral')} />}
+      tabs={<Tabs value={tab} onChange={setTab} label={t('Hồ sơ học sinh')} tabs={TABS.filter((t) => t.value !== 'oral' || asked > 0 || tab === 'oral')} />}
       actions={
         <>
           <Button small variant="secondary" onClick={() => setPraise(true)}>
-            <Heart size={18} aria-hidden /> Khen
+            <Heart size={18} aria-hidden />{t(' Khen')}
           </Button>
           <LinkButton small variant="primary" to={`/t/quick?student=${id}`}>
-            <Lightning size={18} aria-hidden /> Ra đề
+            <Lightning size={18} aria-hidden />{t(' Ra đề')}
           </LinkButton>
         </>
       }
@@ -58,9 +59,9 @@ export default function StudentDetail() {
         ...state,
         children: (
           <>
-            <PanelField label="Học sinh">
+            <PanelField label={t('Học sinh')}>
               <Select value={id} onChange={(e) => navigate(`/t/students/${e.target.value}${tab === 'overview' ? '' : `?tab=${tab}`}`)}>
-                {!student && <option value={id}>Học sinh</option>}
+                {!student && <option value={id}>{t('Học sinh')}</option>}
                 {users.data?.students?.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.displayName}
@@ -82,7 +83,7 @@ export default function StudentDetail() {
       {tab === 'overview' && <LearningDashboard key={id} studentId={id} viewer="tutor" resultPath={(a) => `/t/result/${a}`} />}
       {tab === 'homework' && <StudentAssignments studentId={id} resultPath={(a) => `/t/result/${a}`} />}
       {tab === 'sessions' && <StudentSessions studentId={id} />}
-      {tab === 'rewards' && <RewardsBoard studentId={id} praiseTitle="Lời khen đã gửi" />}
+      {tab === 'rewards' && <RewardsBoard studentId={id} praiseTitle={t('Lời khen đã gửi')} />}
       {tab === 'oral' && <OralReviews studentId={id} />}
       <PraiseDialog open={praise} studentId={id} onClose={() => setPraise(false)} />
     </Page>
@@ -97,7 +98,7 @@ function PraiseDialog({ open, studentId, onClose }: { open: boolean; studentId: 
   const send = useMutation({
     mutationFn: () => api.praises.create({ studentId, message: message.trim(), sticker }),
     onSuccess: () => {
-      toast.success('Đã gửi lời khen.');
+      toast.success(t('Đã gửi lời khen.'));
       setMessage('');
       void qc.invalidateQueries({ queryKey: ['progress', studentId] });
       onClose();
@@ -107,20 +108,20 @@ function PraiseDialog({ open, studentId, onClose }: { open: boolean; studentId: 
     <Dialog
       open={open}
       onClose={onClose}
-      title="Gửi lời khen"
+      title={t('Gửi lời khen')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Huỷ
+            {t('Huỷ')}
           </Button>
           <Button onClick={() => send.mutate()} loading={send.isPending} disabled={!message.trim()}>
-            Gửi
+            {t('Gửi')}
           </Button>
         </>
       }
     >
-      <Field label="Chọn biểu tượng" group>
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Biểu tượng">
+      <Field label={t('Chọn biểu tượng')} group>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('Biểu tượng')}>
           {STICKERS.map((s) => (
             <button
               key={s.id}
@@ -136,7 +137,7 @@ function PraiseDialog({ open, studentId, onClose }: { open: boolean; studentId: 
           ))}
         </div>
       </Field>
-      <Field label="Lời nhắn" hint={`${message.length}/300 ký tự`}>
+      <Field label={t('Lời nhắn')} hint={t('{0}/300 ký tự', message.length)}>
         <TextArea rows={3} maxLength={300} value={message} onChange={(e) => setMessage(e.target.value)} />
       </Field>
       <FormErrors error={send.error} />

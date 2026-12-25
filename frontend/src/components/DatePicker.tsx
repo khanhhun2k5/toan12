@@ -1,7 +1,7 @@
 // Ô chọn ngày (kèm giờ): luôn viết ngày/tháng/năm, giờ 24, tuần bắt đầu từ T2.
 // Không dùng ô ngày có sẵn của trình duyệt vì cách viết của nó đổi theo ngôn ngữ máy.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { WEEKDAYS_SHORT, addDays, isDate, vnDate, weeksOf } from '@toan12/shared';
+import { WEEKDAYS_SHORT, addDays, isDate, vnDate, weeksOf, t } from '@toan12/shared';
 import { fmtDayLong, fmtYmd, shiftMonth } from '../lib/format';
 import { CalendarBlank } from './icons';
 import { MonthPicker } from './MonthPicker';
@@ -31,14 +31,14 @@ export function TimeSelect({ value, onChange, label, optional, fill }: { value: 
   if (m && !minutes.includes(m)) minutes.push(m);
   return (
     <div className="flex items-center gap-1.5" role="group" aria-label={label}>
-      <Select aria-label={`${label}: giờ`} className={width} value={h} onChange={(e) => onChange(e.target.value ? `${e.target.value}:${m || '00'}` : '')}>
+      <Select aria-label={t('{0}: giờ', label)} className={width} value={h} onChange={(e) => onChange(e.target.value ? `${e.target.value}:${m || '00'}` : '')}>
         {(optional || !h) && <option value="">--</option>}
         {range(24).map((x) => (
           <option key={x}>{x}</option>
         ))}
       </Select>
       <span aria-hidden>:</span>
-      <Select aria-label={`${label}: phút`} className={width} value={m} disabled={!h} onChange={(e) => onChange(`${h}:${e.target.value}`)}>
+      <Select aria-label={t('{0}: phút', label)} className={width} value={m} disabled={!h} onChange={(e) => onChange(`${h}:${e.target.value}`)}>
         {!m && <option value="">--</option>}
         {minutes.sort().map((x) => (
           <option key={x}>{x}</option>
@@ -126,7 +126,7 @@ export function DatePicker({ value, onChange, label, withTime = false, invalid }
         aria-expanded={open}
         aria-controls={id}
         autoComplete="off"
-        placeholder={withTime ? 'ngày/tháng/năm giờ:phút' : 'ngày/tháng/năm'}
+        placeholder={withTime ? t('ngày/tháng/năm giờ:phút') : t('ngày/tháng/năm')}
         className="pr-11 tnum"
         invalid={invalid}
         value={text ?? show(value)}
@@ -145,7 +145,7 @@ export function DatePicker({ value, onChange, label, withTime = false, invalid }
           }
         }}
       />
-      <button type="button" tabIndex={-1} aria-label={`Mở lịch: ${label}`} onClick={openIt} className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-r-xl text-primary">
+      <button type="button" tabIndex={-1} aria-label={t('Mở lịch: {0}', label)} onClick={openIt} className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-r-xl text-primary">
         <CalendarBlank size={20} aria-hidden />
       </button>
       <div
@@ -153,7 +153,7 @@ export function DatePicker({ value, onChange, label, withTime = false, invalid }
         id={id}
         popover="auto"
         role="dialog"
-        aria-label={`Lịch: ${label}`}
+        aria-label={t('Lịch: {0}', label)}
         onToggle={(e) => setOpen(e.newState === 'open')}
         className="fixed inset-auto m-0 w-76 rounded-2xl border border-line bg-surface p-3 text-ink shadow-2xl"
       >
@@ -165,7 +165,7 @@ export function DatePicker({ value, onChange, label, withTime = false, invalid }
             </span>
           ))}
         </div>
-        <div ref={grid} role="group" aria-label="Chọn ngày" onKeyDown={onGridKey} className="grid grid-cols-7 gap-0.5">
+        <div ref={grid} role="group" aria-label={t('Chọn ngày')} onKeyDown={onGridKey} className="grid grid-cols-7 gap-0.5">
           {weeksOf(month)
             .flat()
             .map((d, i) =>
@@ -190,14 +190,14 @@ export function DatePicker({ value, onChange, label, withTime = false, invalid }
         </div>
         <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-2">
           {withTime ? (
-            <TimeSelect label="Giờ" value={time} onChange={(t) => onChange(`${date || cursor}T${t}`)} />
+            <TimeSelect label={t('Giờ')} value={time} onChange={(t) => onChange(`${date || cursor}T${t}`)} />
           ) : (
             <Button variant="ghost" small onClick={() => pick(today)}>
-              Hôm nay
+              {t('Hôm nay')}
             </Button>
           )}
           <Button small onClick={close}>
-            Xong
+            {t('Xong')}
           </Button>
         </div>
       </div>

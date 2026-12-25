@@ -1,4 +1,5 @@
 // Client API duy nhất của frontend. Mọi lời gọi mạng đi qua đây.
+import { t, tMsg } from '@toan12/shared';
 import type {
   AssignmentKind,
   OralOutcome,
@@ -33,7 +34,7 @@ import type {
   User,
 } from '@toan12/shared';
 
-export const DEFAULT_ERROR = 'Có lỗi kết nối, vui lòng thử lại.';
+export const DEFAULT_ERROR = t('Có lỗi kết nối, vui lòng thử lại.');
 
 export class ApiError extends Error {
   status: number;
@@ -42,10 +43,10 @@ export class ApiError extends Error {
   /** Toàn bộ body lỗi (vd: 409 kèm attemptId) */
   body?: Record<string, unknown>;
   constructor(status: number, message: string, extra: { errors?: string[]; code?: string; body?: Record<string, unknown> } = {}) {
-    super(message || DEFAULT_ERROR);
+    super(tMsg(message) || DEFAULT_ERROR);
     this.name = 'ApiError';
     this.status = status;
-    this.errors = extra.errors;
+    this.errors = extra.errors?.map(tMsg);
     this.code = extra.code;
     this.body = extra.body;
   }

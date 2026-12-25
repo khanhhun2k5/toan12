@@ -1,7 +1,7 @@
 // Buổi học theo tháng: lịch cả tháng bên trái, chi tiết ngày đang chọn bên phải. Điện thoại dùng danh sách thẻ.
 // Cột của thứ có dạy rộng hơn; ngày nghỉ chỉ còn con số để mắt không phải đọc ô trống.
 import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
-import { WEEKDAYS_SHORT, planOf, nearestTeachingDate, teachingOn, vnDate, weekdayOf, weeksOf, type Session, type TeachingDay } from '@toan12/shared';
+import { WEEKDAYS_SHORT, planOf, nearestTeachingDate, teachingOn, vnDate, weekdayOf, weeksOf, type Session, type TeachingDay, locale, t } from '@toan12/shared';
 import { firstName, fmtDayLong, fmtYmd } from '../lib/format';
 import { useNoScroll, useSize } from '../lib/hooks';
 import { CalendarBlank, CalendarCheck, CalendarStats, Clock, Plus, Star, WarningCircle, XCircle } from './icons';
@@ -50,16 +50,16 @@ export function SessionMonth({ month, sessions, showStudent, editor, empty, stat
   const state = (d: string) => (plan ? planOf(plan.days, plan.busy, d, today) : null);
   const missing = weeks.flat().filter((d): d is string => !!d && state(d) === 'missing');
   const dayTabs = sameDay.length > 1 && (
-    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Các buổi trong ngày">
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('Các buổi trong ngày')}>
       {sameDay.map((s) => (
         <button key={s.id} type="button" aria-pressed={s.id === cur?.id} title={s.studentName} onClick={() => setPicked({ date: s.date, id: s.id })} className={cx('inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 pointer-coarse:min-h-11 text-[13px] font-medium', s.id === cur?.id ? 'border-primary bg-primary-soft text-primary' : 'border-control hover:bg-primary-soft')}>
           <Dot color={colorOf(s.studentId)} />
-          {showStudent ? firstName(s.studentName) : s.topic} {s.startTime}
+          {showStudent ? firstName(s.studentName) : t(s.topic)} {s.startTime}
         </button>
       ))}
     </div>
   );
-  const noSessions = empty ?? <EmptyState icon={<CalendarBlank size={34} aria-hidden />} title="Tháng này chưa có buổi học" hint="Chọn tháng khác để xem." />;
+  const noSessions = empty ?? <EmptyState icon={<CalendarBlank size={34} aria-hidden />} title={t('Tháng này chưa có buổi học')} hint={t('Chọn tháng khác để xem.')} />;
 
   return (
     <>
@@ -81,14 +81,14 @@ export function SessionMonth({ month, sessions, showStudent, editor, empty, stat
                   <div className="flex min-w-0 items-center gap-2">
                     {showStudent && <Dot color={colorOf(s.studentId)} />}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">{showStudent ? s.studentName : s.topic || 'Buổi học'}</p>
-                      <p className="text-[13px] text-muted tnum">{[s.startTime, `${s.durationMin} phút`].filter(Boolean).join(', ')}</p>
+                      <p className="truncate font-semibold">{showStudent ? s.studentName : t(s.topic || 'Buổi học')}</p>
+                      <p className="text-[13px] text-muted tnum">{[s.startTime, t('{0} phút', s.durationMin)].filter(Boolean).join(', ')}</p>
                     </div>
-                    {s.status === 'cancelled' ? <Chip tone="bad">Đã huỷ</Chip> : <Stars value={s.rating} />}
+                    {s.status === 'cancelled' ? <Chip tone="bad">{t('Đã huỷ')}</Chip> : <Stars value={s.rating} />}
                   </div>
-                  {showStudent && <Part label="Chủ đề">{s.topic}</Part>}
-                  <Part label="Nội dung đã dạy">{s.content}</Part>
-                  <Part label="Nhận xét">{s.tutorNote}</Part>
+                  {showStudent && <Part label={t('Chủ đề')}>{t(s.topic)}</Part>}
+                  <Part label={t('Nội dung đã dạy')}>{s.content}</Part>
+                  <Part label={t('Nhận xét')}>{s.tutorNote}</Part>
                 </Card>
               ))}
             </section>
@@ -111,15 +111,14 @@ export function SessionMonth({ month, sessions, showStudent, editor, empty, stat
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   {showStudent && <span className="font-semibold">{cur.studentName}</span>}
                   <span className="inline-flex items-center gap-1 text-sm text-muted">
-                    <Clock size={16} aria-hidden /> {cur.startTime ? `${cur.startTime}, ` : ''}
-                    {cur.durationMin} phút
+                    <Clock size={16} aria-hidden />{t(' {0}{1} phút', cur.startTime ? `${cur.startTime}, ` : '', cur.durationMin)}
                   </span>
                   <Stars value={cur.rating} />
-                  {cur.status === 'cancelled' && <Chip tone="bad">Đã huỷ</Chip>}
+                  {cur.status === 'cancelled' && <Chip tone="bad">{t('Đã huỷ')}</Chip>}
                 </div>
-                <Part label="Chủ đề">{cur.topic}</Part>
-                <Part label="Nội dung đã dạy">{cur.content}</Part>
-                <Part label="Nhận xét">{cur.tutorNote}</Part>
+                <Part label={t('Chủ đề')}>{t(cur.topic)}</Part>
+                <Part label={t('Nội dung đã dạy')}>{cur.content}</Part>
+                <Part label={t('Nhận xét')}>{cur.tutorNote}</Part>
               </div>}
             </Card>
           ) : plan && at ? (
@@ -140,23 +139,23 @@ function MonthStats({ sorted, plan, missing, today }: { sorted: Session[]; plan?
   const rated = done.filter((s) => s.rating);
   const hours = done.reduce((n, s) => n + s.durationMin, 0) / 60;
   const mood = rated.length ? rated.reduce((n, s) => n + s.rating!, 0) / rated.length : null;
-  const vi = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+  const vi = (n: number) => n.toLocaleString(locale(), { maximumFractionDigits: 1 });
   const cancelled = sorted.length - done.length;
   const next = plan && nearestTeachingDate(plan.days, today);
   return (
     // Điện thoại: lịch lên trước, số liệu xuống cuối trang
     <div className="grid shrink-0 grid-cols-2 gap-3 phone:order-last lg:grid-cols-4">
-      <Stat icon={CalendarCheck} label={plan ? `Đã học ${vi(hours)} giờ` : 'Buổi đã học'} value={done.length} unit={plan ? ' buổi' : undefined} />
+      <Stat icon={CalendarCheck} label={plan ? t('Đã học {0} giờ', vi(hours)) : t('Buổi đã học')} value={done.length} unit={plan ? t(' buổi') : undefined} />
       {plan ? (
         <>
-          <Stat icon={CalendarStats} label={next ? ['Buổi tới:', WEEKDAYS_SHORT[weekdayOf(next) - 1], teachingOn(plan.days, next)?.time].filter(Boolean).join(' ') : 'Buổi tới'} value={<span className="text-base min-[1200px]:text-2xl">{!next ? 'Chưa đặt lịch' : next === today ? 'Hôm nay' : fmtYmd(next)}</span>} />
-          <Stat icon={WarningCircle} tone={missing ? 'warn' : undefined} label="Buổi chưa ghi" value={missing} info="Ngày trong lịch cố định đã qua mà chưa có buổi học nào, tính trong 14 ngày gần đây của tháng đang xem." />
+          <Stat icon={CalendarStats} label={next ? [t('Buổi tới:'), WEEKDAYS_SHORT[weekdayOf(next) - 1], teachingOn(plan.days, next)?.time].filter(Boolean).join(' ') : t('Buổi tới')} value={<span className="text-base min-[1200px]:text-2xl">{!next ? t('Chưa đặt lịch') : next === today ? t('Hôm nay') : fmtYmd(next)}</span>} />
+          <Stat icon={WarningCircle} tone={missing ? 'warn' : undefined} label={t('Buổi chưa ghi')} value={missing} info={t('Ngày trong lịch cố định đã qua mà chưa có buổi học nào, tính trong 14 ngày gần đây của tháng đang xem.')} />
         </>
       ) : (
-        <Stat icon={Clock} label="Tổng thời gian" value={vi(hours)} unit=" giờ" />
+        <Stat icon={Clock} label={t('Tổng thời gian')} value={vi(hours)} unit={t(' giờ')} />
       )}
-      <Stat icon={Star} label="Tinh thần trung bình" value={mood === null ? 'Chưa có' : vi(mood)} unit={mood === null ? undefined : '/5'} />
-      {!plan && <Stat icon={XCircle} label="Buổi đã huỷ" value={cancelled} />}
+      <Stat icon={Star} label={t('Tinh thần trung bình')} value={mood === null ? t('Chưa có') : vi(mood)} unit={mood === null ? undefined : '/5'} />
+      {!plan && <Stat icon={XCircle} label={t('Buổi đã huỷ')} value={cancelled} />}
     </div>
   );
 }
@@ -202,7 +201,7 @@ function MonthGrid({ weeks, sorted, plan, state, at, curId, today, showStudent, 
                   disabled={!plan && !list.length}
                   aria-pressed={at === d}
                   aria-current={d === today ? 'date' : undefined}
-                  aria-label={`${fmtDayLong(d)}, ${list.length ? `${list.length} buổi học: ${list.map((s) => (showStudent ? s.studentName : s.topic)).join(', ')}` : st === 'missing' ? 'chưa ghi buổi học' : st === 'planned' ? 'lịch dạy' : 'không có buổi học'}`}
+                  aria-label={`${fmtDayLong(d)}, ${list.length ? t('{0} buổi học: {1}', list.length, list.map((s) => (showStudent ? s.studentName : s.topic)).join(', ')) : st === 'missing' ? t('chưa ghi buổi học') : st === 'planned' ? t('lịch dạy') : t('không có buổi học')}`}
                   onClick={(e: MouseEvent<HTMLElement>) => onPick(d, (e.target as HTMLElement).closest<HTMLElement>('[data-id]')?.dataset.id)}
                   className={cx(
                     'flex min-h-0 min-w-0 items-start gap-1 overflow-hidden p-1 text-left text-[13px] -outline-offset-2 transition-colors',
@@ -213,12 +212,12 @@ function MonthGrid({ weeks, sorted, plan, state, at, curId, today, showStudent, 
                   <span className={cx('inline-flex size-6 shrink-0 items-center justify-center rounded-full text-[13px] tnum', d === today ? 'bg-primary font-bold text-on-primary' : list.length || st ? 'font-semibold' : 'text-muted')}>{Number(d.slice(8))}</span>
                   <span className="grid min-w-0 flex-1 content-start gap-0.5">
                     {list.slice(0, fits).map((s) => (
-                      <Entry key={s.id} s={s} two={two} wide={wide} on={at === d && curId === s.id} name={showStudent ? firstName(s.studentName) : s.topic || 'Buổi học'} color={colorOf(s.studentId)} sub={showStudent ? s.topic : ''} />
+                      <Entry key={s.id} s={s} two={two} wide={wide} on={at === d && curId === s.id} name={showStudent ? firstName(s.studentName) : t(s.topic || 'Buổi học')} color={colorOf(s.studentId)} sub={showStudent ? t(s.topic) : ''} />
                     ))}
-                    {list.length > fits && <span className="truncate px-1 text-xs font-semibold leading-[22px] text-primary">{fits ? `+${list.length - fits} buổi` : `${list.length} buổi`}</span>}
+                    {list.length > fits && <span className="truncate px-1 text-xs font-semibold leading-[22px] text-primary">{fits ? t('+{0} buổi', list.length - fits) : t('{0} buổi', list.length)}</span>}
                     {st && (
                       <span className={cx('truncate rounded-md border border-dashed px-1.5 text-xs font-medium leading-5', st === 'missing' ? 'border-warn bg-warn-soft text-warn' : 'border-control text-muted')}>
-                        {st === 'missing' ? 'Chưa ghi' : wide || !time ? `Lịch dạy${time ? ` ${time}` : ''}` : time}
+                        {st === 'missing' ? t('Chưa ghi') : wide || !time ? t('Lịch dạy{0}', time ? ` ${time}` : '') : time}
                       </span>
                     )}
                   </span>
@@ -256,7 +255,7 @@ function PhoneGrid({ weeks, sorted, plan, state, at, today, colorOf, onPick }: {
               disabled={!plan && !list.length}
               aria-pressed={at === d}
               aria-current={d === today ? 'date' : undefined}
-              aria-label={`${fmtDayLong(d)}, ${list.length ? `${list.length} buổi học` : st === 'missing' ? 'chưa ghi buổi học' : st === 'planned' ? 'lịch dạy' : 'không có buổi học'}`}
+              aria-label={`${fmtDayLong(d)}, ${list.length ? t('{0} buổi học', list.length) : st === 'missing' ? t('chưa ghi buổi học') : st === 'planned' ? t('lịch dạy') : t('không có buổi học')}`}
               onClick={() => onPick(d)}
               className={cx('flex h-12 flex-col items-center gap-1 rounded-lg pt-1', at === d && 'bg-primary-soft inset-ring-2 inset-ring-primary', st === 'missing' && at !== d && 'bg-warn-soft')}
             >
@@ -275,13 +274,13 @@ function PhoneGrid({ weeks, sorted, plan, state, at, today, colorOf, onPick }: {
       {plan && (
         <ul className="flex flex-wrap justify-center gap-x-4 pt-1.5 text-xs text-muted">
           <li className="inline-flex items-center gap-1.5">
-            <span className="size-2 rounded-full bg-primary" aria-hidden /> Buổi học
+            <span className="size-2 rounded-full bg-primary" aria-hidden />{t(' Buổi học')}
           </li>
           <li className="inline-flex items-center gap-1.5">
-            <span className="h-1 w-4 rounded-full bg-control" aria-hidden /> Lịch dạy
+            <span className="h-1 w-4 rounded-full bg-control" aria-hidden />{t(' Lịch dạy')}
           </li>
           <li className="inline-flex items-center gap-1.5">
-            <WarningCircle size={14} weight="fill" className="text-warn" aria-hidden /> Chưa ghi
+            <WarningCircle size={14} weight="fill" className="text-warn" aria-hidden />{t(' Chưa ghi')}
           </li>
         </ul>
       )}
@@ -293,10 +292,10 @@ function PhoneGrid({ weeks, sorted, plan, state, at, today, colorOf, onPick }: {
 function Entry({ s, name, sub, two, wide, on, color }: { s: Session; name: string; sub: string; two: boolean; wide: boolean; on: boolean; color: string }) {
   const off = s.status === 'cancelled';
   return (
-    <span data-id={s.id} title={[s.startTime, s.studentName, s.topic, off && 'đã huỷ'].filter(Boolean).join(', ')} className={cx('block min-w-0 border-l-4 pl-1.5 leading-[18px]', two ? 'py-0.5' : 'py-px', on && 'rounded-r-md bg-surface')} style={{ borderLeftColor: off ? 'var(--control)' : color }}>
+    <span data-id={s.id} title={[s.startTime, s.studentName, s.topic, off && t('đã huỷ')].filter(Boolean).join(', ')} className={cx('block min-w-0 border-l-4 pl-1.5 leading-[18px]', two ? 'py-0.5' : 'py-px', on && 'rounded-r-md bg-surface')} style={{ borderLeftColor: off ? 'var(--control)' : color }}>
       <span className="flex min-w-0 items-baseline justify-between gap-1">
         <span className={cx('truncate', off ? 'text-muted line-through' : 'font-semibold')}>{name}</span>
-        {wide && s.startTime && <span className="shrink-0 pr-1 text-xs text-muted tnum">{off ? 'huỷ' : s.startTime}</span>}
+        {wide && s.startTime && <span className="shrink-0 pr-1 text-xs text-muted tnum">{off ? t('huỷ') : s.startTime}</span>}
       </span>
       {two && sub && <span className="block truncate text-xs text-muted">{sub}</span>}
     </span>
@@ -306,7 +305,7 @@ function Entry({ s, name, sub, two, wide, on, color }: { s: Session; name: strin
 /** Ngày không có buổi nào: nói rõ vì sao trống và làm gì tiếp */
 function EmptyDay({ date, state, today, plan, hidden }: { date: string; state: 'missing' | 'planned' | null; today: string; plan: SessionPlan; hidden: boolean }) {
   const time = teachingOn(plan.days, date)?.time;
-  const text = hidden ? 'Buổi học ngày này đang bị bộ lọc ẩn' : state === 'missing' ? 'Ngày dạy này chưa ghi buổi học' : state === 'planned' ? `Lịch dạy cố định${time ? `, ${time}` : ''}` : 'Không có buổi học';
+  const text = hidden ? t('Buổi học ngày này đang bị bộ lọc ẩn') : state === 'missing' ? t('Ngày dạy này chưa ghi buổi học') : state === 'planned' ? t('Lịch dạy cố định{0}', time ? `, ${time}` : '') : t('Không có buổi học');
   return (
     <Card className="flex min-h-0 flex-col gap-3">
       <h2 className="font-semibold">{fmtDayLong(date)}</h2>
@@ -314,12 +313,12 @@ function EmptyDay({ date, state, today, plan, hidden }: { date: string; state: '
       <div className="flex flex-wrap gap-2">
         {date <= today && (
           <Button small onClick={() => plan.onAdd(date)}>
-            <Plus size={18} aria-hidden /> Ghi buổi học
+            <Plus size={18} aria-hidden />{t(' Ghi buổi học')}
           </Button>
         )}
         {state && (
           <Button small variant="secondary" onClick={() => plan.onAdd(date, true)}>
-            <XCircle size={18} aria-hidden /> Báo huỷ buổi
+            <XCircle size={18} aria-hidden />{t(' Báo huỷ buổi')}
           </Button>
         )}
       </div>

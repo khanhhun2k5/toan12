@@ -1,23 +1,23 @@
 // Phân phối điểm: biểu đồ tần số theo khoảng 1 điểm, hộp tứ phân vị phía trên và bảng số đặc trưng.
-import { TARGET_SCORE, scoreBins, scoreSummary, type ScoreSummary } from '@toan12/shared';
+import { TARGET_SCORE, scoreBins, scoreSummary, type ScoreSummary, t } from '@toan12/shared';
 import { ChartBox, EmptyChart, useTip } from '../../components/charts/common';
 import { fmtPct, fmtScore } from '../../lib/format';
 import { useNoScroll, useSize } from '../../lib/hooks';
 
 /** Các số đặc trưng theo thứ tự đọc: trung tâm, tứ phân vị, hai đầu, độ phân tán */
 export const summaryRows = (s: ScoreSummary): { label: string; short?: string; value: string }[] => [
-  { label: 'Trung bình', value: fmtScore(s.mean) },
-  { label: 'Trung vị', value: fmtScore(s.median) },
-  { label: 'Tứ phân vị Q1', short: 'Q1', value: fmtScore(s.q1) },
-  { label: 'Tứ phân vị Q3', short: 'Q3', value: fmtScore(s.q3) },
-  { label: 'Thấp nhất', value: fmtScore(s.min) },
-  { label: 'Cao nhất', value: fmtScore(s.max) },
-  { label: 'Biến thiên', value: fmtScore(s.range) },
-  { label: 'Khoảng Q3 - Q1', short: 'Q3 - Q1', value: fmtScore(s.iqr) },
-  { label: 'Độ lệch chuẩn', value: fmtScore(s.sd) },
-  { label: `Từ ${TARGET_SCORE} điểm`, value: `${s.passed}/${s.count}` },
+  { label: t('Trung bình'), value: fmtScore(s.mean) },
+  { label: t('Trung vị'), value: fmtScore(s.median) },
+  { label: t('Tứ phân vị Q1'), short: 'Q1', value: fmtScore(s.q1) },
+  { label: t('Tứ phân vị Q3'), short: 'Q3', value: fmtScore(s.q3) },
+  { label: t('Thấp nhất'), value: fmtScore(s.min) },
+  { label: t('Cao nhất'), value: fmtScore(s.max) },
+  { label: t('Biến thiên'), value: fmtScore(s.range) },
+  { label: t('Khoảng Q3 - Q1'), short: 'Q3 - Q1', value: fmtScore(s.iqr) },
+  { label: t('Độ lệch chuẩn'), value: fmtScore(s.sd) },
+  { label: t('Từ {0} điểm', TARGET_SCORE), value: `${s.passed}/${s.count}` },
 ];
-export const binLabel = (i: number) => (i === 9 ? 'Từ 9 đến 10' : `Từ ${i} đến dưới ${i + 1}`);
+export const binLabel = (i: number) => (i === 9 ? t('Từ 9 đến 10') : t('Từ {0} đến dưới {1}', i, i + 1));
 
 /** Hình học dùng chung cho màn hình và bản in */
 export interface HistogramColors {
@@ -77,7 +77,7 @@ export function ScoreDistribution({ scores }: { scores: number[] }) {
   const { ref, width, height } = useSize<HTMLDivElement>(300, 180);
   const { tip, show, hide } = useTip();
   const s = scoreSummary(scores);
-  if (!s) return <EmptyChart title="Chưa có điểm trong kỳ này" hint="Chọn kỳ dài hơn, hoặc chờ bài đầu tiên được nộp." />;
+  if (!s) return <EmptyChart title={t('Chưa có điểm trong kỳ này')} hint={t('Chọn kỳ dài hơn, hoặc chờ bài đầu tiên được nộp.')} />;
   const bins = scoreBins(scores);
   const W = width || 300;
   const H = fit ? Math.max(80, height) : 180;
@@ -88,8 +88,8 @@ export function ScoreDistribution({ scores }: { scores: number[] }) {
           w={W}
           h={H}
           tip={tip}
-          label={`Phân phối điểm của ${s.count} bài, trung vị ${fmtScore(s.median)}`}
-          table={{ caption: 'Số bài theo khoảng điểm', head: ['Khoảng điểm', 'Số bài'], rows: bins.map((n, i) => [binLabel(i), n]) }}
+          label={t('Phân phối điểm của {0} bài, trung vị {1}', s.count, fmtScore(s.median))}
+          table={{ caption: t('Số bài theo khoảng điểm'), head: [t('Khoảng điểm'), t('Số bài')], rows: bins.map((n, i) => [binLabel(i), n]) }}
         >
           <Histogram
             scores={scores}
@@ -101,9 +101,9 @@ export function ScoreDistribution({ scores }: { scores: number[] }) {
                 ? hide()
                 : show(x, y, (
                     <>
-                      <strong>{bins[i]} bài</strong>, {fmtPct(bins[i]! / s.count)}
+                      <strong>{t('{0} bài', bins[i])}</strong>, {fmtPct(bins[i]! / s.count)}
                       <br />
-                      {binLabel(i)} điểm
+                      {t('{0} điểm', binLabel(i))}
                     </>
                   ))
             }

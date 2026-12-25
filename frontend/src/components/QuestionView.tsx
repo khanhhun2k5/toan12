@@ -1,5 +1,5 @@
 import type { AnswerKey, FigureMap, Level, QuestionType } from '@toan12/shared';
-import { LEVEL_LABELS, TYPE_LABELS } from '@toan12/shared';
+import { LEVEL_LABELS, TYPE_LABELS, t } from '@toan12/shared';
 import { Check, CheckSquare, ListChecks, TextCursor, type Icon } from './icons';
 import { MathText } from './MathText';
 import { Chip, cx } from './ui';
@@ -19,7 +19,7 @@ export const TF_LABELS = ['a', 'b', 'c', 'd'] as const;
 
 const TYPE_ICONS: Record<QuestionType, Icon> = { mcq: ListChecks, tf: CheckSquare, short: TextCursor };
 /** Tên ngắn cho bảng, danh sách và bộ lọc */
-export const TYPE_SHORT: Record<QuestionType, string> = { mcq: 'Trắc nghiệm', tf: 'Đúng sai', short: 'Trả lời ngắn' };
+export const TYPE_SHORT: Record<QuestionType, string> = { mcq: t('Trắc nghiệm'), tf: t('Đúng sai'), short: t('Trả lời ngắn') };
 /** Nhãn dạng câu kèm icon */
 export function TypeChip({ type }: { type: QuestionType }) {
   const I = TYPE_ICONS[type];
@@ -37,12 +37,12 @@ export function QuestionView({ q, index, answer, size = 'normal', hideMeta, hide
     <div>
       {(index !== undefined || !hideMeta) && (
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          {index !== undefined && <span className={cx('font-bold text-primary', large ? 'text-2xl' : 'text-lg')}>Câu {index}</span>}
+          {index !== undefined && <span className={cx('font-bold text-primary', large ? 'text-2xl' : 'text-lg')}>{t('Câu {0}', index)}</span>}
           {!hideMeta && (
             <>
               <TypeChip type={q.type} />
               {q.level && <Chip>{LEVEL_LABELS[q.level]}</Chip>}
-              {q.topic && <Chip>{q.topic}</Chip>}
+              {q.topic && <Chip>{t(q.topic)}</Chip>}
             </>
           )}
         </div>
@@ -66,14 +66,14 @@ export function QuestionView({ q, index, answer, size = 'normal', hideMeta, hide
                 <div className="min-w-0 flex-1">
                   <MathText source={o} figures={q.figures} size={size} />
                 </div>
-                {isRight && <Check size={large ? 28 : 20} weight="bold" className="mt-1 shrink-0 text-good" aria-label={q.type === 'tf' ? 'Mệnh đề đúng' : 'Đáp án đúng'} />}
+                {isRight && <Check size={large ? 28 : 20} weight="bold" className="mt-1 shrink-0 text-good" aria-label={q.type === 'tf' ? t('Mệnh đề đúng') : t('Đáp án đúng')} />}
               </li>
             );
           })}
         </ol>
       )}
       {answer?.type === 'short' && !hideOptions && (
-        <p className={cx('mt-3 rounded-xl border border-good bg-good-soft px-3 py-2 font-semibold text-good', large && 'text-2xl')}>Đáp án: {answer.value}</p>
+        <p className={cx('mt-3 rounded-xl border border-good bg-good-soft px-3 py-2 font-semibold text-good', large && 'text-2xl')}>{t('Đáp án: {0}', answer.value)}</p>
       )}
     </div>
   );

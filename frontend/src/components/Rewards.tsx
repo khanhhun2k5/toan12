@@ -1,7 +1,7 @@
 // Khu khích lệ: XP, chuỗi, thành tựu, lời khen.
 import { useState } from 'react';
 import { Fire, Heart, Medal as MedalIcon, RocketLaunch, Star, type Icon } from './icons';
-import { BADGES, BADGE_FAMILIES, GROUP_LABELS, TIER_LABELS, type BadgeDef, type BadgeFamily, type BadgeGroup, type Praise, type Progress } from '@toan12/shared';
+import { BADGES, BADGE_FAMILIES, GROUP_LABELS, TIER_LABELS, type BadgeDef, type BadgeFamily, type BadgeGroup, type Praise, type Progress, t } from '@toan12/shared';
 import { fmtDate, fmtScore } from '../lib/format';
 import { Dialog } from './Dialog';
 import { Fit } from './layout';
@@ -9,11 +9,11 @@ import { Medal } from './Medal';
 import { Button, Card, EmptyState, SectionTitle, Segmented, cx } from './ui';
 
 export const STICKERS: { id: 'star' | 'rocket' | 'medal' | 'heart' | 'fire'; label: string; Icon: Icon }[] = [
-  { id: 'star', label: 'Ngôi sao', Icon: Star },
-  { id: 'rocket', label: 'Tên lửa', Icon: RocketLaunch },
-  { id: 'medal', label: 'Huy chương', Icon: MedalIcon },
-  { id: 'heart', label: 'Trái tim', Icon: Heart },
-  { id: 'fire', label: 'Ngọn lửa', Icon: Fire },
+  { id: 'star', label: t('Ngôi sao'), Icon: Star },
+  { id: 'rocket', label: t('Tên lửa'), Icon: RocketLaunch },
+  { id: 'medal', label: t('Huy chương'), Icon: MedalIcon },
+  { id: 'heart', label: t('Trái tim'), Icon: Heart },
+  { id: 'fire', label: t('Ngọn lửa'), Icon: Fire },
 ];
 
 export function XpBar({ progress }: { progress: Pick<Progress, 'xp' | 'level' | 'xpToNext'> }) {
@@ -24,16 +24,16 @@ export function XpBar({ progress }: { progress: Pick<Progress, 'xp' | 'level' | 
     <div>
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-lg font-semibold">
-          Cấp {progress.level}
+          {t('Cấp {0}', progress.level)}
         </p>
-        <p className="text-sm text-muted tnum">{progress.xp} XP, còn {progress.xpToNext} XP lên cấp</p>
+        <p className="text-sm text-muted tnum">{t('{0} XP, còn {1} XP lên cấp', progress.xp, progress.xpToNext)}</p>
       </div>
       <div
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={need}
         aria-valuenow={need - progress.xpToNext}
-        aria-label="Tiến độ lên cấp"
+        aria-label={t('Tiến độ lên cấp')}
         className="mt-2 h-3 overflow-hidden rounded-full bg-line"
       >
         <div className="h-full rounded-full bg-reward transition-[width] duration-700" style={{ width: `${pct}%` }} />
@@ -50,8 +50,8 @@ export function StreakFlame({ streak }: { streak: number }) {
         <Fire size={28} weight={on ? 'fill' : 'duotone'} aria-hidden />
       </span>
       <div>
-        <p className="text-xl font-bold tnum">{streak} bài</p>
-        <p className="text-sm text-muted">{on ? 'Chuỗi nộp đúng hạn' : 'Nộp đúng hạn để bắt đầu chuỗi'}</p>
+        <p className="text-xl font-bold tnum">{t('{0} bài', streak)}</p>
+        <p className="text-sm text-muted">{on ? t('Chuỗi nộp đúng hạn') : t('Nộp đúng hạn để bắt đầu chuỗi')}</p>
       </div>
     </div>
   );
@@ -78,7 +78,7 @@ function familyStates(p: Earned): FamilyState[] {
 /** Nhóm có thành tựu bậc cao lên trước, sau đó là nhóm sắp đạt mốc kế tiếp */
 const byShine = (a: FamilyState, b: FamilyState) => (b.top?.tier ?? 0) - (a.top?.tier ?? 0) || b.ratio - a.ratio;
 const HOME_COUNT = 10;
-const goalText = (s: FamilyState) => (s.next ? `${fmtScore(Math.min(s.value, s.next.goal))}/${s.next.goal} ${s.family.unit}` : 'Đã đạt mốc cao nhất');
+const goalText = (s: FamilyState) => (s.next ? `${fmtScore(Math.min(s.value, s.next.goal))}/${s.next.goal} ${s.family.unit}` : t('Đã đạt mốc cao nhất'));
 
 function GoalBar({ s, className }: { s: FamilyState; className?: string }) {
   return (
@@ -103,21 +103,21 @@ export function AchievementCard({ progress, compact, className }: { progress: Ea
         icon={MedalIcon}
         action={
           <button type="button" onClick={() => setOpen(true)} className="min-h-7 rounded-lg px-1.5 text-sm font-semibold text-primary hover:bg-primary-soft pointer-coarse:-my-2 pointer-coarse:min-h-11">
-            Xem tất cả
+            {t('Xem tất cả')}
           </button>
         }
       >
-        {`Thành tựu (${progress.badges.length}/${Object.keys(BADGES).length})`}
+        {t('Thành tựu ({0}/{1})', progress.badges.length, Object.keys(BADGES).length)}
       </SectionTitle>
       {compact ? (
         <>
           <ul className="grid grid-cols-5 gap-x-1 gap-y-1.5 short:grid-cols-10 short:gap-x-0.5">
             {shine.slice(0, HOME_COUNT).map((s) => (
-              <li key={s.family.id} title={`${s.top ? `${s.top.name}, bậc ${TIER_LABELS[s.top.tier]}` : 'Chưa đạt'}. ${s.next ? `${s.next.description}: ${goalText(s)}` : goalText(s)}`} className="flex min-w-0 flex-col items-center">
+              <li key={s.family.id} title={`${s.top ? t('{0}, bậc {1}', s.top.name, TIER_LABELS[s.top.tier]) : t('Chưa đạt')}. ${s.next ? `${s.next.description}: ${goalText(s)}` : goalText(s)}`} className="flex min-w-0 flex-col items-center">
                 <Medal id={(s.top ?? s.family.badges[0]!).id} locked={!s.top} className="size-12 short:size-8" />
                 <span className="max-w-full truncate text-xs text-muted short:sr-only">{s.family.name}</span>
                 <span className="sr-only">
-                  {s.top ? s.top.name : 'Chưa đạt'}, {goalText(s)}
+                  {s.top ? s.top.name : t('Chưa đạt')}, {goalText(s)}
                 </span>
               </li>
             ))}
@@ -126,7 +126,7 @@ export function AchievementCard({ progress, compact, className }: { progress: Ea
             <div className="mt-2 text-xs">
               <p className="flex justify-between gap-2">
                 <span className="min-w-0 truncate" title={near.next.description}>
-                  Sắp đạt: <b className="font-semibold">{near.next.name}</b>
+                  {t('Sắp đạt: ')}<b className="font-semibold">{near.next.name}</b>
                 </span>
                 <span className="shrink-0 text-muted tnum">{goalText(near)}</span>
               </p>
@@ -135,7 +135,7 @@ export function AchievementCard({ progress, compact, className }: { progress: Ea
           )}
         </>
       ) : (
-        <Fit items={shine} row={60} gap={6} minCol={230} mobile={8} unit="nhóm">
+        <Fit items={shine} row={60} gap={6} minCol={230} mobile={8} unit={t('nhóm')}>
           {(slice, { cols }) => (
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 fit:gap-x-3 fit:gap-y-1.5" style={cols > 1 ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined}>
           {slice.map((s) => (
@@ -144,7 +144,7 @@ export function AchievementCard({ progress, compact, className }: { progress: Ea
               <div className="min-w-0 flex-1">
                 <p className="flex items-baseline justify-between gap-2 text-sm leading-tight">
                   <b className="truncate font-semibold">{s.top?.name ?? s.family.name}</b>
-                  <span className="shrink-0 text-xs text-muted">{s.top ? TIER_LABELS[s.top.tier] : 'Chưa đạt'}</span>
+                  <span className="shrink-0 text-xs text-muted">{s.top ? TIER_LABELS[s.top.tier] : t('Chưa đạt')}</span>
                 </p>
                 <GoalBar s={s} className="my-1" />
                 <p className="truncate text-xs leading-tight text-muted tnum">{goalText(s)}</p>
@@ -155,8 +155,8 @@ export function AchievementCard({ progress, compact, className }: { progress: Ea
           )}
         </Fit>
       )}
-      <Dialog open={open} onClose={() => setOpen(false)} title="Tất cả thành tựu" wide footer={<Button onClick={() => setOpen(false)}>Đóng</Button>}>
-        <Segmented label="Loại thành tựu" value={group} onChange={setGroup} small options={(Object.keys(GROUP_LABELS) as BadgeGroup[]).map((g) => ({ value: g, label: `${GROUP_LABELS[g]} (${total(g)})` }))} />
+      <Dialog open={open} onClose={() => setOpen(false)} title={t('Tất cả thành tựu')} wide footer={<Button onClick={() => setOpen(false)}>{t('Đóng')}</Button>}>
+        <Segmented label={t('Loại thành tựu')} value={group} onChange={setGroup} small options={(Object.keys(GROUP_LABELS) as BadgeGroup[]).map((g) => ({ value: g, label: `${GROUP_LABELS[g]} (${total(g)})` }))} />
         {states.filter((s) => s.family.group === group).map((s) => (
           <section key={s.family.id}>
             <div className="flex items-baseline justify-between gap-3">
@@ -173,7 +173,7 @@ export function AchievementCard({ progress, compact, className }: { progress: Ea
                     <p className="mt-1 text-sm font-semibold leading-tight">{b.name}</p>
                     <p className="text-xs text-muted">{TIER_LABELS[b.tier]}</p>
                     <p className="mt-0.5 text-xs leading-snug text-muted">{b.description}</p>
-                    <p className="mt-auto pt-1 text-xs font-semibold">{day ? `Đạt ngày ${fmtDate(day)}` : 'Chưa đạt'}</p>
+                    <p className="mt-auto pt-1 text-xs font-semibold">{day ? t('Đạt ngày {0}', fmtDate(day)) : t('Chưa đạt')}</p>
                   </li>
                 );
               })}
@@ -191,9 +191,9 @@ export function StickerIcon({ id, size = 24 }: { id: string; size?: number }) {
 }
 
 export function PraiseList({ praises }: { praises: Praise[] }) {
-  if (!praises.length) return <EmptyState title="Chưa có lời khen nào" hint="Lời khen của gia sư sẽ hiện ở đây." />;
+  if (!praises.length) return <EmptyState title={t('Chưa có lời khen nào')} hint={t('Lời khen của gia sư sẽ hiện ở đây.')} />;
   return (
-    <Fit items={praises} row={68} gap={6} mobile={5} unit="lời khen">
+    <Fit items={praises} row={68} gap={6} mobile={5} unit={t('lời khen')}>
       {(slice) => (
         <ul className="grid gap-1.5">
           {slice.map((p) => (

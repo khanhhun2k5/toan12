@@ -1,3 +1,4 @@
+import { t, tMany } from '@toan12/shared';
 import { lazy } from 'react';
 import { Route, Routes } from 'react-router';
 import { CalendarCheck, Lightning, ClipboardText, Books, Files, GearSix, House, UsersThree, Wallet } from '../../components/icons';
@@ -28,22 +29,22 @@ const FeeReport = lazy(() => import('./FeeReport'));
 
 // Năm mục chính theo việc hay làm; bốn trang về đề và bài nằm chung nhóm Bài tập; Cài đặt là icon ở góc phải.
 const NAV: NavItem[] = [
-  { to: '/t', label: 'Trang chủ', icon: House, end: true, prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['overview'], queryFn: api.stats.overview }) },
-  { to: '/t/sessions', label: 'Buổi học', icon: CalendarCheck },
+  { to: '/t', label: t('Trang chủ'), icon: House, end: true, prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['overview'], queryFn: api.stats.overview }) },
+  { to: '/t/sessions', label: tMany('Buổi học'), icon: CalendarCheck },
   {
     to: 'bai-tap',
-    label: 'Bài tập',
+    label: t('Bài tập'),
     icon: ClipboardText,
     items: [
-      { to: '/t/quick', label: 'Ra đề nhanh', icon: Lightning, hint: 'Chọn chủ đề, tạo đề và giao luôn' },
-      { to: '/t/homework', label: 'Bài đã giao', icon: ClipboardText, hint: 'Ai đã nộp, ai quá hạn, xem điểm', also: ['/t/result'] },
-      { to: '/t/exams', label: 'Đề', icon: Files, hint: 'Các đề và phiếu đã soạn', prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['exams', ''], queryFn: () => api.exams.list() }) },
-      { to: '/t/questions', label: 'Câu hỏi', icon: Books, hint: 'Ngân hàng câu, soạn và nhập', also: ['/t/import'] },
+      { to: '/t/quick', label: t('Ra đề nhanh'), icon: Lightning, hint: t('Chọn chủ đề, tạo đề và giao luôn') },
+      { to: '/t/homework', label: t('Bài đã giao'), icon: ClipboardText, hint: t('Ai đã nộp, ai quá hạn, xem điểm'), also: ['/t/result'] },
+      { to: '/t/exams', label: t('Đề'), icon: Files, hint: t('Các đề và phiếu đã soạn'), prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['exams', ''], queryFn: () => api.exams.list() }) },
+      { to: '/t/questions', label: t('Câu hỏi'), icon: Books, hint: t('Ngân hàng câu, soạn và nhập'), also: ['/t/import'] },
     ],
   },
-  { to: '/t/students', label: 'Học sinh', icon: UsersThree, prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['users'], queryFn: () => api.users.list() }) },
-  { to: '/t/salary', label: 'Lương', icon: Wallet, more: true },
-  { to: '/t/settings', label: 'Cài đặt', icon: GearSix, more: true, utility: true },
+  { to: '/t/students', label: tMany('Học sinh'), icon: UsersThree, prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['users'], queryFn: () => api.users.list() }) },
+  { to: '/t/salary', label: t('Lương'), icon: Wallet, more: true },
+  { to: '/t/settings', label: t('Cài đặt'), icon: GearSix, more: true, utility: true },
 ];
 
 export default function TutorApp() {
@@ -55,7 +56,7 @@ export default function TutorApp() {
         {/* Trang in / báo cáo: khổ A4, không khung điều hướng */}
         <Route path="print/:examId" element={<PrintExam />} />
         <Route path="report/:studentId/:month" element={<FeeReport />} />
-        <Route element={<AppShell nav={NAV} roleLabel="Gia sư" />}>
+        <Route element={<AppShell nav={NAV} roleLabel={t('Gia sư')} />}>
           <Route index element={<Dashboard />} />
           <Route path="quick" element={<QuickAssign />} />
           <Route path="questions" element={<Questions />} />
@@ -66,7 +67,7 @@ export default function TutorApp() {
           <Route path="exams/new" element={<ExamBuilder />} />
           <Route path="exams/:id" element={<ExamBuilder />} />
           <Route path="homework" element={<Homework />} />
-          <Route path="result/:attemptId" element={<Result backTo="/t/homework" backLabel="Về bài đã giao" celebrate={false} />} />
+          <Route path="result/:attemptId" element={<Result backTo="/t/homework" backLabel={t('Về bài đã giao')} celebrate={false} />} />
           <Route path="sessions" element={<Sessions />} />
           <Route path="students" element={<Students />} />
           <Route path="students/:id" element={<StudentDetail />} />

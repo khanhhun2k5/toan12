@@ -1,6 +1,6 @@
 // Điểm từng bài và đường xu hướng, vẽ vừa khít khung chứa.
 import type { PointerEvent } from 'react';
-import { TARGET_SCORE, type LearningAttempt, type Trend } from '@toan12/shared';
+import { TARGET_SCORE, type LearningAttempt, type Trend, t } from '@toan12/shared';
 import { ChartBox, EmptyChart, trunc, useTip } from '../../components/charts/common';
 import { fmtDate, fmtScore } from '../../lib/format';
 import { useNoScroll, useSize } from '../../lib/hooks';
@@ -16,7 +16,7 @@ export function ScoreTrend({ attempts, trend, onOpen }: { attempts: LearningAtte
   const W = width || 640;
   const H = fit ? Math.max(90, height) : 220;
   const { tip, show, hide } = useTip();
-  if (!attempts.length) return <EmptyChart title="Chưa có điểm trong kỳ này" hint="Chọn kỳ dài hơn, hoặc chờ bài đầu tiên được nộp." />;
+  if (!attempts.length) return <EmptyChart title={t('Chưa có điểm trong kỳ này')} hint={t('Chọn kỳ dài hơn, hoặc chờ bài đầu tiên được nộp.')} />;
 
   const n = attempts.length;
   const x = (i: number) => (n === 1 ? (L + W - R) / 2 : L + 10 + (i * (W - L - R - 20)) / (n - 1));
@@ -37,11 +37,11 @@ export function ScoreTrend({ attempts, trend, onOpen }: { attempts: LearningAtte
     const a = attempts[i]!;
     show(x(i), y(a.score10) - 12, (
       <>
-        <strong>{fmtScore(a.score10)} điểm</strong>
+        <strong>{t('{0} điểm', fmtScore(a.score10))}</strong>
         <br />
         {trunc(a.title, 30)}
         <br />
-        {fmtDate(a.date)}, bấm để xem bài
+        {t('{0}, bấm để xem bài', fmtDate(a.date))}
       </>
     ));
   };
@@ -52,10 +52,10 @@ export function ScoreTrend({ attempts, trend, onOpen }: { attempts: LearningAtte
         w={W}
         h={H}
         tip={tip}
-        label={`Điểm ${n} bài trong kỳ, bài mới nhất ${fmtScore(last.score10)} điểm`}
+        label={t('Điểm {0} bài trong kỳ, bài mới nhất {1} điểm', n, fmtScore(last.score10))}
         table={{
-          caption: 'Điểm từng bài',
-          head: ['Ngày', 'Bài', 'Điểm'],
+          caption: t('Điểm từng bài'),
+          head: [t('Ngày'), t('Bài'), t('Điểm')],
           rows: attempts.map((a) => [fmtDate(a.date), a.title, fmtScore(a.score10)]),
         }}
       >
@@ -112,15 +112,15 @@ export function TrendLegend({ trend }: { trend: boolean }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
       <li className="inline-flex items-center gap-1.5">
-        <span className="size-2.5 rounded-full bg-primary" aria-hidden /> Điểm từng bài
+        <span className="size-2.5 rounded-full bg-primary" aria-hidden />{t(' Điểm từng bài')}
       </li>
       {trend && (
         <li className="inline-flex items-center gap-1.5">
-          <span className="h-[3px] w-5 rounded bg-primary" aria-hidden /> Xu hướng
+          <span className="h-[3px] w-5 rounded bg-primary" aria-hidden />{t(' Xu hướng')}
         </li>
       )}
       <li className="inline-flex items-center gap-1.5">
-        <span className="w-5 border-t-2 border-dotted border-focus" aria-hidden /> Mục tiêu {TARGET_SCORE}
+        <span className="w-5 border-t-2 border-dotted border-focus" aria-hidden />{t(' Mục tiêu {0}', TARGET_SCORE)}
       </li>
     </ul>
   );

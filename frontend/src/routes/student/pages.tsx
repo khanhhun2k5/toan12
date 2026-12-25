@@ -1,4 +1,5 @@
 // Trang chủ, danh sách bài tập, thống kê của học sinh. Mỗi trang gọn trong một màn hình.
+import { t } from '@toan12/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ChartLineUp, CheckCircle, Clock, Fire, Heart, House, ListChecks, Notebook, PlayCircle, Star } from '../../components/icons';
 import type { Assignment } from '@toan12/shared';
@@ -21,7 +22,7 @@ const byDue = (x: Assignment, y: Assignment) => (x.dueAt ? Date.parse(x.dueAt) :
 function TodoCard({ a, roomy }: { a: Assignment; roomy?: boolean }) {
   const ms = a.dueAt ? Date.parse(a.dueAt) - Date.now() : null;
   const soon = ms !== null && ms > 0 && ms < 24 * 3600 * 1000;
-  const note = [a.oralReview && 'Đầu buổi sau, em sẽ giải thích cách làm một câu trong bài.', a.note && `Lời nhắn: ${a.note}`].filter(Boolean).join(' ');
+  const note = [a.oralReview && t('Đầu buổi sau, em sẽ giải thích cách làm một câu trong bài.'), a.note && t('Lời nhắn: {0}', a.note)].filter(Boolean).join(' ');
   return (
     <Card raised={false} className={cx('flex items-center gap-3 !px-3 !py-2.5 fit:!py-0', roomy ? 'fit:h-19' : 'fit:h-15', soon && 'border-warn')}>
       <IconTile icon={Notebook} tone={a.status === 'overdue' ? 'bad' : soon ? 'warn' : 'primary'} />
@@ -40,9 +41,9 @@ function TodoCard({ a, roomy }: { a: Assignment; roomy?: boolean }) {
       </div>
       <div className="flex shrink-0 items-center gap-2 phone:flex-col phone:items-end phone:gap-1">
         {/* Điện thoại: màu hạn nộp và chữ trên nút đã nói trạng thái */}
-        <span className={cx(!a.paused && a.status !== 'overdue' && 'hidden fit:inline-flex')}>{a.paused ? <Chip>Tạm dừng</Chip> : <StatusChip status={a.status} />}</span>
-        <LinkButton small to={`/s/do/${a.id}`} variant="primary" aria-label={`${a.status === 'in_progress' ? 'Làm tiếp' : 'Làm bài'} ${a.examTitle}`}>
-          <PlayCircle size={18} weight="fill" className="hidden fit:block" aria-hidden /> {a.status === 'in_progress' ? 'Làm tiếp' : 'Làm bài'}
+        <span className={cx(!a.paused && a.status !== 'overdue' && 'hidden fit:inline-flex')}>{a.paused ? <Chip>{t('Tạm dừng')}</Chip> : <StatusChip status={a.status} />}</span>
+        <LinkButton small to={`/s/do/${a.id}`} variant="primary" aria-label={`${a.status === 'in_progress' ? t('Làm tiếp') : t('Làm bài')} ${a.examTitle}`}>
+          <PlayCircle size={18} weight="fill" className="hidden fit:block" aria-hidden /> {a.status === 'in_progress' ? t('Làm tiếp') : t('Làm bài')}
         </LinkButton>
       </div>
     </Card>
@@ -67,31 +68,31 @@ export function StudentHome() {
       actions={fit && (
         <>
           <LinkButton small to="/s/stats">
-            <ChartLineUp size={18} aria-hidden /> Kết quả học tập
+            <ChartLineUp size={18} aria-hidden />{t(' Kết quả học tập')}
           </LinkButton>
           <LinkButton small to="/s/assignments">
-            <ListChecks size={18} aria-hidden /> Tất cả bài tập
+            <ListChecks size={18} aria-hidden />{t(' Tất cả bài tập')}
           </LinkButton>
         </>
       )}
     >
       <div className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat icon={ListChecks} label="Bài cần làm" value={as.data ? todo.length : '...'} hint={as.data && !todo.length ? 'Em đã làm hết bài rồi' : todo[0]?.dueAt ? dueText(todo[0].dueAt) : undefined} />
-        <Stat icon={CheckCircle} label="Điểm bài gần nhất" value={last ? fmtScore(last.score10) : 'Chưa có'} unit={last ? '/10' : undefined} hint={last ? `Nộp ngày ${fmtDate(last.submittedAt)}` : undefined} />
-        <Stat icon={Fire} label="Chuỗi nộp đúng hạn" value={p?.streak ?? '...'} unit=" bài" hint={p && !p.streak ? 'Nộp đúng hạn để bắt đầu chuỗi' : undefined} />
-        <Stat icon={Star} label="Cấp độ" value={p?.level ?? '...'} hint={p ? `${p.xp} XP, còn ${p.xpToNext} XP lên cấp` : undefined} />
+        <Stat icon={ListChecks} label={t('Bài cần làm')} value={as.data ? todo.length : '...'} hint={as.data && !todo.length ? t('Em đã làm hết bài rồi') : todo[0]?.dueAt ? dueText(todo[0].dueAt) : undefined} />
+        <Stat icon={CheckCircle} label={t('Điểm bài gần nhất')} value={last ? fmtScore(last.score10) : t('Chưa có')} unit={last ? '/10' : undefined} hint={last ? t('Nộp ngày {0}', fmtDate(last.submittedAt)) : undefined} />
+        <Stat icon={Fire} label={t('Chuỗi nộp đúng hạn')} value={p?.streak ?? '...'} unit={t(' bài')} hint={p && !p.streak ? t('Nộp đúng hạn để bắt đầu chuỗi') : undefined} />
+        <Stat icon={Star} label={t('Cấp độ')} value={p?.level ?? '...'} hint={p ? t('{0} XP, còn {1} XP lên cấp', p.xp, p.xpToNext) : undefined} />
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,1fr)_360px]">
         <Card className="flex min-w-0 flex-col fit:min-h-0">
-          <SectionTitle icon={ListChecks}>Bài cần làm</SectionTitle>
+          <SectionTitle icon={ListChecks}>{t('Bài cần làm')}</SectionTitle>
           <Async
             q={as}
             skeleton={<ListSkeleton rows={2} className="h-16" />}
             isEmpty={() => !todo.length}
-            empty={<EmptyState icon={<CheckCircle size={34} aria-hidden />} title="Em đã làm hết bài rồi" hint="Khi thầy/cô giao bài mới, bài sẽ hiện ở đây." />}
+            empty={<EmptyState icon={<CheckCircle size={34} aria-hidden />} title={t('Em đã làm hết bài rồi')} hint={t('Khi thầy/cô giao bài mới, bài sẽ hiện ở đây.')} />}
           >
             {() => (
-              <Fit items={todo} row={76} gap={8} mobile={6} unit="bài">
+              <Fit items={todo} row={76} gap={8} mobile={6} unit={t('bài')}>
                 {(slice) => (
                   <div className="grid gap-2">
                     {slice.map((a) => (
@@ -109,7 +110,7 @@ export function StudentHome() {
               <>
                 <AchievementCard progress={d} compact className="shrink-0" />
                 <Card className="flex min-w-0 flex-col fit:min-h-0 fit:flex-1">
-                  <SectionTitle icon={Heart}>Lời khen của thầy/cô</SectionTitle>
+                  <SectionTitle icon={Heart}>{t('Lời khen của thầy/cô')}</SectionTitle>
                   <PraiseList praises={d.praises} />
                 </Card>
               </>
@@ -125,14 +126,14 @@ export function Assignments() {
   const q = useMine();
   const f = useAssignmentFilters();
   return (
-    <Page icon={ListChecks} title="Bài tập" panel={{ active: f.active, onClear: f.clear, children: <AssignmentFilters list={q.data?.assignments ?? []} /> }}>
-      <Async q={q} skeleton={<ListSkeleton rows={5} className="h-14" />} isEmpty={(d) => d.assignments.length === 0} empty={<EmptyState title="Chưa có bài nào" hint="Khi thầy/cô giao bài, bài sẽ hiện ở đây." />}>
+    <Page icon={ListChecks} title={t('Bài tập')} panel={{ active: f.active, onClear: f.clear, children: <AssignmentFilters list={q.data?.assignments ?? []} /> }}>
+      <Async q={q} skeleton={<ListSkeleton rows={5} className="h-14" />} isEmpty={(d) => d.assignments.length === 0} empty={<EmptyState title={t('Chưa có bài nào')} hint={t('Khi thầy/cô giao bài, bài sẽ hiện ở đây.')} />}>
         {(d) => {
           const list = f.apply(d.assignments);
-          if (!list.length) return <EmptyState title="Không có bài nào khớp bộ lọc" hint="Chọn trạng thái hoặc loại bài khác." />;
+          if (!list.length) return <EmptyState title={t('Không có bài nào khớp bộ lọc')} hint={t('Chọn trạng thái hoặc loại bài khác.')} />;
           const sorted = [...list.filter((a) => TODO.has(a.status)).sort(byDue), ...list.filter((a) => !TODO.has(a.status))];
           return (
-            <Fit items={sorted} row={60} gap={8} minCol={520} resetKey={f.kind + f.status} unit="bài">
+            <Fit items={sorted} row={60} gap={8} minCol={520} resetKey={f.kind + f.status} unit={t('bài')}>
               {(slice, { cols }) => (
                 <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
                   {slice.map((a) => (TODO.has(a.status) ? <TodoCard key={a.id} a={a} /> : <AssignmentRow key={a.id} a={a} viewTo={a.attemptId ? `/s/result/${a.attemptId}` : null} />))}
@@ -151,7 +152,7 @@ export function StudentStatsPage() {
   const id = user!.id;
   const f = useLearningFilters();
   return (
-    <Page icon={ChartLineUp} title="Kết quả học tập" panel={{ active: f.active, onClear: f.clear, children: <LearningFilters studentId={id} /> }}>
+    <Page icon={ChartLineUp} title={t('Kết quả học tập')} panel={{ active: f.active, onClear: f.clear, children: <LearningFilters studentId={id} /> }}>
       <LearningDashboard studentId={id} viewer="student" resultPath={(a) => `/s/result/${a}`} />
     </Page>
   );

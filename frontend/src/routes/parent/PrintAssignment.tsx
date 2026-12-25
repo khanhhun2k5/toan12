@@ -1,4 +1,5 @@
 // Phụ huynh in bài đã giao cho con. Máy chủ chỉ trả đáp án khi con đã nộp bài.
+import { t } from '@toan12/shared';
 import { useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -18,13 +19,13 @@ export default function PrintAssignment() {
       title={a.examTitle}
       description={a.description}
       durationMin={a.durationMin}
-      kicker={a.kind === 'homework' ? 'PHIẾU BÀI TẬP' : 'PHIẾU HỌC TẬP'}
+      kicker={a.kind === 'homework' ? t('PHIẾU BÀI TẬP') : t('PHIẾU HỌC TẬP')}
       studentName={a.studentName}
-      aside={a.dueAt && <p>Hạn nộp: {fmtDateTime(a.dueAt)}</p>}
+      aside={a.dueAt && <p>{t('Hạn nộp: {0}', fmtDateTime(a.dueAt))}</p>}
       questions={a.questions}
       backTo={`/p/child/${a.studentId}?tab=homework`}
       canShowAnswers={a.hasAnswers}
-      answersNote="Đáp án và lời giải sẽ in được sau khi con nộp bài."
+      answersNote={t('Đáp án và lời giải sẽ in được sau khi con nộp bài.')}
     />
   );
 }

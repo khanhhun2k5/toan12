@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import katex from 'katex';
 import type { MathfieldElement } from 'mathlive';
-import { normalizeMathLive } from '@toan12/shared';
+import { normalizeMathLive, t } from '@toan12/shared';
 import { Button, ErrorState, Segmented, TextArea } from '../../components/ui';
 import { Dialog } from '../../components/Dialog';
 
@@ -32,50 +32,50 @@ function loadMathLive() {
 /** `insert`: mẫu chèn vào ô gõ (#@ = phần đang chọn, #? = ô trống). `show`: hình trên nút. */
 const PALETTE: { group: string; items: { label: string; show: string; insert: string }[] }[] = [
   {
-    group: 'Hay dùng',
+    group: t('Hay dùng'),
     items: [
-      { label: 'Phân số', show: '\\frac{a}{b}', insert: '\\frac{#@}{#?}' },
-      { label: 'Luỹ thừa', show: 'x^{n}', insert: '#@^{#?}' },
-      { label: 'Chỉ số dưới', show: 'x_{n}', insert: '#@_{#?}' },
-      { label: 'Căn bậc hai', show: '\\sqrt{x}', insert: '\\sqrt{#0}' },
-      { label: 'Căn bậc n', show: '\\sqrt[n]{x}', insert: '\\sqrt[#?]{#0}' },
-      { label: 'Trị tuyệt đối', show: '|x|', insert: '\\left|#0\\right|' },
-      { label: 'Ngoặc tròn', show: '(x)', insert: '\\left(#0\\right)' },
-      { label: 'Ngoặc vuông', show: '[a;b]', insert: '\\left[#0\\right]' },
-      { label: 'Hệ phương trình', show: '\\begin{cases}x\\\\y\\end{cases}', insert: '\\begin{cases}#?\\\\#?\\end{cases}' },
+      { label: t('Phân số'), show: '\\frac{a}{b}', insert: '\\frac{#@}{#?}' },
+      { label: t('Luỹ thừa'), show: 'x^{n}', insert: '#@^{#?}' },
+      { label: t('Chỉ số dưới'), show: 'x_{n}', insert: '#@_{#?}' },
+      { label: t('Căn bậc hai'), show: '\\sqrt{x}', insert: '\\sqrt{#0}' },
+      { label: t('Căn bậc n'), show: '\\sqrt[n]{x}', insert: '\\sqrt[#?]{#0}' },
+      { label: t('Trị tuyệt đối'), show: '|x|', insert: '\\left|#0\\right|' },
+      { label: t('Ngoặc tròn'), show: '(x)', insert: '\\left(#0\\right)' },
+      { label: t('Ngoặc vuông'), show: '[a;b]', insert: '\\left[#0\\right]' },
+      { label: t('Hệ phương trình'), show: '\\begin{cases}x\\\\y\\end{cases}', insert: '\\begin{cases}#?\\\\#?\\end{cases}' },
     ],
   },
   {
-    group: 'Giải tích',
+    group: t('Giải tích'),
     items: [
-      { label: 'Đạo hàm', show: "f'(x)", insert: "f'(x)" },
-      { label: 'Nguyên hàm', show: '\\int f\\,\\mathrm{d}x', insert: '\\int #?\\,\\mathrm{d}x' },
-      { label: 'Tích phân', show: '\\int_a^b', insert: '\\int_{#?}^{#?}#?\\,\\mathrm{d}x' },
-      { label: 'Giới hạn', show: '\\lim_{x\\to a}', insert: '\\lim_{x\\to #?}#?' },
-      { label: 'Tổng', show: '\\sum_{i=1}^{n}', insert: '\\sum_{#?}^{#?}#?' },
-      { label: 'Lôgarit', show: '\\log_a b', insert: '\\log_{#?}#?' },
-      { label: 'Lôgarit tự nhiên', show: '\\ln x', insert: '\\ln #?' },
-      { label: 'Số e mũ', show: 'e^{x}', insert: 'e^{#?}' },
-      { label: 'Vô cực', show: '\\infty', insert: '\\infty' },
+      { label: t('Đạo hàm'), show: "f'(x)", insert: "f'(x)" },
+      { label: t('Nguyên hàm'), show: '\\int f\\,\\mathrm{d}x', insert: '\\int #?\\,\\mathrm{d}x' },
+      { label: t('Tích phân'), show: '\\int_a^b', insert: '\\int_{#?}^{#?}#?\\,\\mathrm{d}x' },
+      { label: t('Giới hạn'), show: '\\lim_{x\\to a}', insert: '\\lim_{x\\to #?}#?' },
+      { label: t('Tổng'), show: '\\sum_{i=1}^{n}', insert: '\\sum_{#?}^{#?}#?' },
+      { label: t('Lôgarit'), show: '\\log_a b', insert: '\\log_{#?}#?' },
+      { label: t('Lôgarit tự nhiên'), show: '\\ln x', insert: '\\ln #?' },
+      { label: t('Số e mũ'), show: 'e^{x}', insert: 'e^{#?}' },
+      { label: t('Vô cực'), show: '\\infty', insert: '\\infty' },
     ],
   },
   {
-    group: 'Hình học và ký hiệu',
+    group: t('Hình học và ký hiệu'),
     items: [
-      { label: 'Vectơ', show: '\\overrightarrow{AB}', insert: '\\overrightarrow{#0}' },
-      { label: 'Góc', show: '\\widehat{ABC}', insert: '\\widehat{#0}' },
-      { label: 'Độ', show: '90^\\circ', insert: '^\\circ' },
-      { label: 'Vuông góc', show: '\\perp', insert: '\\perp ' },
-      { label: 'Song song', show: '\\parallel', insert: '\\parallel ' },
-      { label: 'Số pi', show: '\\pi', insert: '\\pi ' },
-      { label: 'Tập số thực', show: '\\mathbb{R}', insert: '\\mathbb{R}' },
-      { label: 'Thuộc', show: '\\in', insert: '\\in ' },
-      { label: 'Nhỏ hơn hoặc bằng', show: '\\le', insert: '\\le ' },
-      { label: 'Lớn hơn hoặc bằng', show: '\\ge', insert: '\\ge ' },
-      { label: 'Khác', show: '\\ne', insert: '\\ne ' },
-      { label: 'Suy ra', show: '\\Rightarrow', insert: '\\Rightarrow ' },
-      { label: 'Tương đương', show: '\\Leftrightarrow', insert: '\\Leftrightarrow ' },
-      { label: 'Cộng trừ', show: '\\pm', insert: '\\pm ' },
+      { label: t('Vectơ'), show: '\\overrightarrow{AB}', insert: '\\overrightarrow{#0}' },
+      { label: t('Góc'), show: '\\widehat{ABC}', insert: '\\widehat{#0}' },
+      { label: t('Độ'), show: '90^\\circ', insert: '^\\circ' },
+      { label: t('Vuông góc'), show: '\\perp', insert: '\\perp ' },
+      { label: t('Song song'), show: '\\parallel', insert: '\\parallel ' },
+      { label: t('Số pi'), show: '\\pi', insert: '\\pi ' },
+      { label: t('Tập số thực'), show: '\\mathbb{R}', insert: '\\mathbb{R}' },
+      { label: t('Thuộc'), show: '\\in', insert: '\\in ' },
+      { label: t('Nhỏ hơn hoặc bằng'), show: '\\le', insert: '\\le ' },
+      { label: t('Lớn hơn hoặc bằng'), show: '\\ge', insert: '\\ge ' },
+      { label: t('Khác'), show: '\\ne', insert: '\\ne ' },
+      { label: t('Suy ra'), show: '\\Rightarrow', insert: '\\Rightarrow ' },
+      { label: t('Tương đương'), show: '\\Leftrightarrow', insert: '\\Leftrightarrow ' },
+      { label: t('Cộng trừ'), show: '\\pm', insert: '\\pm ' },
     ],
   },
 ];
@@ -113,7 +113,7 @@ function Inner({ value, isNew, onClose, onSave, onDelete }: { value: FormulaValu
       (Ctor) => {
         if (!alive || !host.current) return;
         mf = new Ctor();
-        mf.setAttribute('aria-label', 'Ô gõ công thức');
+        mf.setAttribute('aria-label', t('Ô gõ công thức'));
         mf.className = 'formula-field';
         host.current.append(mf);
         mf.smartFence = true;
@@ -163,25 +163,25 @@ function Inner({ value, isNew, onClose, onSave, onDelete }: { value: FormulaValu
       open
       wide
       onClose={onClose}
-      title={isNew ? 'Chèn công thức' : 'Sửa công thức'}
+      title={isNew ? t('Chèn công thức') : t('Sửa công thức')}
       footer={
         <>
           {!isNew && (
             <Button variant="ghost" className="mr-auto text-bad" onClick={onDelete}>
-              Xoá công thức
+              {t('Xoá công thức')}
             </Button>
           )}
           <Button variant="secondary" onClick={onClose}>
-            Huỷ
+            {t('Huỷ')}
           </Button>
           <Button onClick={() => saveRef.current()} disabled={!ok}>
-            {isNew ? 'Chèn' : 'Xong'}
+            {isNew ? t('Chèn') : t('Xong')}
           </Button>
         </>
       }
     >
-      {state === 'error' && <ErrorState message="Không tải được bộ gõ công thức. Kiểm tra mạng rồi thử lại, hoặc sửa mã LaTeX bên dưới." onRetry={() => setTryNo((n) => n + 1)} />}
-      {state === 'loading' && <p role="status" className="text-muted">Đang mở bộ gõ công thức...</p>}
+      {state === 'error' && <ErrorState message={t('Không tải được bộ gõ công thức. Kiểm tra mạng rồi thử lại, hoặc sửa mã LaTeX bên dưới.')} onRetry={() => setTryNo((n) => n + 1)} />}
+      {state === 'loading' && <p role="status" className="text-muted">{t('Đang mở bộ gõ công thức...')}</p>}
       <div ref={host} />
       <div className="grid gap-3">
         {PALETTE.map((g) => (
@@ -206,28 +206,28 @@ function Inner({ value, isNew, onClose, onSave, onDelete }: { value: FormulaValu
         ))}
       </div>
       <Segmented
-        label="Vị trí công thức"
+        label={t('Vị trí công thức')}
         value={display ? 'block' : 'inline'}
         onChange={(v) => setDisplay(v === 'block')}
         options={[
-          { value: 'inline', label: 'Trong dòng chữ' },
-          { value: 'block', label: 'Riêng một dòng' },
+          { value: 'inline', label: t('Trong dòng chữ') },
+          { value: 'block', label: t('Riêng một dòng') },
         ]}
       />
       <div className="rounded-xl bg-bg p-3">
-        <p className="mb-1 text-sm font-medium text-muted">Học sinh sẽ thấy</p>
+        <p className="mb-1 text-sm font-medium text-muted">{t('Học sinh sẽ thấy')}</p>
         {html === null ? (
-          <p role="alert" className="text-sm text-bad">Công thức chưa hoàn chỉnh, thầy/cô kiểm tra lại ô còn trống hoặc dấu ngoặc.</p>
+          <p role="alert" className="text-sm text-bad">{t('Công thức chưa hoàn chỉnh, thầy/cô kiểm tra lại ô còn trống hoặc dấu ngoặc.')}</p>
         ) : html ? (
           <div className="math-content overflow-x-auto text-lg" dangerouslySetInnerHTML={{ __html: html }} />
         ) : (
-          <p className="text-muted">Chưa có công thức.</p>
+          <p className="text-muted">{t('Chưa có công thức.')}</p>
         )}
       </div>
       <details>
-        <summary className="cursor-pointer py-1 text-sm font-medium text-muted">Xem hoặc sửa mã LaTeX của công thức</summary>
+        <summary className="cursor-pointer py-1 text-sm font-medium text-muted">{t('Xem hoặc sửa mã LaTeX của công thức')}</summary>
         <TextArea
-          aria-label="Mã LaTeX của công thức"
+          aria-label={t('Mã LaTeX của công thức')}
           rows={2}
           value={tex}
           onChange={(e) => {

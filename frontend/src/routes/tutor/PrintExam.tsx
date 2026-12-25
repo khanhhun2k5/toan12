@@ -1,4 +1,5 @@
 // In đề / phiếu của gia sư. ?session=<id> điền tên học sinh + ngày học.
+import { t } from '@toan12/shared';
 import { useParams, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -23,7 +24,7 @@ export default function PrintExam() {
       description={e.description}
       durationMin={e.durationMin}
       studentName={s?.studentName}
-      aside={s && <p>Ngày {fmtYmd(s.date)}</p>}
+      aside={s && <p>{t('Ngày {0}', fmtYmd(s.date))}</p>}
       subject={s?.topic}
       questions={e.questions.map((x) => x.question)}
       backTo={sessionId ? '/t/sessions' : '/t/exams'}

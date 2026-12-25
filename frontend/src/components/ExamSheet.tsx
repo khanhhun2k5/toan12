@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowLeft, Printer } from './icons';
-import { toPlainText, workspaceLines, type Level, type PrintableQuestion, type QuestionType } from '@toan12/shared';
+import { toPlainText, workspaceLines, type Level, type PrintableQuestion, type QuestionType, t } from '@toan12/shared';
 import { Button, Select, cx } from './ui';
 import { MathEngineContext, MathText, defaultMathEngine } from './MathText';
 import { TEXT_FONTS, printWhenReady, usePrintFonts } from '../lib/printFonts';
@@ -14,9 +14,9 @@ export type SheetQuestion = Omit<PrintableQuestion, 'points'> & { level?: Level 
 const LINE_MM = 8;
 
 const SECTIONS: { type: QuestionType; title: string; hint: string }[] = [
-  { type: 'mcq', title: 'PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn', hint: 'Mỗi câu chỉ chọn một phương án.' },
-  { type: 'tf', title: 'PHẦN II. Câu trắc nghiệm đúng sai', hint: 'Trong mỗi ý a), b), c), d) ở mỗi câu, chọn đúng hoặc sai.' },
-  { type: 'short', title: 'PHẦN III. Câu trắc nghiệm trả lời ngắn', hint: 'Ghi đáp số vào các ô.' },
+  { type: 'mcq', title: t('PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn'), hint: t('Mỗi câu chỉ chọn một phương án.') },
+  { type: 'tf', title: t('PHẦN II. Câu trắc nghiệm đúng sai'), hint: t('Trong mỗi ý a), b), c), d) ở mỗi câu, chọn đúng hoặc sai.') },
+  { type: 'short', title: t('PHẦN III. Câu trắc nghiệm trả lời ngắn'), hint: t('Ghi đáp số vào các ô.') },
 ];
 
 /** Số cột phương án theo độ dài: phương án ngắn xếp 4 cột như đề in thật. */
@@ -65,30 +65,30 @@ export function ExamSheet({ title, description, durationMin, kicker, studentName
       <div className="no-print sticky top-0 z-30 border-b border-line bg-surface">
         <div className="mx-auto flex max-w-[210mm] flex-wrap items-center gap-x-5 gap-y-1 px-4 py-2">
           <Link to={backTo} className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary hover:underline">
-            <ArrowLeft size={18} aria-hidden /> Quay lại
+            <ArrowLeft size={18} aria-hidden />{t(' Quay lại')}
           </Link>
           {canShowAnswers && (
             <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm">
               <input type="checkbox" checked={withAnswers} onChange={(e) => setWithAnswers(e.target.checked)} className="size-5 accent-[var(--primary)]" />
-              Kèm đáp án, lời giải
+              {t('Kèm đáp án, lời giải')}
             </label>
           )}
           <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm">
             <input type="checkbox" checked={workspace} onChange={(e) => setWorkspace(e.target.checked)} className="size-5 accent-[var(--primary)]" />
-            Chừa chỗ làm bài
+            {t('Chừa chỗ làm bài')}
           </label>
           <Button className="ml-auto" onClick={() => void printWhenReady()} loading={fonts.loading}>
-            <Printer size={20} aria-hidden /> In / Lưu PDF
+            <Printer size={20} aria-hidden />{t(' In / Lưu PDF')}
           </Button>
         </div>
         <div className="mx-auto flex max-w-[210mm] flex-wrap gap-x-5 gap-y-2 px-4 pb-2">
-          <FontSelect label="Font chữ" value={fonts.text.id} options={TEXT_FONTS} onChange={(text) => fonts.set({ text })} />
-          <FontSelect label="Font công thức" value={fonts.math.id} options={fonts.mathFonts} onChange={(math) => fonts.set({ math })} />
+          <FontSelect label={t('Font chữ')} value={fonts.text.id} options={TEXT_FONTS} onChange={(text) => fonts.set({ text })} />
+          <FontSelect label={t('Font công thức')} value={fonts.math.id} options={fonts.mathFonts} onChange={(math) => fonts.set({ math })} />
         </div>
         {fonts.own && fonts.own.name !== undefined && (
           <div className="mx-auto flex max-w-[210mm] flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-2 text-sm">
             <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-control px-3 font-semibold focus-within:outline-2 focus-within:outline-primary">
-              {fonts.own.name ? 'Đổi tệp font' : 'Chọn tệp font'}
+              {fonts.own.name ? t('Đổi tệp font') : t('Chọn tệp font')}
               <input
                 type="file"
                 accept=".otf,.ttf"
@@ -101,7 +101,7 @@ export function ExamSheet({ title, description, durationMin, kicker, studentName
               />
             </label>
             <p className="min-w-0 flex-1 basis-72 text-muted">
-              {fonts.own.name ? `Đang dùng ${fonts.own.name}.` : 'Chưa có tệp nên đang dùng font gần giống.'} Tệp chỉ lưu trong trình duyệt này, không gửi lên website.
+              {t('{0} Tệp chỉ lưu trong trình duyệt này, không gửi lên website.', fonts.own.name ? t('Đang dùng {0}.', fonts.own.name) : t('Chưa có tệp nên đang dùng font gần giống.'))}
             </p>
             {fonts.own.error && (
               <p role="alert" className="basis-full text-bad">
@@ -112,11 +112,11 @@ export function ExamSheet({ title, description, durationMin, kicker, studentName
         )}
         {fonts.failed && (
           <p role="alert" className="mx-auto max-w-[210mm] px-4 pb-2 text-sm text-bad">
-            Chưa tải được font công thức này nên đề đang dùng font LaTeX. Hãy kiểm tra mạng rồi tải lại trang.
+            {t('Chưa tải được font công thức này nên đề đang dùng font LaTeX. Hãy kiểm tra mạng rồi tải lại trang.')}
           </p>
         )}
         <p className="mx-auto max-w-[210mm] px-4 pb-2 text-sm text-muted">
-          {!canShowAnswers && answersNote ? answersNote + ' ' : ''}Muốn tải file PDF: trong hộp thoại in, chọn máy in "Lưu dưới dạng PDF".
+          {t('{0}Muốn tải file PDF: trong hộp thoại in, chọn máy in "Lưu dưới dạng PDF".', !canShowAnswers && answersNote ? answersNote + ' ' : '')}
         </p>
       </div>
 
@@ -131,13 +131,13 @@ export function ExamSheet({ title, description, durationMin, kicker, studentName
               </div>
               <div className="shrink-0 text-right text-sm">
                 {aside}
-                {durationMin && <p>Thời gian: {durationMin} phút</p>}
-                <p className="tnum">{questions.length} câu</p>
+                {durationMin && <p>{t('Thời gian: {0} phút', durationMin)}</p>}
+                <p className="tnum">{t('{0} câu', questions.length)}</p>
               </div>
             </div>
             <p className="mt-3 text-sm">
-              Họ và tên: {studentName ? <b>{studentName}</b> : <span className="inline-block w-64 border-b border-dotted border-black" />}
-              {subject && <span className="ml-6">Nội dung: {subject}</span>}
+              {t('Họ và tên: ')}{studentName ? <b>{studentName}</b> : <span className="inline-block w-64 border-b border-dotted border-black" />}
+              {subject && <span className="ml-6">{t('Nội dung: {0}', subject)}</span>}
             </p>
           </header>
 
@@ -184,7 +184,7 @@ function PrintQuestion({ q, n, workspace }: { q: SheetQuestion; n: number; works
   return (
     <div>
       <div className="flex items-baseline gap-1.5">
-        <b className="shrink-0 text-[17px]">Câu {n}.</b>
+        <b className="shrink-0 text-[17px]">{t('Câu {0}.', n)}</b>
         <div className="min-w-0 flex-1">
           <MathText source={q.content} figures={q.figures} />
         </div>
@@ -207,14 +207,14 @@ function PrintQuestion({ q, n, workspace }: { q: SheetQuestion; n: number; works
               <div className="min-w-0 flex-1">
                 <MathText source={o} figures={q.figures} />
               </div>
-              <span className="shrink-0 whitespace-nowrap pl-3 text-sm"><Box /> Đúng <Box /> Sai</span>
+              <span className="shrink-0 whitespace-nowrap pl-3 text-sm"><Box />{t(' Đúng ')}<Box />{t(' Sai')}</span>
             </li>
           ))}
         </ol>
       )}
       {q.type === 'short' && (
         <div className="mt-2 flex items-center gap-2 pl-6 text-sm">
-          Đáp số:
+          {t('Đáp số:')}
           {[0, 1, 2, 3].map((i) => (
             <span key={i} className="inline-block size-7 border border-black" />
           ))}
@@ -228,15 +228,15 @@ function PrintQuestion({ q, n, workspace }: { q: SheetQuestion; n: number; works
 function AnswerKey({ sections }: { sections: { type: QuestionType; items: { q: SheetQuestion; n: number }[] }[] }) {
   const all = sections.flatMap((s) => s.items);
   const ans = (q: SheetQuestion) =>
-    !q.answer ? '' : q.answer.type === 'mcq' ? q.answer.value : q.answer.type === 'tf' ? q.answer.value.map((v, i) => `${TF_LABELS[i]}) ${v ? 'Đ' : 'S'}`).join('  ') : q.answer.value;
+    !q.answer ? '' : q.answer.type === 'mcq' ? q.answer.value : q.answer.type === 'tf' ? q.answer.value.map((v, i) => `${TF_LABELS[i]}) ${v ? t('Đ') : t('S')}`).join('  ') : q.answer.value;
   return (
     <section className="print-break mt-8 border-t-2 border-black pt-4">
-      <h2 className="mb-3 text-lg font-bold">ĐÁP ÁN VÀ LỜI GIẢI</h2>
+      <h2 className="mb-3 text-lg font-bold">{t('ĐÁP ÁN VÀ LỜI GIẢI')}</h2>
       <table className="mb-5 w-full border-collapse text-sm">
         <thead>
           <tr>
-            <th className="border border-black px-2 py-1 text-left">Câu</th>
-            <th className="border border-black px-2 py-1 text-left">Đáp án</th>
+            <th className="border border-black px-2 py-1 text-left">{t('Câu')}</th>
+            <th className="border border-black px-2 py-1 text-left">{t('Đáp án')}</th>
           </tr>
         </thead>
         <tbody>
@@ -253,7 +253,7 @@ function AnswerKey({ sections }: { sections: { type: QuestionType; items: { q: S
           .filter(({ q }) => q.solution?.trim())
           .map(({ q, n }) => (
             <li key={q.id} className="print-avoid flex items-baseline gap-1.5">
-              <b className="shrink-0 text-[17px]">Câu {n}.</b>
+              <b className="shrink-0 text-[17px]">{t('Câu {0}.', n)}</b>
               <div className="min-w-0 flex-1">
                 <MathText source={q.solution ?? ''} figures={q.figures} />
               </div>

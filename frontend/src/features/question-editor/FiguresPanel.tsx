@@ -1,4 +1,5 @@
 // Danh sách hình TikZ của một câu: render ngay trên trình duyệt hoặc dán SVG làm sẵn.
+import { t } from '@toan12/shared';
 import { useEffect, useRef, useState } from 'react';
 import { ImageSquare, Warning } from '../../components/icons';
 import type { FigureMap } from '@toan12/shared';
@@ -23,7 +24,7 @@ export function FiguresPanel({ tikz, figures, onChange }: { tikz: { hash: string
       const svg = await renderTikz(code);
       if (alive.current) onChange({ ...figures, [hash]: svg });
     } catch (e) {
-      if (alive.current) setErr((x) => ({ ...x, [hash]: e instanceof Error ? e.message : 'Không render được hình.' }));
+      if (alive.current) setErr((x) => ({ ...x, [hash]: e instanceof Error ? e.message : t('Không render được hình.') }));
     } finally {
       if (alive.current) setBusy(null);
     }
@@ -31,7 +32,7 @@ export function FiguresPanel({ tikz, figures, onChange }: { tikz: { hash: string
   const applyPaste = (hash: string) => {
     const v = (paste[hash] ?? '').trim();
     if (!v.startsWith('<svg')) {
-      setErr((x) => ({ ...x, [hash]: 'Mã SVG phải bắt đầu bằng <svg.' }));
+      setErr((x) => ({ ...x, [hash]: t('Mã SVG phải bắt đầu bằng <svg.') }));
       return;
     }
     onChange({ ...figures, [hash]: v });
@@ -43,44 +44,44 @@ export function FiguresPanel({ tikz, figures, onChange }: { tikz: { hash: string
     <div className="grid grid-cols-1 gap-3">
       <div>
         <h2 className="flex items-center gap-2 font-semibold">
-          <ImageSquare size={22} aria-hidden /> Hình TikZ ({tikz.length})
+          <ImageSquare size={22} aria-hidden />{t(' Hình TikZ ({0})', tikz.length)}
         </h2>
-        <p className="text-sm text-muted">Mỗi hình cần được render thành SVG để học sinh nhìn thấy. Nếu không render được, dán SVG làm sẵn.</p>
+        <p className="text-sm text-muted">{t('Mỗi hình cần được render thành SVG để học sinh nhìn thấy. Nếu không render được, dán SVG làm sẵn.')}</p>
       </div>
-      {tikz.map((t, i) => {
-        const svg = figures[t.hash];
+      {tikz.map((fig, i) => {
+        const svg = figures[fig.hash];
         return (
-          <div key={t.hash} className="grid gap-2 rounded-xl border border-line p-3">
+          <div key={fig.hash} className="grid gap-2 rounded-xl border border-line p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-semibold">Hình {i + 1}</span>
-              {svg ? <Chip tone="good">Đã render</Chip> : <Chip tone="warn"><Warning size={14} aria-hidden /> Chưa render</Chip>}
+              <span className="font-semibold">{t('Hình {0}', i + 1)}</span>
+              {svg ? <Chip tone="good">{t('Đã render')}</Chip> : <Chip tone="warn"><Warning size={14} aria-hidden />{t(' Chưa render')}</Chip>}
             </div>
             <details>
-              <summary className="cursor-pointer text-sm text-muted">Xem mã hình</summary>
-              <pre tabIndex={0} className="mt-1 max-h-32 overflow-auto rounded-lg bg-bg p-2 font-mono text-xs">{t.code}</pre>
+              <summary className="cursor-pointer text-sm text-muted">{t('Xem mã hình')}</summary>
+              <pre tabIndex={0} className="mt-1 max-h-32 overflow-auto rounded-lg bg-bg p-2 font-mono text-xs">{fig.code}</pre>
             </details>
             {svg && <div className="math-content"><span className="figure" dangerouslySetInnerHTML={{ __html: sanitizeSvg(svg) }} /></div>}
             <div className="flex flex-wrap gap-2">
-              <Button small variant={svg ? 'secondary' : 'primary'} loading={busy === t.hash} disabled={!!busy && busy !== t.hash} onClick={() => void render(t.hash, t.code)}>
-                {svg ? 'Render lại' : 'Render hình'}
+              <Button small variant={svg ? 'secondary' : 'primary'} loading={busy === fig.hash} disabled={!!busy && busy !== fig.hash} onClick={() => void render(fig.hash, fig.code)}>
+                {svg ? t('Render lại') : t('Render hình')}
               </Button>
-              <Button small variant="secondary" onClick={() => setPaste((p) => ({ ...p, [t.hash]: p[t.hash] === undefined ? '' : undefined }))}>
-                Dán SVG
+              <Button small variant="secondary" onClick={() => setPaste((p) => ({ ...p, [fig.hash]: p[fig.hash] === undefined ? '' : undefined }))}>
+                {t('Dán SVG')}
               </Button>
             </div>
-            {paste[t.hash] !== undefined && (
+            {paste[fig.hash] !== undefined && (
               <div className="grid gap-2">
-                <TextArea aria-label="Mã SVG" rows={4} value={paste[t.hash]} onChange={(e) => setPaste((p) => ({ ...p, [t.hash]: e.target.value }))} className="font-mono !text-xs" spellCheck={false} />
+                <TextArea aria-label={t('Mã SVG')} rows={4} value={paste[fig.hash]} onChange={(e) => setPaste((p) => ({ ...p, [fig.hash]: e.target.value }))} className="font-mono !text-xs" spellCheck={false} />
                 <div>
-                  <Button small onClick={() => applyPaste(t.hash)}>
-                    Dùng SVG này
+                  <Button small onClick={() => applyPaste(fig.hash)}>
+                    {t('Dùng SVG này')}
                   </Button>
                 </div>
               </div>
             )}
-            {err[t.hash] && (
+            {err[fig.hash] && (
               <p role="alert" className="text-sm text-bad">
-                {err[t.hash]}
+                {err[fig.hash]}
               </p>
             )}
           </div>

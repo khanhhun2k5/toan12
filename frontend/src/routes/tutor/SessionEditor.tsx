@@ -1,7 +1,7 @@
 // Sửa buổi học ngay trên lịch: đổi ô nào lưu ô đó, không cần mở hộp thoại.
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { validateSession, type Session, type SessionInput } from '@toan12/shared';
+import { validateSession, type Session, type SessionInput, t } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { useNoScroll } from '../../lib/hooks';
 import { fmtDayLong } from '../../lib/format';
@@ -57,7 +57,7 @@ export function SessionEditor({ s, onSaved, onDelete }: { s: Session; /** open =
     } catch (e) {
       setState('error');
       setErrors([(e as Error).message]);
-      toast.error(`Chưa lưu được buổi học: ${(e as Error).message}`);
+      toast.error(t('Chưa lưu được buổi học: {0}', (e as Error).message));
     } finally {
       busy.current = false;
     }
@@ -90,12 +90,12 @@ export function SessionEditor({ s, onSaved, onDelete }: { s: Session; /** open =
           <div className="min-w-0 flex-1">
             <Segmented
               small
-              label="Phần của buổi học"
+              label={t('Phần của buổi học')}
               value={tab}
               onChange={setTab}
               options={[
-                { value: 'info', label: 'Thông tin' },
-                { value: 'sheets', label: `Phiếu (${s.sheets.length})` },
+                { value: 'info', label: t('Thông tin') },
+                { value: 'sheets', label: t('Phiếu ({0})', s.sheets.length) },
               ]}
             />
           </div>
@@ -105,22 +105,22 @@ export function SessionEditor({ s, onSaved, onDelete }: { s: Session; /** open =
         <span role="status" className="inline-flex shrink-0 items-center gap-1 text-xs text-muted">
           {state === 'saving' && (
             <>
-              <CircleNotch size={14} className="animate-spin" aria-hidden /> Đang lưu
+              <CircleNotch size={14} className="animate-spin" aria-hidden />{t(' Đang lưu')}
             </>
           )}
           {state === 'saved' && (
             <>
-              <CheckCircle size={14} className="text-good" aria-hidden /> Đã lưu
+              <CheckCircle size={14} className="text-good" aria-hidden />{t(' Đã lưu')}
             </>
           )}
         </span>
-        <IconButton label="Xoá buổi học" className="!size-9 pointer-coarse:!size-11" onClick={onDelete}>
+        <IconButton label={t('Xoá buổi học')} className="!size-9 pointer-coarse:!size-11" onClick={onDelete}>
           <Trash size={18} aria-hidden />
         </IconButton>
       </div>
       <div className={cx(FILL_SCROLL, 'grid grid-cols-2 content-start gap-x-2.5 gap-y-2 fit:-mx-1 fit:px-1 fit:pb-1')}>
         {(!fit || tab === 'info') && <>
-        <Field label="Học sinh">
+        <Field label={t('Học sinh')}>
           <Select className="!pl-2.5 !pr-1" value={f.studentId} onChange={(e) => change({ studentId: e.target.value })}>
             {!students.data?.some((x) => x.id === f.studentId) && <option value={f.studentId}>{s.studentName}</option>}
             {students.data?.filter((x) => x.active || x.id === f.studentId).map((x) => (
@@ -130,31 +130,31 @@ export function SessionEditor({ s, onSaved, onDelete }: { s: Session; /** open =
             ))}
           </Select>
         </Field>
-        <Field label="Trạng thái">
+        <Field label={t('Trạng thái')}>
           <Select className="!pl-2.5 !pr-1" value={f.status} onChange={(e) => change({ status: e.target.value as SessionInput['status'] })}>
-            <option value="done">Đã học</option>
-            <option value="cancelled">Huỷ buổi</option>
+            <option value="done">{t('Đã học')}</option>
+            <option value="cancelled">{t('Huỷ buổi')}</option>
           </Select>
         </Field>
-        <Field label="Ngày học" group>
-          <DatePicker label="Ngày học" value={f.date} onChange={(v) => v && change({ date: v })} />
+        <Field label={t('Ngày học')} group>
+          <DatePicker label={t('Ngày học')} value={f.date} onChange={(v) => v && change({ date: v })} />
         </Field>
-        <Field label="Giờ bắt đầu" group>
-          <TimeSelect fill optional label="Giờ bắt đầu" value={f.startTime ?? ''} onChange={(v) => change({ startTime: v || null })} />
+        <Field label={t('Giờ bắt đầu')} group>
+          <TimeSelect fill optional label={t('Giờ bắt đầu')} value={f.startTime ?? ''} onChange={(v) => change({ startTime: v || null })} />
         </Field>
-        <Field label="Số phút">
+        <Field label={t('Số phút')}>
           <TextInput type="number" inputMode="numeric" min={15} max={600} step={15} value={f.durationMin || ''} onChange={(e) => change({ durationMin: Number(e.target.value) }, true)} onBlur={() => void flush()} />
         </Field>
-        <Field label="Tinh thần" group>
+        <Field label={t('Tinh thần')} group>
           <StarInput small value={f.rating} onChange={(rating) => change({ rating })} />
         </Field>
-        <Field label="Chủ đề" className="col-span-2">
+        <Field label={t('Chủ đề')} className="col-span-2">
           <TextInput maxLength={200} {...text('topic')} />
         </Field>
-        <Field label="Nội dung đã dạy" className="col-span-2">
+        <Field label={t('Nội dung đã dạy')} className="col-span-2">
           <TextArea rows={2} className="block field-sizing-content fit:!py-1.5" {...text('content')} />
         </Field>
-        <Field label="Nhận xét gửi phụ huynh" className="col-span-2">
+        <Field label={t('Nhận xét gửi phụ huynh')} className="col-span-2">
           <TextArea rows={2} className="block field-sizing-content fit:!py-1.5" {...text('tutorNote')} />
         </Field>
         </>}
@@ -162,7 +162,7 @@ export function SessionEditor({ s, onSaved, onDelete }: { s: Session; /** open =
           <div className="col-span-2 grid gap-2">
             <FormErrors error={{ errors }} />
             <Button small variant="secondary" onClick={() => void flush()}>
-              Lưu lại
+              {t('Lưu lại')}
             </Button>
           </div>
         )}
@@ -178,11 +178,11 @@ export function SessionEditor({ s, onSaved, onDelete }: { s: Session; /** open =
 
 export function StarInput({ value, onChange, small }: { value: number | null; onChange: (v: number | null) => void; small?: boolean }) {
   return (
-    <div className="flex items-center" role="radiogroup" aria-label="Tinh thần học tập từ 1 đến 5 sao">
+    <div className="flex items-center" role="radiogroup" aria-label={t('Tinh thần học tập từ 1 đến 5 sao')}>
       {[1, 2, 3, 4, 5].map((n) => {
         const on = value !== null && n <= value;
         return (
-          <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n} sao`} onClick={() => onChange(value === n ? null : n)} className={cx('inline-flex items-center justify-center rounded-lg hover:bg-primary-soft active:scale-95', small ? 'h-10 min-w-0 flex-1 pointer-coarse:h-11' : 'size-11')}>
+          <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={t('{0} sao', n)} onClick={() => onChange(value === n ? null : n)} className={cx('inline-flex items-center justify-center rounded-lg hover:bg-primary-soft active:scale-95', small ? 'h-10 min-w-0 flex-1 pointer-coarse:h-11' : 'size-11')}>
             <Star size={small ? 22 : 28} weight={on ? 'fill' : 'regular'} className={on ? 'text-reward' : 'text-muted'} aria-hidden />
           </button>
         );

@@ -5,13 +5,13 @@ import { lazy, Suspense, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowsClockwise, Lightning, MagicWand, PaperPlaneTilt, PencilSimple, Trash } from '../../components/icons';
-import { DEFAULT_POINTS, LEVEL_LABELS, TYPE_LABELS, validateExam, vnDate, type Level, type Question, type QuestionInput, type QuestionType } from '@toan12/shared';
+import { DEFAULT_POINTS, LEVEL_LABELS, TYPE_LABELS, validateExam, vnDate, type Level, type Question, type QuestionInput, type QuestionType, t } from '@toan12/shared';
 import { GRADES, generateQuestions, subtopicsOf } from '@toan12/shared/generator';
 import { api } from '../../lib/api';
 import { fmtScore, fmtYmd, fromLocalInput } from '../../lib/format';
 import { useUnsavedGuard } from '../../lib/unsaved';
 import { Button, Card, Chip, EmptyState, Field, FormErrors, LinkButton, Segmented, Select, TextInput } from '../../components/ui';
-import { FILL_SCROLL, NumberStrip, Page, PanelField } from '../../components/layout';
+import { NumberStrip, Page, PanelField, ScrollItems, scrollToItem } from '../../components/layout';
 import { QuestionView, TYPE_SHORT } from '../../components/QuestionView';
 import { useToast } from '../../components/Toast';
 import { SheetTargetBanner, useSheetTarget } from './SessionSheets';
@@ -60,7 +60,7 @@ export default function QuickAssign() {
   const topics = useQuery({ queryKey: ['question-topics'], queryFn: api.questions.topics });
   const info = topics.data?.topics.find((t) => t.topic === topic);
   const fresh = source === 'new';
-  const autoTitle = topic ? `${subtopic || topic}, ${fmtYmd(vnDate())}` : fresh ? `Đề tổng hợp, ${fmtYmd(vnDate())}` : '';
+  const autoTitle = topic ? `${t(subtopic || topic)}, ${fmtYmd(vnDate())}` : fresh ? t('Đề tổng hợp, {0}', fmtYmd(vnDate())) : '';
   const name = title ?? autoTitle;
   const n = (t: QuestionType) => Math.max(0, Math.floor(Number(counts[t]) || 0));
   const wanted = TYPES.reduce((s, t) => s + n(t), 0);
@@ -72,8 +72,9 @@ export default function QuickAssign() {
     setItems(list.map(asQuestion));
     setReused(new Set());
     setAt(0);
+    requestAnimationFrame(() => scrollToItem(0));
     const lack = TYPES.reduce((s, t) => s + num(t), 0) - list.length;
-    if (lack > 0) toast.error(`Nội dung này chỉ ra được ${list.length} câu khác nhau. Chọn thêm dạng bài hoặc mức độ để có thêm câu.`);
+    if (lack > 0) toast.error(t('Nội dung này chỉ ra được {0} câu khác nhau. Chọn thêm dạng bài hoặc mức độ để có thêm câu.', list.length));
   };
   const mock = () => {
     setTopic('');
@@ -90,7 +91,7 @@ export default function QuickAssign() {
   const swapNew = (q: Question) => {
     const [next] = generateQuestions({ topic: q.topic, subtopic: q.subtopic, level: q.level, counts: { mcq: 0, tf: 0, short: 0, [q.type]: 1 }, exclude: items.map((x) => x.content) });
     if (next) setItems((l) => l.map((x) => (x.id === q.id ? asQuestion(next) : x)));
-    else toast.error('Không còn câu nào khác cùng dạng để đổi.');
+    else toast.error(t('Không còn câu nào khác cùng dạng để đổi.'));
   };
 
   const suggest = useMutation({
@@ -98,9 +99,10 @@ export default function QuickAssign() {
     onSuccess: (r) => {
       setItems(r.questions);
       setAt(0);
+      requestAnimationFrame(() => scrollToItem(0));
       setReused(new Set(r.reusedIds));
-      const short = TYPES.filter((t) => (r.shortage[t] ?? 0) > 0).map((t) => `${r.shortage[t]} câu ${TYPE_LABELS[t].toLowerCase()}`);
-      if (short.length) toast.error(`Ngân hàng còn thiếu ${short.join(', ')} cho nội dung này.`);
+      const short = TYPES.filter((ty) => (r.shortage[ty] ?? 0) > 0).map((ty) => t('{0} câu {1}', r.shortage[ty], TYPE_LABELS[ty].toLowerCase()));
+      if (short.length) toast.error(t('Ngân hàng còn thiếu {0} cho nội dung này.', short.join(', ')));
     },
   });
   const swap = useMutation({
@@ -114,7 +116,7 @@ export default function QuickAssign() {
       setItems((l) => l.map((x) => (x.id === old.id ? next : x)));
       if (r.reusedIds.length) setReused((s) => new Set([...s, ...r.reusedIds]));
     },
-    onError: () => toast.error('Ngân hàng không còn câu nào khác cùng dạng để đổi.'),
+    onError: () => toast.error(t('Ngân hàng không còn câu nào khác cùng dạng để đổi.')),
   });
 
   const finish = useMutation({
@@ -125,7 +127,7 @@ export default function QuickAssign() {
         durationMin: duration.trim() === '' ? null : Number(duration),
         questions: items.map((q) => ({ questionId: q.id, points: DEFAULT_POINTS[q.type] })),
       });
-      if (!v.ok) throw Object.assign(new Error('Đề chưa hợp lệ.'), { errors: v.errors });
+      if (!v.ok) throw Object.assign(new Error(t('Đề chưa hợp lệ.')), { errors: v.errors });
       // Câu mới vào ngân hàng trước; đổi mã tạm ngay để lần bấm sau (nếu mất mạng giữa chừng) không lưu trùng
       const added = items.filter(isNew);
       if (added.length) {
@@ -143,67 +145,67 @@ export default function QuickAssign() {
     onSuccess: ({ assign, id }) => {
       for (const key of ['exams', 'exam', 'assignments', 'overview', 'questions', 'question-topics', 'sessions']) void qc.invalidateQueries({ queryKey: [key] });
       guard.release();
-      toast.success(assign ? assignedText(picked.size, opts.due) : 'Đã lưu đề.');
+      toast.success(assign ? assignedText(picked.size, opts.due) : t('Đã lưu đề.'));
       navigate(sheet ? '/t/sessions' : assign ? '/t/homework' : `/t/exams/${id}`);
     },
   });
 
   const points = round2(items.reduce((s, q) => s + DEFAULT_POINTS[q.type], 0));
-  const blocked = !items.length ? 'Chọn câu cho đề trước.' : !picked.size ? 'Chọn ít nhất một học sinh.' : dueError(opts.due);
+  const blocked = !items.length ? t('Chọn câu cho đề trước.') : !picked.size ? t('Chọn ít nhất một học sinh.') : dueError(opts.due);
 
   return (
     <Page
       icon={Lightning}
-      title="Ra đề nhanh"
+      title={t('Ra đề nhanh')}
       stickyActions
       actions={
         <>
           {blocked && <span className="text-sm text-muted max-lg:basis-full max-lg:text-center max-lg:text-[13px]">{blocked}</span>}
           <Button small variant="secondary" onClick={() => finish.mutate(false)} loading={finish.isPending && !finish.variables} disabled={!items.length || finish.isPending}>
-            Chỉ lưu đề
+            {t('Chỉ lưu đề')}
           </Button>
           <Button small onClick={() => finish.mutate(true)} loading={finish.isPending && finish.variables} disabled={!!blocked || finish.isPending}>
-            <PaperPlaneTilt size={18} aria-hidden /> Giao bài
+            <PaperPlaneTilt size={18} aria-hidden />{t(' Giao bài')}
           </Button>
         </>
       }
       panel={{
-        title: 'Nội dung đề',
+        title: t('Nội dung đề'),
         icon: MagicWand,
         open: true,
         children: (
           <>
-            <PanelField label="Nguồn câu">
-              <Segmented label="Nguồn câu" small value={source} onChange={changeSource} options={[{ value: 'new', label: 'Câu mới' }, { value: 'bank', label: 'Ngân hàng' }]} />
+            <PanelField label={t('Nguồn câu')}>
+              <Segmented label={t('Nguồn câu')} small value={source} onChange={changeSource} options={[{ value: 'new', label: t('Câu mới') }, { value: 'bank', label: t('Ngân hàng') }]} />
             </PanelField>
-            <PanelField label="Chủ đề">
+            <PanelField label={t('Chủ đề')}>
               <Select value={topic} onChange={(e) => { setTopic(e.target.value); setSubtopic(''); }}>
-                <option value="">{fresh ? 'Tổng hợp thi tốt nghiệp' : 'Chọn chủ đề'}</option>
+                <option value="">{fresh ? t('Tổng hợp thi tốt nghiệp') : t('Chọn chủ đề')}</option>
                 {fresh
                   ? GRADES.map((g) => (
-                      <optgroup key={g.grade} label={g.grade}>
-                        {g.topics.map((t) => <option key={t} value={t}>{t}</option>)}
+                      <optgroup key={g.grade} label={t(g.grade)}>
+                        {g.topics.map((x) => <option key={x} value={x}>{t(x)}</option>)}
                       </optgroup>
                     ))
-                  : topics.data?.topics.map((t) => <option key={t.topic} value={t.topic}>{t.topic} ({t.count})</option>)}
+                  : topics.data?.topics.map((x) => <option key={x.topic} value={x.topic}>{t(x.topic)} ({x.count})</option>)}
               </Select>
             </PanelField>
             <div className="grid grid-cols-2 gap-2 fit:contents">
-            <PanelField label="Dạng bài">
+            <PanelField label={t('Dạng bài')}>
               <Select value={subtopic} onChange={(e) => setSubtopic(e.target.value)} disabled={fresh ? !topic : !info?.subtopics.length}>
-                <option value="">Mọi dạng</option>
-                {fresh ? topic && subtopicsOf(topic).map((s) => <option key={s} value={s}>{s}</option>) : info?.subtopics.map((s) => <option key={s.subtopic} value={s.subtopic}>{s.subtopic} ({s.count})</option>)}
+                <option value="">{t('Mọi dạng')}</option>
+                {fresh ? topic && subtopicsOf(topic).map((s) => <option key={s} value={s}>{t(s)}</option>) : info?.subtopics.map((s) => <option key={s.subtopic} value={s.subtopic}>{t(s.subtopic)} ({s.count})</option>)}
               </Select>
             </PanelField>
-            <PanelField label="Mức độ">
+            <PanelField label={t('Mức độ')}>
               <Select value={level} onChange={(e) => setLevel(e.target.value ? (Number(e.target.value) as Level) : '')}>
-                <option value="">Mọi mức độ</option>
+                <option value="">{t('Mọi mức độ')}</option>
                 {([1, 2, 3, 4] as Level[]).map((l) => <option key={l} value={l}>{LEVEL_LABELS[l]}</option>)}
               </Select>
             </PanelField>
             </div>
-            <div className="grid grid-cols-3 gap-2" role="group" aria-label="Số câu">
-              <p className="text-xs font-semibold text-muted col-span-3">Số câu</p>
+            <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('Số câu')}>
+              <p className="text-xs font-semibold text-muted col-span-3">{t('Số câu')}</p>
               {TYPES.map((t) => (
                 <label key={t} className="grid content-end gap-1 text-sm fit:text-xs">
                   {TYPE_SHORT[t]}
@@ -216,19 +218,19 @@ export default function QuickAssign() {
             {fresh ? (
               <>
                 <Button small variant={items.length ? 'secondary' : 'primary'} onClick={() => make(counts, { topic, subtopic })} disabled={!wanted || wanted > MAX_NEW}>
-                  <MagicWand size={18} aria-hidden /> {items.length ? 'Sinh đề khác' : `Sinh ${wanted} câu mới`}
+                  <MagicWand size={18} aria-hidden /> {items.length ? t('Sinh đề khác') : t('Sinh {0} câu mới', wanted)}
                 </Button>
-                <Button small variant="secondary" onClick={mock} title="12 trắc nghiệm, 4 đúng/sai, 6 trả lời ngắn, 90 phút">
-                  <Lightning size={18} aria-hidden /> Đề thi thử 22 câu
+                <Button small variant="secondary" onClick={mock} title={t('12 trắc nghiệm, 4 đúng/sai, 6 trả lời ngắn, 90 phút')}>
+                  <Lightning size={18} aria-hidden />{t(' Đề thi thử 22 câu')}
                 </Button>
-                <p className="text-xs text-muted">{wanted > MAX_NEW ? `Mỗi đề tối đa ${MAX_NEW} câu mới.` : 'Miễn phí, không dùng AI. Đáp án tính bằng công thức.'}</p>
+                <p className="text-xs text-muted">{wanted > MAX_NEW ? t('Mỗi đề tối đa {0} câu mới.', MAX_NEW) : t('Miễn phí, không dùng AI. Đáp án tính bằng công thức.')}</p>
               </>
             ) : (
               <>
                 <Button small variant={items.length ? 'secondary' : 'primary'} onClick={() => suggest.mutate()} loading={suggest.isPending} disabled={!topic || !wanted}>
-                  <MagicWand size={18} aria-hidden /> {items.length ? 'Chọn lại câu' : `Gợi ý ${wanted} câu`}
+                  <MagicWand size={18} aria-hidden /> {items.length ? t('Chọn lại câu') : t('Gợi ý {0} câu', wanted)}
                 </Button>
-                <p className="text-xs text-muted">{topic ? 'Ưu tiên câu các em được chọn chưa từng làm.' : 'Chọn chủ đề để bắt đầu.'}</p>
+                <p className="text-xs text-muted">{topic ? t('Ưu tiên câu các em được chọn chưa từng làm.') : t('Chọn chủ đề để bắt đầu.')}</p>
               </>
             )}
             <FormErrors error={suggest.error} />
@@ -241,48 +243,55 @@ export default function QuickAssign() {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,1fr)_400px]">
         <Card className="flex min-w-0 flex-col fit:min-h-0">
           {!cur && !fresh && topics.data?.topics.length === 0 ? (
-            <EmptyState title="Ngân hàng chưa có câu hỏi" hint="Chuyển sang Câu mới để sinh đề ngay, hoặc nhập đề có sẵn." action={<LinkButton to="/t/import?mode=exam" variant="primary">Nhập cả đề</LinkButton>} />
+            <EmptyState title={t('Ngân hàng chưa có câu hỏi')} hint={t('Chuyển sang Câu mới để sinh đề ngay, hoặc nhập đề có sẵn.')} action={<LinkButton to="/t/import?mode=exam" variant="primary">{t('Nhập cả đề')}</LinkButton>} />
           ) : !cur ? (
-            <EmptyState title="Chưa có câu nào" hint={`Chọn nội dung đề rồi bấm ${fresh ? 'Sinh câu mới' : 'Gợi ý'}. Câu sẽ hiện ở đây để thầy/cô xem, đổi hoặc sửa trước khi giao.`} />
+            <EmptyState title={t('Chưa có câu nào')} hint={t('Chọn nội dung đề rồi bấm {0}. Câu sẽ hiện ở đây để thầy/cô xem, đổi hoặc sửa trước khi giao.', fresh ? t('Sinh câu mới') : t('Gợi ý'))} />
           ) : (
             <>
               <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2">
-                <NumberStrip at={pos} onAt={setAt} items={items.map((q, i) => ({ key: q.id, label: String(i + 1), tone: 'primary', hint: TYPE_LABELS[q.type].toLowerCase() }))} />
+                <NumberStrip at={pos} onAt={(i) => { setAt(i); scrollToItem(i); }} items={items.map((q, i) => ({ key: q.id, label: String(i + 1), tone: 'primary', hint: TYPE_LABELS[q.type].toLowerCase() }))} />
                 <span className="text-sm text-muted tnum">
-                  {items.length} câu, {fmtScore(points)} điểm
+                  {t('{0} câu, {1} điểm', items.length, fmtScore(points))}
                 </span>
               </div>
-              <div className="mb-2 flex shrink-0 flex-wrap items-center gap-1.5 border-t border-line pt-2">
-                <Chip tone="primary">{TYPE_SHORT[cur.type]}</Chip>
-                <Chip>{LEVEL_LABELS[cur.level]}</Chip>
-                <Chip>{cur.subtopic || cur.topic}</Chip>
-                {reused.has(cur.id) && <Chip tone="warn">Đã giao trước đây</Chip>}
-                <div className="ml-auto flex flex-wrap gap-1">
-                  <Button small variant="ghost" onClick={() => (isNew(cur) ? swapNew(cur) : swap.mutate(cur))} loading={swap.isPending && swap.variables?.id === cur.id} disabled={swap.isPending} aria-label={`Đổi câu ${pos + 1}`}>
-                    <ArrowsClockwise size={18} aria-hidden /> Đổi câu
-                  </Button>
-                  <Button small variant="ghost" onClick={() => setEditing(cur)} aria-label={`Sửa câu ${pos + 1}`}>
-                    <PencilSimple size={18} aria-hidden /> Sửa
-                  </Button>
-                  <Button small variant="ghost" onClick={() => setItems((l) => l.filter((x) => x.id !== cur.id))} aria-label={`Bỏ câu ${pos + 1}`}>
-                    <Trash size={18} aria-hidden /> Bỏ
-                  </Button>
-                </div>
-              </div>
-              <div key={cur.id} className={FILL_SCROLL}>
-                <QuestionView q={cur} index={pos + 1} answer={cur.answer} hideMeta />
-              </div>
+              <ScrollItems count={items.length} onAt={setAt}>
+                {(i) => {
+                  const q = items[i]!;
+                  return (
+                    <>
+                      <div className="mb-2 flex shrink-0 flex-wrap items-center gap-1.5">
+                        <Chip tone="primary">{TYPE_SHORT[q.type]}</Chip>
+                        <Chip>{LEVEL_LABELS[q.level]}</Chip>
+                        <Chip>{t(q.subtopic || q.topic)}</Chip>
+                        {reused.has(q.id) && <Chip tone="warn">{t('Đã giao trước đây')}</Chip>}
+                        <div className="ml-auto flex flex-wrap gap-1">
+                          <Button small variant="ghost" onClick={() => (isNew(q) ? swapNew(q) : swap.mutate(q))} loading={swap.isPending && swap.variables?.id === q.id} disabled={swap.isPending} aria-label={t('Đổi câu {0}', i + 1)}>
+                            <ArrowsClockwise size={18} aria-hidden />{t(' Đổi câu')}
+                          </Button>
+                          <Button small variant="ghost" onClick={() => setEditing(q)} aria-label={t('Sửa câu {0}', i + 1)}>
+                            <PencilSimple size={18} aria-hidden />{t(' Sửa')}
+                          </Button>
+                          <Button small variant="ghost" onClick={() => setItems((l) => l.filter((x) => x.id !== q.id))} aria-label={t('Bỏ câu {0}', i + 1)}>
+                            <Trash size={18} aria-hidden />{t(' Bỏ')}
+                          </Button>
+                        </div>
+                      </div>
+                      <QuestionView q={q} index={i + 1} answer={q.answer} hideMeta />
+                    </>
+                  );
+                }}
+              </ScrollItems>
             </>
           )}
         </Card>
         <Card className="grid content-start gap-2 short:gap-1 fit:min-h-0 fit:overflow-y-auto">
           <StudentPicker picked={picked} onChange={setPicked} />
           <div className="grid grid-cols-[minmax(0,1fr)_92px] gap-2">
-            <Field label="Tên đề">
+            <Field label={t('Tên đề')}>
               <TextInput value={name} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
             </Field>
-            <Field label="Số phút">
-              <TextInput type="number" min={1} max={300} inputMode="numeric" placeholder="Tự do" title="Để trống nếu không giới hạn" value={duration} onChange={(e) => setDuration(e.target.value)} />
+            <Field label={t('Số phút')}>
+              <TextInput type="number" min={1} max={300} inputMode="numeric" placeholder={t('Tự do')} title={t('Để trống nếu không giới hạn')} value={duration} onChange={(e) => setDuration(e.target.value)} />
             </Field>
           </div>
           <AssignFields value={opts} onChange={setOpts} />
@@ -292,8 +301,8 @@ export default function QuickAssign() {
         {editing && (
           <QuestionEditDialog
             initial={editing}
-            title="Sửa câu hỏi"
-            notice={isNew(editing) ? undefined : 'Câu này nằm trong ngân hàng. Sửa ở đây sẽ đổi ở mọi đề có câu này; bài học sinh đã bắt đầu làm vẫn giữ bản cũ.'}
+            title={t('Sửa câu hỏi')}
+            notice={isNew(editing) ? undefined : t('Câu này nằm trong ngân hàng. Sửa ở đây sẽ đổi ở mọi đề có câu này; bài học sinh đã bắt đầu làm vẫn giữ bản cũ.')}
             onClose={() => setEditing(null)}
             onSave={async (input) => {
               if (isNew(editing)) {
@@ -303,7 +312,7 @@ export default function QuickAssign() {
               const { question } = await api.questions.update(editing.id, input);
               setItems((l) => l.map((x) => (x.id === question.id ? question : x)));
               for (const key of ['questions', 'question', 'exam']) void qc.invalidateQueries({ queryKey: [key] });
-              toast.success('Đã lưu câu hỏi.');
+              toast.success(t('Đã lưu câu hỏi.'));
             }}
           />
         )}

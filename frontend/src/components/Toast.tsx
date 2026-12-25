@@ -1,3 +1,4 @@
+import { t } from '@toan12/shared';
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle, WarningCircle, X } from './icons';
 import { IconButton, cx } from './ui';
@@ -28,18 +29,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={api}>
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-36 z-[60] flex flex-col items-center gap-2 px-4 lg:bottom-6">
-        {items.map((t) => (
+        {items.map((item) => (
           <div
-            key={t.id}
-            role={t.tone === 'bad' ? 'alert' : undefined}
+            key={item.id}
+            role={item.tone === 'bad' ? 'alert' : undefined}
             className={cx(
               'pointer-events-auto flex max-w-md items-center gap-2 rounded-xl border bg-surface px-4 py-3 text-base shadow-lg',
-              t.tone === 'good' ? 'border-good/50' : 'border-bad/50',
+              item.tone === 'good' ? 'border-good/50' : 'border-bad/50',
             )}
           >
-            {t.tone === 'good' ? <CheckCircle size={22} weight="fill" className="shrink-0 text-good" aria-hidden /> : <WarningCircle size={22} weight="fill" className="shrink-0 text-bad" aria-hidden />}
-            <span className="min-w-0">{t.text}</span>
-            <IconButton label="Đóng thông báo" className="-my-2 -mr-2.5" onClick={() => close(t.id)}>
+            {item.tone === 'good' ? <CheckCircle size={22} weight="fill" className="shrink-0 text-good" aria-hidden /> : <WarningCircle size={22} weight="fill" className="shrink-0 text-bad" aria-hidden />}
+            <span className="min-w-0">{item.text}</span>
+            <IconButton label={t('Đóng thông báo')} className="-my-2 -mr-2.5" onClick={() => close(item.id)}>
               <X size={18} aria-hidden />
             </IconButton>
           </div>

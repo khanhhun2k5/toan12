@@ -1,4 +1,5 @@
 // Trang chung: đăng nhập, thiết lập lần đầu, chuyển hướng theo vai trò, 404.
+import { t } from '@toan12/shared';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -48,17 +49,17 @@ export function LoginPage() {
   };
 
   return (
-    <AuthLayout title="Đăng nhập" subtitle="Dành cho gia sư, học sinh và phụ huynh.">
+    <AuthLayout title={t('Đăng nhập')} subtitle={t('Dành cho gia sư, học sinh và phụ huynh.')}>
       <form onSubmit={submit} className="grid grid-cols-1 gap-4">
-        <AuthInput label="Tên đăng nhập" icon={User} value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus required />
-        <AuthInput ref={passwordRef} label="Mật khẩu" icon={Lock} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+        <AuthInput label={t('Tên đăng nhập')} icon={User} value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus required />
+        <AuthInput ref={passwordRef} label={t('Mật khẩu')} icon={Lock} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
         <FormErrors error={error} />
         <Button type="submit" loading={busy}>
-          Đăng nhập
+          {t('Đăng nhập')}
         </Button>
       </form>
       <p className="mt-6 border-t border-line pt-4 text-sm leading-relaxed text-muted">
-        <b className="font-semibold text-ink">Quên mật khẩu hoặc chưa có tài khoản?</b> Nhắn thầy/cô để được cấp tài khoản hoặc đặt lại mật khẩu.
+        <b className="font-semibold text-ink">{t('Quên mật khẩu hoặc chưa có tài khoản?')}</b>{t(' Nhắn thầy/cô để được cấp tài khoản hoặc đặt lại mật khẩu.')}
       </p>
     </AuthLayout>
   );
@@ -95,17 +96,17 @@ export function SetupPage() {
   };
 
   return (
-    <AuthLayout title="Thiết lập lần đầu" subtitle="Tạo tài khoản gia sư. Mã thiết lập do người cài đặt cung cấp.">
+    <AuthLayout title={t('Thiết lập lần đầu')} subtitle={t('Tạo tài khoản gia sư. Mã thiết lập do người cài đặt cung cấp.')}>
       <form onSubmit={submit} className="grid grid-cols-1 gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <AuthInput label="Mã thiết lập" icon={Key} value={f.token} onChange={set('token')} autoComplete="off" required />
-          <AuthInput label="Tên hiển thị" icon={User} value={f.displayName} onChange={set('displayName')} autoComplete="name" required />
+          <AuthInput label={t('Mã thiết lập')} icon={Key} value={f.token} onChange={set('token')} autoComplete="off" required />
+          <AuthInput label={t('Tên hiển thị')} icon={User} value={f.displayName} onChange={set('displayName')} autoComplete="name" required />
         </div>
-        <AuthInput label="Tên đăng nhập" icon={User} hint="3 đến 32 ký tự: chữ thường không dấu, số, . _ -" value={f.username} onChange={set('username')} autoComplete="username" autoCapitalize="none" required />
-        <AuthInput label="Mật khẩu" icon={Lock} hint="Ít nhất 6 ký tự." type="password" value={f.password} onChange={set('password')} autoComplete="new-password" minLength={6} required />
+        <AuthInput label={t('Tên đăng nhập')} icon={User} hint={t('3 đến 32 ký tự: chữ thường không dấu, số, . _ -')} value={f.username} onChange={set('username')} autoComplete="username" autoCapitalize="none" required />
+        <AuthInput label={t('Mật khẩu')} icon={Lock} hint={t('Ít nhất 6 ký tự.')} type="password" value={f.password} onChange={set('password')} autoComplete="new-password" minLength={6} required />
         <FormErrors error={error} />
         <Button type="submit" loading={busy}>
-          Tạo tài khoản gia sư
+          {t('Tạo tài khoản gia sư')}
         </Button>
       </form>
     </AuthLayout>
@@ -116,10 +117,10 @@ export function NotFoundPage() {
   return (
     <div className="mx-auto flex min-h-[70dvh] max-w-md flex-col items-center justify-center gap-4 px-6 text-center">
       <p className="text-6xl font-bold text-primary">404</p>
-      <h1 className="text-2xl font-bold">Không tìm thấy trang</h1>
-      <p className="text-muted">Đường dẫn này không tồn tại hoặc đã được chuyển đi nơi khác.</p>
+      <h1 className="text-2xl font-bold">{t('Không tìm thấy trang')}</h1>
+      <p className="text-muted">{t('Đường dẫn này không tồn tại hoặc đã được chuyển đi nơi khác.')}</p>
       <LinkButton to="/" variant="primary">
-        Về trang chủ
+        {t('Về trang chủ')}
       </LinkButton>
     </div>
   );

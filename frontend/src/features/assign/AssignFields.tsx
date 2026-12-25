@@ -1,6 +1,6 @@
 // Các ô dùng chung khi giao bài: chọn học sinh, loại bài, hạn nộp (có nút chọn nhanh), tuỳ chọn, lời nhắn.
 import { useQuery } from '@tanstack/react-query';
-import { addDays, nearestTeachingDate, teachingOn, vnDate, weekdayOf, type AssignmentKind, type TeachingDay } from '@toan12/shared';
+import { addDays, nearestTeachingDate, teachingOn, vnDate, weekdayOf, type AssignmentKind, type TeachingDay, t } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fmtDayLong, fmtYmd, fromLocalInput, leftText } from '../../lib/format';
 import { CalendarBlank, WarningCircle } from '../../components/icons';
@@ -28,20 +28,20 @@ const duePresets = (days: TeachingDay[]) => {
   const time = next && teachingOn(days, next)?.time;
   const toSunday = 7 - weekdayOf(vnDate()) || 7;
   return [
-    { label: 'Không hạn', value: '' },
-    ...(next && time ? [{ label: 'Buổi tới', value: `${next}T${time}` }] : []),
-    { label: 'Ngày mai', value: evening(1) },
-    { label: '3 ngày', value: evening(3) },
-    { label: 'Chủ nhật', value: evening(toSunday) },
-    { label: '1 tuần', value: evening(7) },
+    { label: t('Không hạn'), value: '' },
+    ...(next && time ? [{ label: t('Buổi tới'), value: `${next}T${time}` }] : []),
+    { label: t('Ngày mai'), value: evening(1) },
+    { label: t('3 ngày'), value: evening(3) },
+    { label: t('Chủ nhật'), value: evening(toSunday) },
+    { label: t('1 tuần'), value: evening(7) },
   ].filter((p, i, all) => all.findIndex((x) => x.value === p.value) === i);
 };
 export const dueError = (due: string): string | null => {
   const iso = fromLocalInput(due);
-  return iso && Date.parse(iso) < Date.now() ? 'Hạn nộp đã qua, thầy/cô chọn thời điểm khác.' : null;
+  return iso && Date.parse(iso) < Date.now() ? t('Hạn nộp đã qua, thầy/cô chọn thời điểm khác.') : null;
 };
 
-export const assignedText = (n: number, due: string) => `Đã giao bài cho ${n} học sinh, ${due ? `hạn ${fmtYmd(due.slice(0, 10))} ${due.slice(11)}` : 'không đặt hạn'}.`;
+export const assignedText = (n: number, due: string) => t('Đã giao bài cho {0} học sinh, {1}.', n, due ? t('hạn {0} {1}', fmtYmd(due.slice(0, 10)), due.slice(11)) : t('không đặt hạn'));
 
 /** Hạn học sinh sẽ thấy, viết đủ thứ, ngày, giờ để thầy/cô kiểm lại trước khi giao */
 function DueSummary({ due }: { due: string }) {
@@ -53,10 +53,10 @@ function DueSummary({ due }: { due: string }) {
       <I size={18} className={cx('shrink-0', iso && 'text-primary')} aria-hidden />
       {iso ? (
         <span>
-          Hạn nộp: <b className="tnum">{fmtDayLong(due.slice(0, 10))} {due.slice(11)}</b>, {leftText(iso)}
+          {t('Hạn nộp: ')}<b className="tnum">{fmtDayLong(due.slice(0, 10))} {due.slice(11)}</b>, {leftText(iso)}
         </span>
       ) : (
-        'Chưa đặt hạn, học sinh sẽ thấy "Không có hạn"'
+        t('Chưa đặt hạn, học sinh sẽ thấy "Không có hạn"')
       )}
     </p>
   );
@@ -69,10 +69,10 @@ export function DueField({ value, onChange }: { value: string; onChange: (v: str
   const days = useSettings().data?.teachingDays ?? [];
   return (
     <div className="grid gap-1.5">
-      <Field label="Hạn nộp" error={dueError(value)} group>
-        <DatePicker label="Hạn nộp" withTime value={value} onChange={onChange} invalid={!!dueError(value)} />
+      <Field label={t('Hạn nộp')} error={dueError(value)} group>
+        <DatePicker label={t('Hạn nộp')} withTime value={value} onChange={onChange} invalid={!!dueError(value)} />
       </Field>
-      <div className="flex flex-wrap gap-1" role="group" aria-label="Chọn nhanh hạn nộp">
+      <div className="flex flex-wrap gap-1" role="group" aria-label={t('Chọn nhanh hạn nộp')}>
         {duePresets(days).map((p) => (
           <button key={p.label} type="button" aria-pressed={value === p.value} title={p.value ? `${fmtYmd(p.value.slice(0, 10))} ${p.value.slice(11)}` : undefined} onClick={() => onChange(p.value)} className={cx(pill(value === p.value), '!px-1.5')}>
             {p.label}
@@ -103,21 +103,21 @@ export function AssignFields({ value, onChange }: { value: AssignOptions; onChan
       <div>
         <Segmented
           small
-          label="Loại bài"
+          label={t('Loại bài')}
           value={value.kind}
           onChange={(v) => set('kind', v)}
           options={[
-            { value: 'homework', label: 'Bài về nhà' },
-            { value: 'classwork', label: 'Làm trên lớp' },
+            { value: 'homework', label: t('Bài về nhà') },
+            { value: 'classwork', label: t('Làm trên lớp') },
           ]}
         />
       </div>
       <DueField value={value.due} onChange={(v) => set('due', v)} />
       <div className="flex flex-wrap justify-between">
-        <CheckRow checked={value.allowPause} onChange={(v) => set('allowPause', v)} label="Cho phép tạm dừng" hint="Khi tạm dừng, đề bị ẩn và đồng hồ dừng. Nên tắt với bài kiểm tra." />
-        <CheckRow checked={value.oralReview} onChange={(v) => set('oralReview', v)} label="Hỏi lại một câu" hint="Đầu buổi sau, thầy/cô chọn một câu em đã làm đúng và nhờ em giải thích lại cách làm." />
+        <CheckRow checked={value.allowPause} onChange={(v) => set('allowPause', v)} label={t('Cho phép tạm dừng')} hint={t('Khi tạm dừng, đề bị ẩn và đồng hồ dừng. Nên tắt với bài kiểm tra.')} />
+        <CheckRow checked={value.oralReview} onChange={(v) => set('oralReview', v)} label={t('Hỏi lại một câu')} hint={t('Đầu buổi sau, thầy/cô chọn một câu em đã làm đúng và nhờ em giải thích lại cách làm.')} />
       </div>
-      <TextInput aria-label="Lời nhắn cho học sinh" placeholder="Lời nhắn cho học sinh" value={value.note} onChange={(e) => set('note', e.target.value)} maxLength={500} />
+      <TextInput aria-label={t('Lời nhắn cho học sinh')} placeholder={t('Lời nhắn cho học sinh')} value={value.note} onChange={(e) => set('note', e.target.value)} maxLength={500} />
     </>
   );
 }
@@ -132,12 +132,12 @@ export function StudentPicker({ picked, onChange, enabled = true }: { picked: Re
   };
   const all = list.length > 0 && picked.size === list.length;
   return (
-    <div role="group" aria-label="Học sinh">
+    <div role="group" aria-label={t('Học sinh')}>
       <div className="mb-1 flex items-center justify-between">
-        <span className="text-sm font-medium">Học sinh</span>
+        <span className="text-sm font-medium">{t('Học sinh')}</span>
         {list.length > 1 && (
           <button type="button" className="min-h-6 rounded px-1 text-[13px] font-semibold text-primary hover:underline pointer-coarse:min-h-11" onClick={() => onChange(all ? new Set() : new Set(list.map((s) => s.id)))}>
-            {all ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
+            {all ? t('Bỏ chọn tất cả') : t('Chọn tất cả')}
           </button>
         )}
       </div>
@@ -146,7 +146,7 @@ export function StudentPicker({ picked, onChange, enabled = true }: { picked: Re
       ) : students.isError ? (
         <ErrorState message={students.error.message} onRetry={() => void students.refetch()} />
       ) : list.length === 0 ? (
-        <EmptyState title="Chưa có học sinh" hint="Thêm học sinh trước khi giao bài." action={<LinkButton to="/t/students">Đến mục Học sinh</LinkButton>} />
+        <EmptyState title={t('Chưa có học sinh')} hint={t('Thêm học sinh trước khi giao bài.')} action={<LinkButton to="/t/students">{t('Đến mục Học sinh')}</LinkButton>} />
       ) : (
         <>
           <ul className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto p-0.5">

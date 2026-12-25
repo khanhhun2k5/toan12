@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Sparkle, WarningCircle } from '../../components/icons';
-import { LEVEL_LABELS, type Level, type QuestionInput } from '@toan12/shared';
+import { LEVEL_LABELS, type Level, type QuestionInput, t } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { Button, Field, FormErrors, Select, TextArea, TextInput } from '../../components/ui';
 
@@ -41,9 +41,9 @@ export function AiPanel({ defaultTopic, onGenerated }: { defaultTopic: string; o
     return (
       <div className="grid gap-2">
         <h2 className="flex items-center gap-2 text-lg font-bold">
-          <Sparkle size={22} weight="fill" className="text-primary" aria-hidden /> Sinh câu hỏi bằng AI
+          <Sparkle size={22} weight="fill" className="text-primary" aria-hidden />{t(' Sinh câu hỏi bằng AI')}
         </h2>
-        <p>Chưa bật: cần khoá Gemini (miễn phí tại Google AI Studio). Chạy lệnh sau trong thư mục backend rồi deploy lại:</p>
+        <p>{t('Chưa bật: cần khoá Gemini (miễn phí tại Google AI Studio). Chạy lệnh sau trong thư mục backend rồi deploy lại:')}</p>
         <code className="rounded-lg bg-bg px-3 py-2 font-mono text-sm">npx wrangler secret put GEMINI_API_KEY</code>
       </div>
     );
@@ -53,29 +53,29 @@ export function AiPanel({ defaultTopic, onGenerated }: { defaultTopic: string; o
       <div className="flex flex-wrap items-center justify-between gap-2">
         {s && (
           <span className="text-sm text-muted tnum">
-            {s.model}, còn {left}/{s.limit} lượt hôm nay
+            {t('{0}, còn {1}/{2} lượt hôm nay', s.model, left, s.limit)}
           </span>
         )}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Chủ đề">
-          <TextInput list="ai-topic-list" value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={120} placeholder="Ví dụ: Phương trình mặt cầu" />
+        <Field label={t('Chủ đề')}>
+          <TextInput list="ai-topic-list" value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={120} placeholder={t('Ví dụ: Phương trình mặt cầu')} />
           <datalist id="ai-topic-list">
             {topics.data?.topics.map((t) => <option key={t.topic} value={t.topic} />)}
           </datalist>
         </Field>
-        <Field label="Dạng bài (không bắt buộc)">
-          <TextInput list="ai-sub-list" value={subtopic} onChange={(e) => setSubtopic(e.target.value)} maxLength={120} placeholder="Ví dụ: Tìm tâm và bán kính" />
+        <Field label={t('Dạng bài (không bắt buộc)')}>
+          <TextInput list="ai-sub-list" value={subtopic} onChange={(e) => setSubtopic(e.target.value)} maxLength={120} placeholder={t('Ví dụ: Tìm tâm và bán kính')} />
           <datalist id="ai-sub-list">
             {topics.data?.topics.find((t) => t.topic === topic.trim())?.subtopics.map((st) => <option key={st.subtopic} value={st.subtopic} />)}
           </datalist>
         </Field>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {count('Trắc nghiệm', mcq, setMcq)}
-        {count('Đúng/sai', tf, setTf)}
-        {count('Trả lời ngắn', short, setShort)}
-        <Field label="Mức độ">
+        {count(t('Trắc nghiệm'), mcq, setMcq)}
+        {count(t('Đúng/sai'), tf, setTf)}
+        {count(t('Trả lời ngắn'), short, setShort)}
+        <Field label={t('Mức độ')}>
           <Select value={level} onChange={(e) => setLevel(Number(e.target.value) as Level)}>
             {([1, 2, 3, 4] as Level[]).map((l) => (
               <option key={l} value={l}>
@@ -85,20 +85,20 @@ export function AiPanel({ defaultTopic, onGenerated }: { defaultTopic: string; o
           </Select>
         </Field>
       </div>
-      <Field label="Yêu cầu thêm (không bắt buộc)">
-        <TextArea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} placeholder="Ví dụ: có 1 câu bài toán thực tế; tránh số quá lẻ" />
+      <Field label={t('Yêu cầu thêm (không bắt buộc)')}>
+        <TextArea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} placeholder={t('Ví dụ: có 1 câu bài toán thực tế; tránh số quá lẻ')} />
       </Field>
       <p className="flex gap-2 text-sm text-warn">
         <WarningCircle size={18} weight="fill" className="mt-0.5 shrink-0" aria-hidden />
-        AI có thể ra đáp án sai. Câu sinh ra chưa được lưu: thầy/cô đọc lại từng câu, sửa nếu cần rồi mới lưu.
+        {t('AI có thể ra đáp án sai. Câu sinh ra chưa được lưu: thầy/cô đọc lại từng câu, sửa nếu cần rồi mới lưu.')}
       </p>
       {gen.error && <FormErrors error={gen.error} />}
       <div className="flex flex-wrap items-center gap-3">
         <Button onClick={() => gen.mutate()} loading={gen.isPending} disabled={!topic.trim() || total < 1 || total > MAX || left === 0}>
-          <Sparkle size={18} aria-hidden /> Sinh {total} câu
+          <Sparkle size={18} aria-hidden />{t(' Sinh {0} câu', total)}
         </Button>
-        {total > MAX && <span className="text-sm text-bad">Mỗi lần tối đa {MAX} câu.</span>}
-        {gen.isPending && <span className="text-sm text-muted">AI đang soạn, thường mất 20 đến 60 giây...</span>}
+        {total > MAX && <span className="text-sm text-bad">{t('Mỗi lần tối đa {0} câu.', MAX)}</span>}
+        {gen.isPending && <span className="text-sm text-muted">{t('AI đang soạn, thường mất 20 đến 60 giây...')}</span>}
       </div>
     </div>
   );

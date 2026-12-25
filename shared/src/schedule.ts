@@ -1,5 +1,7 @@
 // Lịch dạy cố định hằng tuần của gia sư. Thứ đánh số 1 (Thứ hai) đến 7 (Chủ nhật).
 
+import { t } from './i18n';
+
 export interface TeachingDay {
   day: number;
   /** Giờ bắt đầu HH:MM (24 giờ), null = chưa định giờ */
@@ -11,8 +13,8 @@ export const DEFAULT_TEACHING_DAYS: TeachingDay[] = [
   { day: 4, time: null },
 ];
 
-export const WEEKDAYS_SHORT = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-export const WEEKDAYS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
+export const WEEKDAYS_SHORT = [t('T2'), t('T3'), t('T4'), t('T5'), t('T6'), t('T7'), t('CN')];
+export const WEEKDAYS = [t('Thứ Hai'), t('Thứ Ba'), t('Thứ Tư'), t('Thứ Năm'), t('Thứ Sáu'), t('Thứ Bảy'), t('Chủ Nhật')];
 /** Ngày còn được nhắc "chưa ghi": đủ để bắt buổi quên, không báo nhầm các tháng cũ trước khi có lịch */
 const REMIND_DAYS = 14;
 

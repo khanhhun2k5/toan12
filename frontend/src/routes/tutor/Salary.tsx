@@ -2,7 +2,7 @@
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, Receipt, Wallet, CalendarCheck, CheckCircle, Hourglass, User, UsersThree } from '../../components/icons';
-import { formatVnd, monthLabel, vnMonth, type SalaryMonth, type SalaryRow } from '@toan12/shared';
+import { formatVnd, monthLabel, vnMonth, type SalaryMonth, type SalaryRow, t } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { useClearParams, useCopy, useNoScroll, useParamState } from '../../lib/hooks';
 import { Async, Button, Card, EmptyState, IconButton, Skeleton, Switch, SectionTitle, Stat } from '../../components/ui';
@@ -12,8 +12,7 @@ import { PayMark, PaymentGrid, PaymentLegend, oldDebt, payState } from '../../co
 import { useToast } from '../../components/Toast';
 
 function feeMessage(month: string, fee: number, r: SalaryRow): string {
-  const [y, m] = month.split('-');
-  return `Học phí tháng ${Number(m)}/${y} của em ${r.studentName}: ${r.sessions} buổi × ${formatVnd(fee)} = ${formatVnd(r.amount)}`;
+  return t('Học phí {0} của em {1}: {2} buổi × {3} = {4}', monthLabel(month, true), r.studentName, r.sessions, formatVnd(fee), formatVnd(r.amount));
 }
 
 export function Salary() {
@@ -31,7 +30,7 @@ export function Salary() {
   const mark = (m: string) => {
     const states = history.map((r) => r.months.find((x) => x.month === m)).map((x) => x && payState(x));
     const state = states.includes('due') ? 'due' : states.includes('open') ? 'open' : states.includes('paid') ? 'paid' : null;
-    return state && { icon: <PayMark state={state} size={14} />, text: { due: 'chưa thu đủ', open: 'đang trong tháng', paid: 'đã thu đủ' }[state] };
+    return state && { icon: <PayMark state={state} size={14} />, text: { due: t('chưa thu đủ'), open: t('đang trong tháng'), paid: t('đã thu đủ') }[state] };
   };
   // Mọi em từng học trong 12 tháng, cộng các em có buổi ở tháng đang xem (tháng cũ hơn 12 tháng)
   const names = [...new Map([...(hist.data?.students ?? []), ...(q.data?.rows ?? [])].map((r) => [r.studentId, r.studentName]))].sort((a, b) => a[1].localeCompare(b[1], 'vi'));
@@ -60,7 +59,7 @@ export function Salary() {
   return (
     <Page
       icon={Wallet}
-      title="Lương"
+      title={t('Lương')}
       panel={{
         active: Number(!!student),
         onClear: clear,
@@ -70,43 +69,43 @@ export function Salary() {
               <MonthTiles month={month} onChange={setMonth} mark={mark} />
             </div>
             <Slicer
-              label="Học sinh"
+              label={t('Học sinh')}
               value={student}
               onChange={setStudent}
-              options={[{ value: '', label: 'Tất cả', icon: <UsersThree size={16} aria-hidden /> }, ...names.map(([id, name]) => ({ value: id, label: name, icon: <User size={16} aria-hidden /> }))]}
+              options={[{ value: '', label: t('Tất cả'), icon: <UsersThree size={16} aria-hidden /> }, ...names.map(([id, name]) => ({ value: id, label: name, icon: <User size={16} aria-hidden /> }))]}
             />
           </>
         ),
       }}
     >
       <PhoneMonth month={month} onChange={setMonth} />
-      <Async q={q} skeleton={<div className="grid gap-3 sm:grid-cols-3" role="status" aria-label="Đang tải"><Skeleton className="h-20" /><Skeleton className="h-20" /><Skeleton className="h-20" /></div>}>
+      <Async q={q} skeleton={<div className="grid gap-3 sm:grid-cols-3" role="status" aria-label={t('Đang tải')}><Skeleton className="h-20" /><Skeleton className="h-20" /><Skeleton className="h-20" /></div>}>
         {(s) => {
           const list = s.rows.filter((r) => !student || r.studentId === student).sort((a, b) => Number(a.paid) - Number(b.paid)); // chưa đóng lên trước
           const sum = (rows: SalaryRow[]) => rows.reduce((n, r) => n + r.amount, 0);
           const total = sum(list);
           const got = sum(list.filter((r) => r.paid));
           const sessions = list.reduce((n, r) => n + r.sessions, 0);
-          const toggle = (r: SalaryRow) => <Switch checked={r.paid} onChange={(v) => pay.mutate({ studentId: r.studentId, paid: v })} label={`Đã thanh toán, ${r.studentName}`} />;
+          const toggle = (r: SalaryRow) => <Switch checked={r.paid} onChange={(v) => pay.mutate({ studentId: r.studentId, paid: v })} label={t('Đã thanh toán, {0}', r.studentName)} />;
           const report = (r: SalaryRow) => (
             <Link to={`/t/report/${r.studentId}/${s.month}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-primary hover:bg-primary-soft pointer-coarse:h-11">
-              <Receipt size={18} aria-hidden /> Báo cáo
+              <Receipt size={18} aria-hidden />{t(' Báo cáo')}
             </Link>
           );
           return (
             <>
               <div className="grid shrink-0 grid-cols-2 gap-3 max-sm:[&>:first-child]:col-span-2 sm:grid-cols-3">
-                <Stat icon={Wallet} label={`Thu nhập ${monthLabel(s.month).toLowerCase()}`} value={formatVnd(total)} hint={`${sessions} buổi, ${formatVnd(s.feePerSession)} mỗi buổi`} />
-                <Stat icon={CheckCircle} label="Đã thu" value={formatVnd(got)} hint={`${total ? Math.round((got / total) * 100) : 0}% thu nhập trong tháng`} />
-                <Stat icon={Hourglass} label="Còn phải thu" value={formatVnd(total - got)} hint={`${list.filter((r) => !r.paid && r.amount > 0).length} học sinh chưa thanh toán`} />
+                <Stat icon={Wallet} label={t('Thu nhập {0}', monthLabel(s.month, true))} value={formatVnd(total)} hint={t('{0} buổi, {1} mỗi buổi', sessions, formatVnd(s.feePerSession))} />
+                <Stat icon={CheckCircle} label={t('Đã thu')} value={formatVnd(got)} hint={t('{0}% thu nhập trong tháng', total ? Math.round((got / total) * 100) : 0)} />
+                <Stat icon={Hourglass} label={t('Còn phải thu')} value={formatVnd(total - got)} hint={t('{0} học sinh chưa thanh toán', list.filter((r) => !r.paid && r.amount > 0).length)} />
               </div>
               <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
                 <Card className="flex min-w-0 flex-col fit:min-h-0">
-                  <SectionTitle icon={Receipt}>Học phí từng học sinh</SectionTitle>
+                  <SectionTitle icon={Receipt}>{t('Học phí từng học sinh')}</SectionTitle>
                   {list.length === 0 ? (
-                    <EmptyState title={student ? 'Tháng này em chưa có buổi học' : 'Tháng này chưa có buổi học'} hint="Ghi buổi học ở mục Buổi học, lương sẽ tự tính ở đây." />
+                    <EmptyState title={student ? t('Tháng này em chưa có buổi học') : t('Tháng này chưa có buổi học')} hint={t('Ghi buổi học ở mục Buổi học, lương sẽ tự tính ở đây.')} />
                   ) : (
-                    <Fit items={list} row={48} head={30} unit="học sinh" resetKey={month + student}>
+                    <Fit items={list} row={48} head={30} unit={t('học sinh')} resetKey={month + student}>
                       {(slice) =>
                         !fit ? (
                           <ul>
@@ -116,13 +115,13 @@ export function Salary() {
                                   <div className="min-w-0">
                                     <p className="font-semibold">{r.studentName}</p>
                                     <p className="text-sm text-muted tnum">
-                                      {r.sessions} buổi × {formatVnd(s.feePerSession)}
+                                      {t('{0} buổi × {1}', r.sessions, formatVnd(s.feePerSession))}
                                     </p>
                                   </div>
                                   <p className="shrink-0 text-lg font-bold tnum">{formatVnd(r.amount)}</p>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  {toggle(r)} <span className="mr-auto text-sm">Đã thu</span>
+                                  {toggle(r)} <span className="mr-auto text-sm">{t('Đã thu')}</span>
                                   {report(r)}
                                   <CopyMessage text={feeMessage(s.month, s.feePerSession, r)} />
                                 </div>
@@ -133,12 +132,12 @@ export function Salary() {
                           <table className="w-full table-fixed text-left text-sm">
                             <thead className="text-xs text-muted">
                               <tr className="h-[30px]">
-                                <th className="font-medium">Học sinh</th>
-                                <th className="w-14 font-medium">Số buổi</th>
-                                <th className="w-28 pr-3 text-right font-medium">Thành tiền</th>
-                                <th className="w-16 font-medium">Đã thu</th>
+                                <th className="font-medium">{t('Học sinh')}</th>
+                                <th className="w-14 font-medium">{t('Số buổi')}</th>
+                                <th className="w-28 pr-3 text-right font-medium">{t('Thành tiền')}</th>
+                                <th className="w-16 font-medium">{t('Đã thu')}</th>
                                 <th className="w-38">
-                                  <span className="sr-only">Báo cáo và tin nhắn</span>
+                                  <span className="sr-only">{t('Báo cáo và tin nhắn')}</span>
                                 </th>
                               </tr>
                             </thead>
@@ -167,7 +166,7 @@ export function Salary() {
                   )}
                 </Card>
                 <Card className="flex min-w-0 flex-col fit:min-h-0">
-                  <SectionTitle icon={CalendarCheck}>Thu học phí theo tháng</SectionTitle>
+                  <SectionTitle icon={CalendarCheck}>{t('Thu học phí theo tháng')}</SectionTitle>
                   <Async q={hist} skeleton={<Skeleton className="h-40" />}>
                     {(h) => (
                       <>
@@ -190,7 +189,7 @@ function CopyMessage({ text }: { text: string }) {
   const { copied, copy } = useCopy();
   const I = copied ? Check : Copy;
   return (
-    <IconButton label={copied ? 'Đã chép tin nhắn' : 'Sao chép tin nhắn báo học phí'} className="!size-9 pointer-coarse:!size-11" onClick={() => void copy(text)}>
+    <IconButton label={copied ? t('Đã chép tin nhắn') : t('Sao chép tin nhắn báo học phí')} className="!size-9 pointer-coarse:!size-11" onClick={() => void copy(text)}>
       <I size={18} className={copied ? 'text-good' : undefined} aria-hidden />
     </IconButton>
   );

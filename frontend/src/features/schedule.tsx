@@ -1,14 +1,14 @@
 // Lịch dạy cố định hằng tuần: đọc từ cài đặt, sửa ở trang Buổi học hoặc Cài đặt.
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { WEEKDAYS, WEEKDAYS_SHORT, type TeachingDay } from '@toan12/shared';
+import { WEEKDAYS, WEEKDAYS_SHORT, type TeachingDay, t } from '@toan12/shared';
 import { api } from '../lib/api';
 import { TimeSelect } from '../components/DatePicker';
 import { Async, Button, FormErrors, Skeleton, cx } from '../components/ui';
 import { useToast } from '../components/Toast';
 
 export const useSettings = () => useQuery({ queryKey: ['settings'], queryFn: api.settings.get });
-export const scheduleText = (days: TeachingDay[]) => (days.length ? days.map((d) => WEEKDAYS_SHORT[d.day - 1] + (d.time ? ` ${d.time}` : '')).join(', ') : 'Chưa đặt');
+export const scheduleText = (days: TeachingDay[]) => (days.length ? days.map((d) => WEEKDAYS_SHORT[d.day - 1] + (d.time ? ` ${d.time}` : '')).join(', ') : t('Chưa đặt'));
 
 export function ScheduleForm({ onSaved }: { onSaved?: () => void }) {
   const qc = useQueryClient();
@@ -22,7 +22,7 @@ export function ScheduleForm({ onSaved }: { onSaved?: () => void }) {
     mutationFn: () => api.settings.update({ teachingDays: days ?? [] }),
     onSuccess: (s) => {
       qc.setQueryData(['settings'], s);
-      toast.success('Đã lưu lịch dạy cố định.');
+      toast.success(t('Đã lưu lịch dạy cố định.'));
       onSaved?.();
     },
   });
@@ -32,7 +32,7 @@ export function ScheduleForm({ onSaved }: { onSaved?: () => void }) {
     <Async q={q} skeleton={<Skeleton className="h-24" />}>
       {() => (
         <div className="grid gap-3">
-          <div role="group" aria-label="Các thứ có dạy" className="grid grid-cols-7 gap-1">
+          <div role="group" aria-label={t('Các thứ có dạy')} className="grid grid-cols-7 gap-1">
             {WEEKDAYS_SHORT.map((label, i) => {
               const on = list.some((d) => d.day === i + 1);
               return (
@@ -51,15 +51,15 @@ export function ScheduleForm({ onSaved }: { onSaved?: () => void }) {
           </div>
           {list.map((d) => (
             <div key={d.day} className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium">{WEEKDAYS[d.day - 1]}, giờ bắt đầu</span>
-              <TimeSelect optional label={`Giờ bắt đầu ${WEEKDAYS[d.day - 1]}`} value={d.time ?? ''} onChange={(t) => setDays(list.map((x) => (x.day === d.day ? { ...x, time: t || null } : x)))} />
+              <span className="text-sm font-medium">{t('{0}, giờ bắt đầu', WEEKDAYS[d.day - 1])}</span>
+              <TimeSelect optional label={t('Giờ bắt đầu {0}', WEEKDAYS[d.day - 1])} value={d.time ?? ''} onChange={(t) => setDays(list.map((x) => (x.day === d.day ? { ...x, time: t || null } : x)))} />
             </div>
           ))}
-          <p className="text-sm text-muted">Tuần nào đổi ngày, cứ ghi buổi vào ngày thật.</p>
+          <p className="text-sm text-muted">{t('Tuần nào đổi ngày, cứ ghi buổi vào ngày thật.')}</p>
           <FormErrors error={save.error} />
           <div>
             <Button onClick={() => save.mutate()} loading={save.isPending}>
-              Lưu lịch dạy
+              {t('Lưu lịch dạy')}
             </Button>
           </div>
         </div>

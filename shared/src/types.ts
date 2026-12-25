@@ -1,6 +1,7 @@
 // Kiểu dữ liệu dùng chung giữa backend (Workers) và frontend (React).
 // Đây là "hợp đồng API": đổi ở đây thì cả hai phía phải đổi theo.
 
+import { t } from './i18n';
 import type { ClassRow } from './analytics';
 
 export type Role = 'tutor' | 'parent' | 'student';
@@ -36,16 +37,16 @@ export const CHOICES: readonly Choice[] = ['A', 'B', 'C', 'D'];
 /** 1 Nhận biết, 2 Thông hiểu, 3 Vận dụng, 4 Vận dụng cao */
 export type Level = 1 | 2 | 3 | 4;
 export const LEVEL_LABELS: Record<Level, string> = {
-  1: 'Nhận biết',
-  2: 'Thông hiểu',
-  3: 'Vận dụng',
-  4: 'Vận dụng cao',
+  1: t('Nhận biết'),
+  2: t('Thông hiểu'),
+  3: t('Vận dụng'),
+  4: t('Vận dụng cao'),
 };
 
 export const TYPE_LABELS: Record<QuestionType, string> = {
-  mcq: 'Trắc nghiệm 4 phương án',
-  tf: 'Đúng / Sai',
-  short: 'Trả lời ngắn',
+  mcq: t('Trắc nghiệm 4 phương án'),
+  tf: t('Đúng / Sai'),
+  short: t('Trả lời ngắn'),
 };
 
 /** Đáp án đúng theo từng dạng. */
@@ -151,17 +152,17 @@ export type AssignmentKind = 'homework' | 'classwork';
 export type AssignmentStatus = 'pending' | 'in_progress' | 'submitted' | 'late' | 'overdue';
 
 export const STATUS_LABELS: Record<AssignmentStatus, string> = {
-  pending: 'Chưa làm',
-  in_progress: 'Đang làm',
-  submitted: 'Đã nộp',
-  late: 'Nộp trễ',
-  overdue: 'Quá hạn',
+  pending: t('Chưa làm'),
+  in_progress: t('Đang làm'),
+  submitted: t('Đã nộp'),
+  late: t('Nộp trễ'),
+  overdue: t('Quá hạn'),
 };
 
 export const ORAL_OUTCOMES = {
-  independent: 'Tự làm được',
-  prompted: 'Cần gợi ý',
-  revisit: 'Cần ôn lại',
+  independent: t('Tự làm được'),
+  prompted: t('Cần gợi ý'),
+  revisit: t('Cần ôn lại'),
 } as const;
 
 export type OralOutcome = keyof typeof ORAL_OUTCOMES;
@@ -276,10 +277,10 @@ export interface AttemptResult {
 export type IntegrityKind = 'hidden' | 'blur' | 'fullscreen_exit' | 'copy';
 
 export const INTEGRITY_LABELS: Record<IntegrityKind, string> = {
-  hidden: 'Rời tab / thu nhỏ trình duyệt',
-  blur: 'Chuyển sang cửa sổ khác',
-  fullscreen_exit: 'Thoát chế độ toàn màn hình',
-  copy: 'Cố sao chép nội dung đề',
+  hidden: t('Rời tab / thu nhỏ trình duyệt'),
+  blur: t('Chuyển sang cửa sổ khác'),
+  fullscreen_exit: t('Thoát chế độ toàn màn hình'),
+  copy: t('Cố sao chép nội dung đề'),
 };
 
 /** Sự kiện học sinh gửi lên. awayMs null = chưa quay lại hoặc không áp dụng. */

@@ -1,10 +1,10 @@
 // Trang làm bài tập trung: đếm ngược, tự lưu nháp (debounce 3 s + localStorage), tự nộp khi hết giờ,
 // giám sát rời trang / sao chép (cảnh báo học sinh, ghi nhật ký cho gia sư).
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowsOut, CaretLeft, CaretRight, CheckCircle, CloudArrowUp, PauseCircle, PlayCircle, ShieldCheck, Timer, WarningCircle } from '../../components/icons';
-import { INTEGRITY_LABELS, emptyAnswer, isAnswered, type AttemptStart, type IntegrityKind, type QuestionForStudent, type QuestionType, type StudentAnswer } from '@toan12/shared';
+import { INTEGRITY_LABELS, emptyAnswer, isAnswered, type AttemptStart, type IntegrityKind, type QuestionForStudent, type QuestionType, type StudentAnswer, t } from '@toan12/shared';
 import { api, ApiError } from '../../lib/api';
 import { fmtClock, fmtDuration } from '../../lib/format';
 import { useNow } from '../../lib/hooks';
@@ -18,15 +18,15 @@ import { useToast } from '../../components/Toast';
 
 const DRAFT_KEY = (id: string) => `toan12:draft:${id}`;
 const WARNING_TITLES: Record<IntegrityKind, string> = {
-  hidden: 'Em vừa rời khỏi bài làm',
-  blur: 'Em vừa chuyển sang cửa sổ khác',
-  fullscreen_exit: 'Em vừa thoát toàn màn hình',
-  copy: 'Không sao chép đề được',
+  hidden: t('Em vừa rời khỏi bài làm'),
+  blur: t('Em vừa chuyển sang cửa sổ khác'),
+  fullscreen_exit: t('Em vừa thoát toàn màn hình'),
+  copy: t('Không sao chép đề được'),
 };
 const SECTIONS: { type: QuestionType; title: string; hint: string }[] = [
-  { type: 'mcq', title: 'Phần I. Trắc nghiệm', hint: 'Chọn một phương án đúng.' },
-  { type: 'tf', title: 'Phần II. Đúng hoặc sai', hint: 'Mỗi câu có 4 mệnh đề, chọn Đúng hoặc Sai cho từng mệnh đề.' },
-  { type: 'short', title: 'Phần III. Trả lời ngắn', hint: 'Điền đáp án vào 4 ô, tối đa 4 ký tự.' },
+  { type: 'mcq', title: t('Phần I. Trắc nghiệm'), hint: t('Chọn một phương án đúng.') },
+  { type: 'tf', title: t('Phần II. Đúng hoặc sai'), hint: t('Mỗi câu có 4 mệnh đề, chọn Đúng hoặc Sai cho từng mệnh đề.') },
+  { type: 'short', title: t('Phần III. Trả lời ngắn'), hint: t('Điền đáp án vào 4 ô, tối đa 4 ký tự.') },
 ];
 
 interface Draft {
@@ -80,7 +80,7 @@ export default function DoExam() {
       <div className="mx-auto max-w-xl p-6">
         <ErrorState message={e instanceof Error ? e.message : undefined} onRetry={() => void q.refetch()} />
         <a href="/s" className="mt-4 inline-block font-semibold text-primary hover:underline">
-          Về trang chủ
+          {t('Về trang chủ')}
         </a>
       </div>
     );
@@ -99,7 +99,7 @@ function PausedScreen({ data, onResumed }: { data: AttemptStart; onResumed: (d: 
   const [busy, setBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    document.title = `Đang tạm dừng: ${data.examTitle}`;
+    document.title = t('Đang tạm dừng: {0}', data.examTitle);
     heading.current?.focus();
     void qc.invalidateQueries({ queryKey: ['assignments'] });
   }, [data.examTitle, qc]);
@@ -121,29 +121,29 @@ function PausedScreen({ data, onResumed }: { data: AttemptStart; onResumed: (d: 
         <PauseCircle size={56} weight="duotone" className="text-primary" aria-hidden />
         <div>
           <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold outline-none">
-            Bài đang tạm dừng
+            {t('Bài đang tạm dừng')}
           </h1>
           <p className="mt-1 text-muted">{data.examTitle}</p>
         </div>
         <dl className="grid w-full grid-cols-2 gap-3">
           <div className="rounded-xl bg-bg p-3">
-            <dt className="text-sm text-muted">Đã làm</dt>
+            <dt className="text-sm text-muted">{t('Đã làm')}</dt>
             <dd className="text-xl font-bold tnum">
-              {data.answeredCount}/{data.questionCount} câu
+              {t('{0}/{1} câu', data.answeredCount, data.questionCount)}
             </dd>
           </div>
           <div className="rounded-xl bg-bg p-3">
-            <dt className="text-sm text-muted">Thời gian còn lại</dt>
-            <dd className="text-xl font-bold tnum">{left === null ? 'Không giới hạn' : fmtClock(left)}</dd>
+            <dt className="text-sm text-muted">{t('Thời gian còn lại')}</dt>
+            <dd className="text-xl font-bold tnum">{left === null ? t('Không giới hạn') : fmtClock(left)}</dd>
           </div>
         </dl>
-        <p>Câu trả lời của em đã được lưu. Đồng hồ làm bài đang dừng, còn hạn nộp thầy/cô giao vẫn giữ nguyên.</p>
+        <p>{t('Câu trả lời của em đã được lưu. Đồng hồ làm bài đang dừng, còn hạn nộp thầy/cô giao vẫn giữ nguyên.')}</p>
         <FormErrors error={error} />
         <div className="grid w-full gap-2">
           <Button onClick={() => void resume()} loading={busy}>
-            <PlayCircle size={22} weight="fill" aria-hidden /> Làm tiếp
+            <PlayCircle size={22} weight="fill" aria-hidden />{t(' Làm tiếp')}
           </Button>
-          <LinkButton to="/s">Về trang chủ, làm tiếp sau</LinkButton>
+          <LinkButton to="/s">{t('Về trang chủ, làm tiếp sau')}</LinkButton>
         </div>
       </Card>
     </main>
@@ -151,6 +151,16 @@ function PausedScreen({ data, onResumed }: { data: AttemptStart; onResumed: (d: 
 }
 
 type SaveState = 'saved' | 'dirty' | 'saving' | 'error';
+
+type ExamView = 'all' | 'one';
+const VIEW_KEY = 'toan12:exam-view';
+const readView = (): ExamView => {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'one' ? 'one' : 'all';
+  } catch {
+    return 'all';
+  }
+};
 
 function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d: AttemptStart) => void; onStale: () => void }) {
   const navigate = useNavigate();
@@ -172,7 +182,7 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
   const stale = useRef(onStale);
   stale.current = onStale;
   useEffect(() => {
-    document.title = `${data.examTitle} | Toán 12`;
+    document.title = t('{0} | Toán 12', data.examTitle);
   }, [data.examTitle]);
 
   // Sắp xếp theo phần, đánh số liên tục
@@ -265,7 +275,7 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
         navigate(`/s/result/${attemptId}`, { replace: true });
         return true;
       }
-      if (!opts.silent) toast.error(e instanceof Error ? e.message : 'Nộp bài chưa được, em thử lại nhé.');
+      if (!opts.silent) toast.error(e instanceof Error ? e.message : t('Nộp bài chưa được, em thử lại nhé.'));
       guard.resume();
       setSubmitting(false);
       setConfirm(false);
@@ -289,7 +299,7 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
       setAskPause(false);
       if (e instanceof ApiError && e.status === 409) void submit();
       else {
-        toast.error(e instanceof ApiError && e.status === 403 ? e.message : 'Chưa tạm dừng được nên đồng hồ vẫn chạy. Em kiểm tra mạng rồi thử lại nhé.');
+        toast.error(e instanceof ApiError && e.status === 403 ? e.message : t('Chưa tạm dừng được nên đồng hồ vẫn chạy. Em kiểm tra mạng rồi thử lại nhé.'));
         void flush();
       }
     }
@@ -306,11 +316,11 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
     autoSubmitting.current = true;
     let cancelled = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
-    toast.success('Đã hết giờ, đang nộp bài của em...');
+    toast.success(t('Đã hết giờ, đang nộp bài của em...'));
     const attempt = async (n: number) => {
       if (cancelled) return;
       if (await submit({ silent: true })) return;
-      toast.error('Chưa nộp được vì lỗi mạng. Hệ thống sẽ tự thử lại, em đừng đóng trang nhé.');
+      toast.error(t('Chưa nộp được vì lỗi mạng. Hệ thống sẽ tự thử lại, em đừng đóng trang nhé.'));
       retry = setTimeout(() => void attempt(n + 1), Math.min(30_000, 3000 * 2 ** n));
     };
     void attempt(0);
@@ -321,27 +331,54 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
     };
   }, [remainSec, submit, toast]);
 
-  // Mỗi lần một câu, không phải cuộn cả đề. Vào bài (hoặc làm tiếp) thì mở câu chưa làm đầu tiên.
+  // Hai cách xem: cuộn cả đề (mặc định) hoặc từng câu. Vào bài (hoặc làm tiếp) thì mở câu chưa làm đầu tiên.
+  const [view, setView] = useState<ExamView>(readView);
   const all = sections.flatMap((s) => s.items.map((x) => ({ ...x, section: s })));
   const [at, setAt] = useState(() => Math.max(0, all.findIndex((x) => !isAnswered(answersRef.current[x.question.id]))));
   const cur = all[at];
   const goTo = (i: number) => {
     setAt(i);
-    window.scrollTo(0, 0);
+    if (view === 'all') document.getElementById(`q-${i}`)?.scrollIntoView();
+    else window.scrollTo(0, 0);
   };
+  const changeView = () => {
+    const next = view === 'all' ? 'one' : 'all';
+    setView(next);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      /* bỏ qua */
+    }
+  };
+  // Mở chế độ cả đề: đưa tới câu đang làm, rồi đánh dấu câu đang xem khi cuộn
+  const startAt = useRef(at);
+  startAt.current = at;
+  useEffect(() => {
+    if (view !== 'all') return;
+    if (startAt.current > 0) document.getElementById(`q-${startAt.current}`)?.scrollIntoView();
+    const onScroll = () => {
+      const cards = [...document.querySelectorAll<HTMLElement>('[id^="q-"]')];
+      const atEnd = window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      const line = window.innerHeight * 0.4;
+      const passed = cards.filter((c) => c.getBoundingClientRect().top <= line).length;
+      setAt(atEnd ? cards.length - 1 : Math.max(0, passed - 1));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [view]);
 
   return (
-    <div className="flex min-h-dvh flex-col fit:h-dvh fit:overflow-hidden">
+    <div className={cx('flex min-h-dvh flex-col', view === 'one' && 'fit:h-dvh fit:overflow-hidden')}>
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2">
           <div className="flex min-w-0 items-center gap-2 max-sm:flex-1 max-sm:basis-32">
-            <a href="/s" aria-label="Thoát về trang chủ (bài được lưu tự động)" className="-ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-primary-soft">
+            <a href="/s" aria-label={t('Thoát về trang chủ (bài được lưu tự động)')} className="-ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-primary-soft">
               <ArrowLeft size={22} aria-hidden />
             </a>
             <div className="min-w-0">
               <h1 className="truncate text-lg font-bold max-sm:text-base">{data.examTitle}</h1>
               <p className="text-sm text-muted tnum">
-                {doneCount}/{total} câu
+                {t('{0}/{1} câu', doneCount, total)}
                 <SaveBadge s={save} />
               </p>
             </div>
@@ -349,33 +386,33 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             {guard.leaveCount > 0 && (
               <span
-                aria-label={`Đã rời trang ${guard.leaveCount} lần, gia sư xem được`}
+                aria-label={t('Đã rời trang {0} lần, gia sư xem được', guard.leaveCount)}
                 className="inline-flex items-center gap-1 rounded-xl bg-warn-soft px-2.5 py-1.5 text-sm font-semibold text-warn tnum"
               >
                 <WarningCircle size={18} weight="fill" aria-hidden />
                 <span aria-hidden>
-                  <span className="hidden sm:inline">Rời trang </span>
+                  <span className="hidden sm:inline">{t('Đã rời trang ')}</span>
                   {guard.leaveCount}
-                  <span className="hidden sm:inline"> lần</span>
+                  <span className="hidden sm:inline">{t(' lần')}</span>
                 </span>
               </span>
             )}
             {remainSec !== null && (
               <div
                 role="timer"
-                aria-label="Thời gian còn lại"
+                aria-label={t('Thời gian còn lại')}
                 className={cx('inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-lg font-bold tnum', remainSec <= 60 ? 'border-bad text-bad' : remainSec <= 300 ? 'border-warn text-warn' : 'border-line')}
               >
                 <Timer size={20} aria-hidden /> {fmtClock(remainSec)}
               </div>
             )}
             {data.allowPause && (
-              <Button variant="secondary" onClick={() => setAskPause(true)} disabled={submitting} aria-label="Tạm dừng làm bài" className="!px-3">
-                <PauseCircle size={22} aria-hidden /> <span className="hidden sm:inline">Tạm dừng</span>
+              <Button variant="secondary" onClick={() => setAskPause(true)} disabled={submitting} aria-label={t('Tạm dừng làm bài')} className="!px-3">
+                <PauseCircle size={22} aria-hidden /> <span className="hidden sm:inline">{t('Tạm dừng')}</span>
               </Button>
             )}
             <Button onClick={() => setConfirm(true)} loading={submitting}>
-              Nộp bài
+              {t('Nộp bài')}
             </Button>
           </div>
         </div>
@@ -386,7 +423,7 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
             onAt={goTo}
             items={all.map(({ question, number }) => {
               const done = isAnswered(answers[question.id]);
-              return { key: question.id, label: String(number), tone: done ? ('primary' as const) : ('none' as const), hint: done ? 'đã làm' : 'chưa làm' };
+              return { key: question.id, label: String(number), tone: done ? ('primary' as const) : ('none' as const), hint: done ? t('đã làm') : t('chưa làm') };
             })}
           />
         </div>
@@ -396,15 +433,40 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
         <div className="flex shrink-0 items-center gap-x-3 rounded-xl max-sm:text-[13px] max-sm:leading-snug bg-primary-soft px-3 py-1.5 text-sm">
           <ShieldCheck size={20} weight="fill" className="shrink-0 text-primary" aria-hidden />
           <p className="min-w-0 flex-1">
-            <span className="font-semibold">Bài làm có giám sát.</span> Mỗi lần em chuyển tab, mở ứng dụng khác hoặc sao chép đề, gia sư đều thấy.
+            <span className="font-semibold">{t('Bài làm có giám sát.')}</span>{t(' Mỗi lần em chuyển tab, mở ứng dụng khác hoặc sao chép đề, gia sư đều thấy.')}
           </p>
+          <Button variant="secondary" small onClick={changeView} className="shrink-0">
+            {view === 'all' ? t('Xem từng câu') : t('Xem cả đề')}
+          </Button>
           {guard.canFullscreen && !guard.fullscreen && (
-            <Button variant="secondary" small onClick={guard.enterFullscreen} aria-label="Toàn màn hình" title="Toàn màn hình" className="shrink-0">
-              <ArrowsOut size={18} aria-hidden /> <span className="hidden sm:inline">Toàn màn hình</span>
+            <Button variant="secondary" small onClick={guard.enterFullscreen} aria-label={t('Toàn màn hình')} title={t('Toàn màn hình')} className="shrink-0">
+              <ArrowsOut size={18} aria-hidden /> <span className="hidden sm:inline">{t('Toàn màn hình')}</span>
             </Button>
           )}
         </div>
-        {cur && (
+        {view === 'all' &&
+          all.map(({ question, number, section }, i) => (
+            <Fragment key={question.id}>
+              {section !== all[i - 1]?.section && (
+                <div className={cx(i > 0 && 'mt-4')}>
+                  <h2 className="text-xl font-bold">{section.title}</h2>
+                  <p className="text-muted">{section.hint}</p>
+                </div>
+              )}
+              <Card id={`q-${i}`} className="min-w-0 scroll-mt-40">
+                <QuestionView q={question} index={number} hideMeta hideOptions />
+                <div className="mt-3">
+                  <AnswerInput question={question} value={answers[question.id]} onChange={(a) => change(question.id, a)} />
+                </div>
+              </Card>
+            </Fragment>
+          ))}
+        {view === 'all' && (
+          <Button onClick={() => setConfirm(true)} loading={submitting} className="my-3 min-w-48 self-center">
+            {t('Nộp bài')}
+          </Button>
+        )}
+        {view === 'one' && cur && (
           <Card key={cur.question.id} className="flex min-w-0 flex-col fit:min-h-0 fit:flex-1">
             <p className="mb-2 shrink-0 text-sm text-muted">
               <b className="font-semibold text-ink">{cur.section.title}.</b> {cur.section.hint}
@@ -417,20 +479,22 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
             </div>
           </Card>
         )}
-        <div className="flex shrink-0 items-center justify-between gap-3 phone:sticky phone:bottom-0 phone:mt-auto phone:-mx-4 phone:-mb-3 phone:border-t phone:border-line phone:bg-surface phone:px-4 phone:pb-[max(0.5rem,env(safe-area-inset-bottom))] phone:pt-2 max-sm:[&>*]:flex-1">
-          <Button variant="secondary" disabled={at <= 0} onClick={() => goTo(at - 1)}>
-            <CaretLeft size={18} aria-hidden /> Câu trước
-          </Button>
-          {at < all.length - 1 ? (
-            <Button onClick={() => goTo(at + 1)}>
-              Câu sau <CaretRight size={18} aria-hidden />
+        {view === 'one' && (
+          <div className="flex shrink-0 items-center justify-between gap-3 phone:sticky phone:bottom-0 phone:mt-auto phone:-mx-4 phone:-mb-3 phone:border-t phone:border-line phone:bg-surface phone:px-4 phone:pb-[max(0.5rem,env(safe-area-inset-bottom))] phone:pt-2 max-sm:[&>*]:flex-1">
+            <Button variant="secondary" disabled={at <= 0} onClick={() => goTo(at - 1)}>
+              <CaretLeft size={18} aria-hidden />{t(' Câu trước')}
             </Button>
-          ) : (
-            <Button onClick={() => setConfirm(true)} loading={submitting}>
-              Nộp bài
-            </Button>
-          )}
-        </div>
+            {at < all.length - 1 ? (
+              <Button onClick={() => goTo(at + 1)}>
+                {t('Câu sau ')}<CaretRight size={18} aria-hidden />
+              </Button>
+            ) : (
+              <Button onClick={() => setConfirm(true)} loading={submitting}>
+                {t('Nộp bài')}
+              </Button>
+            )}
+          </div>
+        )}
       </main>
 
       <Dialog
@@ -441,7 +505,7 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
           guard.warning?.kind === 'fullscreen_exit' && guard.canFullscreen ? (
             <>
               <Button variant="secondary" onClick={guard.dismissWarning}>
-                Làm tiếp
+                {t('Làm tiếp')}
               </Button>
               <Button
                 onClick={() => {
@@ -449,11 +513,11 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
                   guard.enterFullscreen();
                 }}
               >
-                <ArrowsOut size={18} aria-hidden /> Bật lại toàn màn hình
+                <ArrowsOut size={18} aria-hidden />{t(' Bật lại toàn màn hình')}
               </Button>
             </>
           ) : (
-            <Button onClick={guard.dismissWarning}>Em hiểu, làm tiếp</Button>
+            <Button onClick={guard.dismissWarning}>{t('Em hiểu, làm tiếp')}</Button>
           )
         }
       >
@@ -461,13 +525,13 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
           <div className="grid gap-2">
             <p className="flex items-center gap-2 font-semibold text-warn">
               <WarningCircle size={22} weight="fill" aria-hidden /> {INTEGRITY_LABELS[guard.warning.kind]}
-              {guard.warning.awayMs !== null && ` trong ${fmtDuration(Math.max(1, Math.round(guard.warning.awayMs / 1000)))}`}
+              {guard.warning.awayMs !== null && t(' trong {0}', fmtDuration(Math.max(1, Math.round(guard.warning.awayMs / 1000))))}
             </p>
             <p>
-              Việc này đã được ghi lại cho gia sư xem.
-              {guard.leaveCount > 0 && <> Từ đầu bài, em đã rời trang <b className="tnum">{guard.leaveCount}</b> lần.</>}
+              {t('Việc này đã được ghi lại cho gia sư xem.')}
+              {guard.leaveCount > 0 && <>{t(' Từ đầu bài, em đã rời trang ')}<b className="tnum">{guard.leaveCount}</b>{t(' lần.')}</>}
             </p>
-            <p className="text-muted">Em ở lại trang này cho tới khi nộp bài nhé.</p>
+            <p className="text-muted">{t('Em ở lại trang này cho tới khi nộp bài nhé.')}</p>
           </div>
         )}
       </Dialog>
@@ -477,26 +541,26 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
         onClose={() => setAskPause(false)}
         onConfirm={() => void pause()}
         loading={pausing}
-        title="Tạm dừng làm bài?"
-        confirmLabel="Tạm dừng"
-        cancelLabel="Làm tiếp"
-        message={<p>Đồng hồ sẽ dừng và đề được ẩn đi cho tới khi em bấm Làm tiếp. Thầy/cô xem được số lần và thời gian em tạm dừng.</p>}
+        title={t('Tạm dừng làm bài?')}
+        confirmLabel={t('Tạm dừng')}
+        cancelLabel={t('Làm tiếp')}
+        message={<p>{t('Đồng hồ sẽ dừng và đề được ẩn đi cho tới khi em bấm Làm tiếp. Thầy/cô xem được số lần và thời gian em tạm dừng.')}</p>}
       />
       <ConfirmDialog
         open={confirm}
         onClose={() => setConfirm(false)}
         onConfirm={() => void submit()}
         loading={submitting}
-        title="Nộp bài?"
-        confirmLabel="Nộp bài"
-        cancelLabel="Làm tiếp"
+        title={t('Nộp bài?')}
+        confirmLabel={t('Nộp bài')}
+        cancelLabel={t('Làm tiếp')}
         message={
           total - doneCount > 0 ? (
             <p>
-              <span className="font-semibold text-warn">Em còn {total - doneCount} câu chưa làm.</span> Sau khi nộp, em không sửa được nữa. Em muốn nộp luôn chứ?
+              <span className="font-semibold text-warn">{t('Em còn {0} câu chưa làm.', total - doneCount)}</span>{t(' Sau khi nộp, em không sửa được nữa. Em muốn nộp luôn chứ?')}
             </p>
           ) : (
-            <p>Em đã làm hết {total} câu. Sau khi nộp, em không sửa được nữa.</p>
+            <p>{t('Em đã làm hết {0} câu. Sau khi nộp, em không sửa được nữa.', total)}</p>
           )
         }
       />
@@ -506,10 +570,10 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
 
 function SaveBadge({ s }: { s: SaveState }) {
   const map: Record<SaveState, { text: string; cls: string; icon: React.ReactNode }> = {
-    saved: { text: 'Đã lưu', cls: 'text-good', icon: <CheckCircle size={14} weight="fill" aria-hidden /> },
-    dirty: { text: 'Chưa lưu', cls: 'text-muted', icon: <CloudArrowUp size={14} aria-hidden /> },
-    saving: { text: 'Đang lưu', cls: 'text-muted', icon: <CloudArrowUp size={14} aria-hidden /> },
-    error: { text: 'Chưa lưu được, bài vẫn giữ trên máy', cls: 'text-warn', icon: <WarningCircle size={14} weight="fill" aria-hidden /> },
+    saved: { text: t('Đã lưu'), cls: 'text-good', icon: <CheckCircle size={14} weight="fill" aria-hidden /> },
+    dirty: { text: t('Chưa lưu'), cls: 'text-muted', icon: <CloudArrowUp size={14} aria-hidden /> },
+    saving: { text: t('Đang lưu'), cls: 'text-muted', icon: <CloudArrowUp size={14} aria-hidden /> },
+    error: { text: t('Chưa lưu được, bài vẫn giữ trên máy'), cls: 'text-warn', icon: <WarningCircle size={14} weight="fill" aria-hidden /> },
   };
   const m = map[s];
   return (

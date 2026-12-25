@@ -4,6 +4,7 @@
 //       \begin{ex} ... \choice{..}{\True ..}{..}{..} \loigiai{..} \end{ex}
 //       \begin{ex} ... \choiceTF{\True ..}{..}{\True ..}{..} \loigiai{..} \end{ex}
 //       \begin{ex} ... \shortans{-1,5} \loigiai{..} \end{ex}
+import { t } from './i18n';
 import type { AnswerKey, Choice, Level, QuestionInput, QuestionType } from './types';
 import { isValidShortAnswer, normalizeShort } from './grading';
 
@@ -256,7 +257,7 @@ export function parseExTest(src: string, defaults: ParseDefaults = {}): ParseRes
     }
   }
   if (idx === 0 && src.trim()) {
-    errors.push({ index: 0, message: 'Không tìm thấy khối \\begin{ex} ... \\end{ex} nào.', snippet: src.trim().slice(0, 80) });
+    errors.push({ index: 0, message: t('Không tìm thấy khối \\begin{ex} ... \\end{ex} nào.'), snippet: src.trim().slice(0, 80) });
   }
   return { questions, errors };
 }
@@ -271,10 +272,10 @@ function parseOne(header: string, rawBody: string, defaults: ParseDefaults): Par
   const solPos = findCommand(body, 'loigiai');
   if (solPos >= 0) {
     const g = readGroup(body, solPos + '\\loigiai'.length);
-    if (!g) throw new Error('\\loigiai thiếu dấu ngoặc {}.');
+    if (!g) throw new Error(t('\\loigiai thiếu dấu ngoặc {}.'));
     solution = g.body.trim();
     body = body.slice(0, solPos) + body.slice(g.end);
-  } else warnings.push('Chưa có lời giải.');
+  } else warnings.push(t('Chưa có lời giải.'));
 
   let type: QuestionType;
   let options: string[] = [];
@@ -288,7 +289,7 @@ function parseOne(header: string, rawBody: string, defaults: ParseDefaults): Par
   if (tfPos >= 0) {
     type = 'tf';
     const r = readGroups(body, tfPos + '\\choiceTF'.length, 4);
-    if (!r) throw new Error('\\choiceTF cần đúng 4 mệnh đề {..}{..}{..}{..}.');
+    if (!r) throw new Error(t('\\choiceTF cần đúng 4 mệnh đề {..}{..}{..}{..}.'));
     const parsed = r.groups.map(stripTrue);
     options = parsed.map((p) => p.text);
     answer = { type: 'tf', value: [parsed[0]!.isTrue, parsed[1]!.isTrue, parsed[2]!.isTrue, parsed[3]!.isTrue] };
@@ -296,27 +297,27 @@ function parseOne(header: string, rawBody: string, defaults: ParseDefaults): Par
   } else if (mcPos >= 0) {
     type = 'mcq';
     const r = readGroups(body, mcPos + '\\choice'.length, 4);
-    if (!r) throw new Error('\\choice cần đúng 4 phương án {..}{..}{..}{..}.');
+    if (!r) throw new Error(t('\\choice cần đúng 4 phương án {..}{..}{..}{..}.'));
     const parsed = r.groups.map(stripTrue);
     const trueIdx = parsed.map((p, i) => (p.isTrue ? i : -1)).filter((i) => i >= 0);
-    if (trueIdx.length !== 1) throw new Error(`Câu trắc nghiệm phải có đúng 1 phương án \\True (đang có ${trueIdx.length}).`);
+    if (trueIdx.length !== 1) throw new Error(t('Câu trắc nghiệm phải có đúng 1 phương án \\True (đang có {0}).', trueIdx.length));
     options = parsed.map((p) => p.text);
     answer = { type: 'mcq', value: (['A', 'B', 'C', 'D'] as Choice[])[trueIdx[0]!]! };
     content = body.slice(0, mcPos) + body.slice(r.end);
   } else if (saPos >= 0) {
     type = 'short';
     const r = readGroups(body, saPos + '\\shortans'.length, 1);
-    if (!r) throw new Error('\\shortans thiếu đáp án {..}.');
+    if (!r) throw new Error(t('\\shortans thiếu đáp án {..}.'));
     const val = normalizeShort(r.groups[0]!.replace(/\$/g, ''));
-    if (!isValidShortAnswer(val)) throw new Error(`Đáp án trả lời ngắn "${val}" không điền được vào 4 ô (chỉ gồm số, dấu "-" và ",").`);
+    if (!isValidShortAnswer(val)) throw new Error(t('Đáp án trả lời ngắn "{0}" không điền được vào 4 ô (chỉ gồm số, dấu "-" và ",").', val));
     answer = { type: 'short', value: val };
     content = body.slice(0, saPos) + body.slice(r.end);
   } else {
-    throw new Error('Không thấy \\choice, \\choiceTF hoặc \\shortans.');
+    throw new Error(t('Không thấy \\choice, \\choiceTF hoặc \\shortans.'));
   }
 
   content = content.trim();
-  if (!content) throw new Error('Nội dung câu hỏi trống.');
+  if (!content) throw new Error(t('Nội dung câu hỏi trống.'));
 
   return {
     input: {

@@ -1,4 +1,5 @@
 // Sửa một câu ngay tại chỗ (trong đề, khi ra đề nhanh, khi xem trước câu nhập/AI), không phải rời trang.
+import { t } from '@toan12/shared';
 import { useState } from 'react';
 import type { QuestionInput } from '@toan12/shared';
 import { Button, FormErrors } from '../../components/ui';
@@ -46,12 +47,12 @@ export default function QuestionEditDialog({ initial, title, notice, onClose, on
         title={title}
         footer={
           <>
-            {form.missingFigures > 0 && <p className="mr-auto self-center text-sm text-warn">Còn {form.missingFigures} hình chưa render</p>}
+            {form.missingFigures > 0 && <p className="mr-auto self-center text-sm text-warn">{t('Còn {0} hình chưa render', form.missingFigures)}</p>}
             <Button variant="secondary" onClick={close}>
-              Huỷ
+              {t('Huỷ')}
             </Button>
             <Button onClick={() => void save()} loading={busy}>
-              Lưu câu hỏi
+              {t('Lưu câu hỏi')}
             </Button>
           </>
         }
@@ -60,7 +61,7 @@ export default function QuestionEditDialog({ initial, title, notice, onClose, on
         <FormErrors error={error} />
         <QuestionForm form={form} meta />
       </Dialog>
-      <ConfirmDialog open={leaving} onClose={() => setLeaving(false)} onConfirm={onClose} danger title="Bỏ các thay đổi?" confirmLabel="Bỏ thay đổi" cancelLabel="Sửa tiếp" message="Câu này đã sửa nhưng chưa lưu." />
+      <ConfirmDialog open={leaving} onClose={() => setLeaving(false)} onConfirm={onClose} danger title={t('Bỏ các thay đổi?')} confirmLabel={t('Bỏ thay đổi')} cancelLabel={t('Sửa tiếp')} message={t('Câu này đã sửa nhưng chưa lưu.')} />
     </>
   );
 }

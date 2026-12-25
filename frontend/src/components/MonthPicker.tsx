@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { CaretLeft, CaretRight } from './icons';
-import { monthLabel, vnMonth } from '@toan12/shared';
+import { monthLabel, vnMonth, monthShort, t } from '@toan12/shared';
 import { shiftMonth } from '../lib/format';
 import { IconButton, cx } from './ui';
 
@@ -19,13 +19,13 @@ export function MonthTiles({ month, onChange, mark }: { month: string; onChange:
   const year = month.slice(0, 4);
   const go = (d: number) => onChange(shiftMonth(month, d * 12));
   return (
-    <div role="group" aria-label="Chọn tháng" className="grid gap-1">
+    <div role="group" aria-label={t('Chọn tháng')} className="grid gap-1">
       <div className="flex items-center justify-between">
-        <IconButton className="!size-9 pointer-coarse:!size-11" label="Năm trước" onClick={() => go(-1)}>
+        <IconButton className="!size-9 pointer-coarse:!size-11" label={t('Năm trước')} onClick={() => go(-1)}>
           <CaretLeft size={20} aria-hidden />
         </IconButton>
-        <span className="text-sm font-semibold tnum">Năm {year}</span>
-        <IconButton className="!size-9 pointer-coarse:!size-11" label="Năm sau" onClick={() => go(1)}>
+        <span className="text-sm font-semibold tnum">{t('Năm {0}', year)}</span>
+        <IconButton className="!size-9 pointer-coarse:!size-11" label={t('Năm sau')} onClick={() => go(1)}>
           <CaretRight size={20} aria-hidden />
         </IconButton>
       </div>
@@ -44,7 +44,7 @@ export function MonthTiles({ month, onChange, mark }: { month: string; onChange:
               onClick={() => onChange(m)}
               className={cx('flex h-11 flex-col items-center justify-center gap-0.5 rounded-lg border text-[13px] font-medium leading-none transition', m === month ? 'border-primary bg-primary-soft text-primary' : 'border-line hover:border-control hover:bg-primary-soft', m > now && m !== month && 'text-muted', m === now && 'font-bold')}
             >
-              T{i + 1}
+              {monthShort(i + 1)}
               <span className="flex h-3.5 items-center">{k?.icon}</span>
             </button>
           );
@@ -58,11 +58,11 @@ export function MonthTiles({ month, onChange, mark }: { month: string; onChange:
 export function MonthPicker({ month, onChange }: { month: string; onChange: (m: string) => void }) {
   return (
     <div className="flex items-center justify-between gap-1">
-      <IconButton className="!size-9 pointer-coarse:!size-11" label="Tháng trước" onClick={() => onChange(shiftMonth(month, -1))}>
+      <IconButton className="!size-9 pointer-coarse:!size-11" label={t('Tháng trước')} onClick={() => onChange(shiftMonth(month, -1))}>
         <CaretLeft size={20} aria-hidden />
       </IconButton>
       <span className="whitespace-nowrap text-center text-sm font-semibold">{monthLabel(month)}</span>
-      <IconButton className="!size-9 pointer-coarse:!size-11" label="Tháng sau" onClick={() => onChange(shiftMonth(month, 1))}>
+      <IconButton className="!size-9 pointer-coarse:!size-11" label={t('Tháng sau')} onClick={() => onChange(shiftMonth(month, 1))}>
         <CaretRight size={20} aria-hidden />
       </IconButton>
     </div>

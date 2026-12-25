@@ -1,3 +1,4 @@
+import { t } from '@toan12/shared';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from './icons';
 import { Button, IconButton, cx } from './ui';
@@ -32,7 +33,7 @@ export function Dialog({ open, onClose, title, children, footer, wide }: { open:
       <div className="flex max-h-[92dvh] flex-col">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 max-sm:px-4 max-sm:py-2">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <IconButton label="Đóng" onClick={onClose}>
+          <IconButton label={t('Đóng')} onClick={onClose}>
             <X size={20} aria-hidden />
           </IconButton>
         </div>
@@ -49,8 +50,8 @@ export function ConfirmDialog({
   onConfirm,
   title,
   message,
-  confirmLabel = 'Xác nhận',
-  cancelLabel = 'Quay lại',
+  confirmLabel = t('Xác nhận'),
+  cancelLabel = t('Quay lại'),
   danger,
   loading,
 }: {

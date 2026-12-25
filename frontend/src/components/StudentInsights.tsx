@@ -1,4 +1,5 @@
 // Khối động viên của một học sinh: cấp độ, chuỗi, thành tựu, lời khen. Thống kê nằm ở features/learning.
+import { t } from '@toan12/shared';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { Async, Card, SectionTitle, Skeleton } from './ui';
@@ -6,7 +7,7 @@ import { Heart } from './icons';
 import { AchievementCard, PraiseList, StreakFlame, XpBar } from './Rewards';
 
 /** Cả mục khích lệ trong một màn hình */
-export function RewardsBoard({ studentId, praiseTitle = 'Lời khen của gia sư' }: { studentId: string; praiseTitle?: string }) {
+export function RewardsBoard({ studentId, praiseTitle = t('Lời khen của gia sư') }: { studentId: string; praiseTitle?: string }) {
   const q = useQuery({ queryKey: ['progress', studentId], queryFn: () => api.progress(studentId) });
   return (
     <Async q={q} skeleton={<Skeleton className="h-48" />}>

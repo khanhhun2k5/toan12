@@ -1,5 +1,6 @@
 // Font công thức của riêng người dùng (vd: MTPro2 đã có giấy phép). Tệp chỉ lưu trong trình duyệt này
 // (IndexedDB), không gửi lên máy chủ: giấy phép MTPro2 cho nhúng vào PDF nhưng cấm phát tán tệp font.
+import { t } from '@toan12/shared';
 export const OWN_MATH_FAMILY = 'Print Own Math';
 const MAX_BYTES = 20 * 1024 * 1024;
 
@@ -57,15 +58,15 @@ export async function restoreOwnFont(): Promise<string | null> {
 
 /** Kiểm tra, dùng và ghi nhớ tệp font; báo lỗi bằng câu để hiện cho người dùng */
 export async function chooseOwnFont(file: File): Promise<string> {
-  if (file.size > MAX_BYTES) throw new Error('Tệp font quá lớn (tối đa 20 MB).');
+  if (file.size > MAX_BYTES) throw new Error(t('Tệp font quá lớn (tối đa 20 MB).'));
   const data = await file.arrayBuffer();
-  const t = tables(data);
-  if (!t.length) throw new Error('Đây không phải tệp font .otf hoặc .ttf.');
-  if (!t.includes('MATH')) throw new Error('Font này không dùng được cho công thức (thiếu bảng MATH).');
+  const found = tables(data);
+  if (!found.length) throw new Error(t('Đây không phải tệp font .otf hoặc .ttf.'));
+  if (!found.includes('MATH')) throw new Error(t('Font này không dùng được cho công thức (thiếu bảng MATH).'));
   try {
     await activate(data);
   } catch {
-    throw new Error('Trình duyệt không đọc được tệp font này.');
+    throw new Error(t('Trình duyệt không đọc được tệp font này.'));
   }
   try {
     await store('readwrite', (s) => s.put({ name: file.name, data } satisfies Saved, 'math'));

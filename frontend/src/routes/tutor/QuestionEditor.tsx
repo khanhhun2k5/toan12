@@ -1,4 +1,5 @@
 // Trang soạn / sửa một câu hỏi: phân loại ở dải trái, form ở giữa, xem trước như học sinh thấy bên phải.
+import { t } from '@toan12/shared';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -35,7 +36,7 @@ function Editor({ question }: { question?: Question }) {
   const save = useMutation({
     mutationFn: (input: QuestionInput) => (question ? api.questions.update(question.id, input) : api.questions.create(input)),
     onSuccess: () => {
-      toast.success('Đã lưu câu hỏi.');
+      toast.success(t('Đã lưu câu hỏi.'));
       for (const key of ['questions', 'question', 'question-topics', 'exam']) void qc.invalidateQueries({ queryKey: [key] });
       guard.release();
       navigate('/t/questions');
@@ -61,19 +62,19 @@ function Editor({ question }: { question?: Question }) {
   return (
     <Page
       icon={PencilSimpleLine}
-      title={question ? 'Sửa câu hỏi' : 'Soạn câu hỏi mới'}
+      title={question ? t('Sửa câu hỏi') : t('Soạn câu hỏi mới')}
       stickyActions
       actions={
         <>
           <Button small variant="secondary" onClick={() => navigate('/t/questions')}>
-            Huỷ
+            {t('Huỷ')}
           </Button>
           <Button small onClick={() => submit()} loading={save.isPending}>
-            Lưu câu hỏi
+            {t('Lưu câu hỏi')}
           </Button>
         </>
       }
-      panel={{ title: 'Phân loại', icon: Tag, open: true, children: <QuestionMeta form={form} /> }}
+      panel={{ title: t('Phân loại'), icon: Tag, open: true, children: <QuestionMeta form={form} /> }}
     >
       {errors && <FormErrors error={{ errors }} />}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
@@ -87,10 +88,10 @@ function Editor({ question }: { question?: Question }) {
         onClose={() => setWarnFigs(false)}
         onConfirm={() => submit(true)}
         loading={save.isPending}
-        title="Còn hình chưa render"
-        confirmLabel="Vẫn lưu"
-        cancelLabel="Quay lại sửa"
-        message={`Có ${form.missingFigures} hình TikZ chưa được render. Học sinh sẽ chỉ thấy khung "Hình chưa được render". Thầy/cô có muốn lưu luôn không?`}
+        title={t('Còn hình chưa render')}
+        confirmLabel={t('Vẫn lưu')}
+        cancelLabel={t('Quay lại sửa')}
+        message={t('Có {0} hình TikZ chưa được render. Học sinh sẽ chỉ thấy khung "Hình chưa được render". Thầy/cô có muốn lưu luôn không?', form.missingFigures)}
       />
       {guard.dialog}
     </Page>

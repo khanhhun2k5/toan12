@@ -1,7 +1,7 @@
 // Chọn đề nguồn: tìm theo tên đề (không cần dấu), mới sửa trước. Dùng khi lấy lại câu từ đề cũ.
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { matchesSearch, type ExamSummary } from '@toan12/shared';
+import { matchesSearch, type ExamSummary, t } from '@toan12/shared';
 import { api } from '../lib/api';
 import { fmtDate } from '../lib/format';
 import { Async, EmptyState, ListSkeleton, Segmented, TextInput, cx } from '../components/ui';
@@ -14,12 +14,12 @@ export function SourceSwitch({ value, onChange }: { value: QuestionSource; onCha
   return (
     <Segmented
       small
-      label="Lấy câu từ đâu"
+      label={t('Lấy câu từ đâu')}
       value={value}
       onChange={onChange}
       options={[
-        { value: 'exam', label: 'Theo đề' },
-        { value: 'bank', label: 'Cả ngân hàng' },
+        { value: 'exam', label: t('Theo đề') },
+        { value: 'bank', label: t('Cả ngân hàng') },
       ]}
     />
   );
@@ -29,13 +29,13 @@ export function ExamPicker({ exams, value, onChange }: { exams: ReturnType<typeo
   const [text, setText] = useState('');
   return (
     <div className="flex min-w-0 flex-col gap-2 fit:min-h-0 fit:flex-1">
-      <TextInput type="search" aria-label="Tìm theo tên đề" placeholder="Tên đề, không cần dấu" value={text} onChange={(e) => setText(e.target.value)} className="shrink-0" />
-      <Async q={exams} skeleton={<ListSkeleton rows={6} className="h-12" />} isEmpty={(d) => !d.exams.length} empty={<EmptyState title="Chưa có đề nào" />}>
+      <TextInput type="search" aria-label={t('Tìm theo tên đề')} placeholder={t('Tên đề, không cần dấu')} value={text} onChange={(e) => setText(e.target.value)} className="shrink-0" />
+      <Async q={exams} skeleton={<ListSkeleton rows={6} className="h-12" />} isEmpty={(d) => !d.exams.length} empty={<EmptyState title={t('Chưa có đề nào')} />}>
         {(d) => {
           const list = d.exams.filter((e) => matchesSearch(e.title, text));
-          if (!list.length) return <p className="py-3 text-sm text-muted">Không có đề nào khớp tên này.</p>;
+          if (!list.length) return <p className="py-3 text-sm text-muted">{t('Không có đề nào khớp tên này.')}</p>;
           return (
-            <Fit items={list} row={56} gap={4} resetKey={text} unit="đề">
+            <Fit items={list} row={56} gap={4} resetKey={text} unit={t('đề')}>
               {(slice) => (
                 <ul className="grid gap-1">
                   {slice.map((e) => (
@@ -49,7 +49,7 @@ export function ExamPicker({ exams, value, onChange }: { exams: ReturnType<typeo
                       >
                         <span className="line-clamp-2 text-[13px] font-semibold leading-4">{e.title}</span>
                         <span className="truncate text-xs leading-4 text-muted tnum">
-                          {e.questionCount} câu, {fmtDate(e.updatedAt)}
+                          {t('{0} câu, {1}', e.questionCount, fmtDate(e.updatedAt))}
                         </span>
                       </button>
                     </li>

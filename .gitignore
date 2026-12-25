@@ -16,3 +16,5 @@ graphify-out/cost.json
 *MTPro2*.otf
 *MTPro2*.ttf
 mt2*.pfb
+# Bản sao lưu Graphify tự tạo theo ngày
+graphify-out/20*/

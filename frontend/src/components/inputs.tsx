@@ -1,4 +1,5 @@
 // Ô trả lời của học sinh: trắc nghiệm, đúng/sai, trả lời ngắn (4 ô).
+import { t } from '@toan12/shared';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Backspace, CheckCircle, Circle } from './icons';
 import type { Choice, FigureMap } from '@toan12/shared';
@@ -21,7 +22,7 @@ export function McqInput({ options, figures, value, onChange, disabled }: { opti
     }
   };
   return (
-    <div role="radiogroup" aria-label="Chọn một phương án" onKeyDown={onKey} className="grid gap-2.5 sm:grid-cols-2">
+    <div role="radiogroup" aria-label={t('Chọn một phương án')} onKeyDown={onKey} className="grid gap-2.5 sm:grid-cols-2">
       {options.map((o, i) => {
         const c = OPTION_LABELS[i]!;
         const on = value === c;
@@ -68,7 +69,7 @@ export function TfInput({ options, figures, value, onChange, disabled }: { optio
               <MathText source={o} figures={figures} />
             </div>
           </div>
-          <div role="radiogroup" aria-label={`Mệnh đề ${TF_LABELS[i]}`} className="inline-flex gap-1 rounded-xl border border-line bg-bg p-1 justify-self-start sm:justify-self-end">
+          <div role="radiogroup" aria-label={t('Mệnh đề {0}', TF_LABELS[i])} className="inline-flex gap-1 rounded-xl border border-line bg-bg p-1 justify-self-start sm:justify-self-end">
             {([true, false] as const).map((b) => {
               const on = value[i] === b;
               return (
@@ -84,7 +85,7 @@ export function TfInput({ options, figures, value, onChange, disabled }: { optio
                     on ? (b ? 'bg-good text-on-primary' : 'bg-bad text-on-primary') : 'text-muted hover:text-ink',
                   )}
                 >
-                  {b ? 'Đúng' : 'Sai'}
+                  {b ? t('Đúng') : t('Sai')}
                 </button>
               );
             })}
@@ -178,7 +179,7 @@ export function ShortInput({ value, onChange, disabled }: { value: string | null
   const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '-', '0', ','];
   return (
     <div>
-      <div role="group" aria-label="Đáp án trả lời ngắn, tối đa 4 ký tự" className="flex gap-2" onPaste={onPaste}>
+      <div role="group" aria-label={t('Đáp án trả lời ngắn, tối đa 4 ký tự')} className="flex gap-2" onPaste={onPaste}>
         {Array.from({ length: CELLS }, (_, i) => (
           <input
             key={i}
@@ -188,7 +189,7 @@ export function ShortInput({ value, onChange, disabled }: { value: string | null
             value={text[i] ?? ''}
             readOnly // mọi thao tác đi qua onKeyDown để kiểm soát ký tự
             inputMode={coarse ? 'none' : 'text'}
-            aria-label={`Ô ${i + 1}`}
+            aria-label={t('Ô {0}', i + 1)}
             disabled={disabled}
             onFocus={() => setCaret(i)}
             onKeyDown={(e) => onKey(e, i)}
@@ -201,15 +202,15 @@ export function ShortInput({ value, onChange, disabled }: { value: string | null
           />
         ))}
       </div>
-      <p className="mt-2 text-sm text-muted">Dùng dấu phẩy cho số thập phân, dấu trừ ở ô đầu nếu là số âm. Tối đa 4 ký tự.</p>
+      <p className="mt-2 text-sm text-muted">{t('Dùng dấu phẩy cho số thập phân, dấu trừ ở ô đầu nếu là số âm. Tối đa 4 ký tự.')}</p>
       {coarse && !disabled && (
-        <div className="mt-3 grid max-w-xs grid-cols-3 gap-2" aria-label="Bàn phím số">
+        <div className="mt-3 grid max-w-xs grid-cols-3 gap-2" aria-label={t('Bàn phím số')}>
           {keys.map((k) => (
             <button key={k} type="button" onClick={() => typeChar(k, caret)} className="min-h-12 rounded-xl border border-control bg-surface text-xl font-semibold active:scale-[0.96] active:bg-primary-soft">
               {k}
             </button>
           ))}
-          <button type="button" aria-label="Xoá" onClick={() => backspace(caret)} className="col-span-3 flex min-h-12 items-center justify-center rounded-xl border border-control bg-surface active:scale-[0.98] active:bg-primary-soft">
+          <button type="button" aria-label={t('Xoá')} onClick={() => backspace(caret)} className="col-span-3 flex min-h-12 items-center justify-center rounded-xl border border-control bg-surface active:scale-[0.98] active:bg-primary-soft">
             <Backspace size={24} aria-hidden />
           </button>
         </div>

@@ -2,7 +2,7 @@
 // cái sau luôn lớn hơn cái trước: nhiều pháo hơn, lâu hơn, thêm tia sáng rồi pháo hoa.
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { BADGE_FAMILIES, badgeOf, TIER_LABELS, type BadgeId } from '@toan12/shared';
+import { BADGE_FAMILIES, badgeOf, TIER_LABELS, type BadgeId, t } from '@toan12/shared';
 import { usePrefersReducedMotion } from '../lib/hooks';
 import { Medal, TIER_COLORS } from './Medal';
 import { cx } from './ui';
@@ -85,7 +85,7 @@ export function AchievementShow({ ids, firstOrder, onClose }: { ids: BadgeId[]; 
         e.preventDefault();
         onClose();
       }}
-      aria-label="Thành tựu mới"
+      aria-label={t('Thành tựu mới')}
       className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden border-0 p-0 text-white backdrop:bg-[#070d24]"
       style={{ background: `radial-gradient(circle at 50% 40%, color-mix(in srgb, ${color.main} ${14 + power * 6}%, #0b1433), #070d24 70%)` }}
     >
@@ -133,24 +133,24 @@ export function AchievementShow({ ids, firstOrder, onClose }: { ids: BadgeId[]; 
           </div>
           <motion.div initial={reduced ? false : { y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.45, duration: 0.45 }}>
             <p className="text-base font-semibold" style={{ color: color.light }}>
-              Bậc {TIER_LABELS[def.tier]}, nhóm {family.name}
+              {t('Bậc {0}, nhóm {1}', TIER_LABELS[def.tier], family.name)}
             </p>
             <h2 className={cx('font-bold leading-tight', power >= 4 ? 'text-5xl max-sm:text-4xl' : 'text-4xl max-sm:text-3xl')}>{def.name}</h2>
             <p className="mt-1.5 text-lg">{def.description}</p>
             <p className="mt-1 text-sm text-white/75">
-              {order !== null && `Thành tựu thứ ${order} của em. `}
-              {later ? `Mốc tiếp theo: ${later.description.charAt(0).toLowerCase()}${later.description.slice(1)}.` : 'Em đã đạt mốc cao nhất của nhóm này.'}
+              {order !== null && t('Thành tựu thứ {0} của em. ', order)}
+              {later ? t('Mốc tiếp theo: {0}{1}.', later.description.charAt(0).toLowerCase(), later.description.slice(1)) : t('Em đã đạt mốc cao nhất của nhóm này.')}
             </p>
           </motion.div>
         </div>
         <div className="flex items-center gap-3">
           {!last && (
             <button type="button" onClick={onClose} className="min-h-11 rounded-xl px-4 font-semibold text-white/80 hover:bg-white/10 hover:text-white">
-              Bỏ qua
+              {t('Bỏ qua')}
             </button>
           )}
           <button ref={next} type="button" onClick={() => (last ? onClose() : setAt(at + 1))} className="min-h-11 rounded-xl bg-white px-6 font-semibold text-[#0b1433] hover:bg-white/90 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-white">
-            {last ? 'Tuyệt vời' : `Tiếp tục (${at + 1}/${list.length})`}
+            {last ? t('Tuyệt vời') : t('Tiếp tục ({0}/{1})', at + 1, list.length)}
           </button>
         </div>
       </div>

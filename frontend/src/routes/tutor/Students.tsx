@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowsClockwise, Copy, PencilSimple, Plus, UsersThree, Key, ChartLineUp, Trash } from '../../components/icons';
-import { matchesSearch, searchNormalize, type ParentInfo, type StudentInfo } from '@toan12/shared';
+import { matchesSearch, searchNormalize, type ParentInfo, type StudentInfo, t, tMany } from '@toan12/shared';
 import { firstName, fmtPct, fmtScore } from '../../lib/format';
 import { api } from '../../lib/api';
 import { useCopy, useNoScroll } from '../../lib/hooks';
@@ -45,19 +45,19 @@ export function Students() {
   const actions = (p: Person) => (
     <div className="flex items-center justify-end gap-0.5">
       {p.role === 'student' && (
-        <LinkButton small className="phone:!px-0 phone:w-11 phone:border-transparent phone:text-primary fit:!min-h-8" to={`/t/students/${p.id}`} aria-label={`Kết quả học tập của ${p.displayName}`}>
-          <ChartLineUp size={16} aria-hidden /> <span className="hidden fit:inline">Kết quả</span>
+        <LinkButton small className="phone:!px-0 phone:w-11 phone:border-transparent phone:text-primary fit:!min-h-8" to={`/t/students/${p.id}`} aria-label={t('Kết quả học tập của {0}', p.displayName)}>
+          <ChartLineUp size={16} aria-hidden /> <span className="hidden fit:inline">{t('Kết quả')}</span>
         </LinkButton>
       )}
-      <IconButton label={`Sửa thông tin ${p.displayName}`} className="!size-9 pointer-coarse:!size-11" onClick={() => setDialog({ mode: 'edit', person: p })}>
+      <IconButton label={t('Sửa thông tin {0}', p.displayName)} className="!size-9 pointer-coarse:!size-11" onClick={() => setDialog({ mode: 'edit', person: p })}>
         <PencilSimple size={18} aria-hidden />
       </IconButton>
-      <IconButton label={`Đặt lại mật khẩu ${p.displayName}`} className="!size-9 pointer-coarse:!size-11" onClick={() => setReset(p)}>
+      <IconButton label={t('Đặt lại mật khẩu {0}', p.displayName)} className="!size-9 pointer-coarse:!size-11" onClick={() => setReset(p)}>
         <Key size={18} aria-hidden />
       </IconButton>
       {/* Điện thoại hẹp: nút xoá nằm trong hộp Sửa thông tin */}
       {fit && (
-        <IconButton label={`Xoá ${p.displayName}`} className="!size-9 pointer-coarse:!size-11 hover:!bg-bad-soft hover:text-bad" onClick={() => setRemoving(p)}>
+        <IconButton label={t('Xoá {0}', p.displayName)} className="!size-9 pointer-coarse:!size-11 hover:!bg-bad-soft hover:text-bad" onClick={() => setRemoving(p)}>
           <Trash size={18} aria-hidden />
         </IconButton>
       )}
@@ -74,10 +74,10 @@ export function Students() {
   return (
     <Page
       icon={UsersThree}
-      title={fit ? 'Học sinh và phụ huynh' : tab === 'student' ? 'Học sinh' : 'Phụ huynh'}
+      title={fit ? t('Học sinh và phụ huynh') : tab === 'student' ? tMany('Học sinh') : tMany('Phụ huynh')}
       actions={
         <Button small onClick={() => setDialog({ mode: 'add' })}>
-          <Plus size={18} aria-hidden /> Thêm {tab === 'student' ? 'học sinh' : 'phụ huynh'}
+          <Plus size={18} aria-hidden />{t(' Thêm {0}', tab === 'student' ? t('học sinh') : t('phụ huynh'))}
         </Button>
       }
       panel={{
@@ -89,25 +89,25 @@ export function Students() {
         children: (
           <>
             <Slicer
-              label="Tài khoản"
+              label={t('Tài khoản')}
               value={tab}
               onChange={setTab}
               options={[
-                { value: 'student', label: 'Học sinh', count: students.length },
-                { value: 'parent', label: 'Phụ huynh', count: parents.length },
+                { value: 'student', label: tMany('Học sinh'), count: students.length },
+                { value: 'parent', label: tMany('Phụ huynh'), count: parents.length },
               ]}
             />
-            <PanelField label="Tìm theo tên">
-              <TextInput type="search" placeholder="Tên hoặc tên đăng nhập" value={text} onChange={(e) => setText(e.target.value)} />
+            <PanelField label={t('Tìm theo tên')}>
+              <TextInput type="search" placeholder={t('Tên hoặc tên đăng nhập')} value={text} onChange={(e) => setText(e.target.value)} />
             </PanelField>
             <Slicer
-              label="Đăng nhập"
+              label={t('Đăng nhập')}
               value={state}
               onChange={setState}
               options={[
-                { value: '', label: 'Tất cả', count: group.length },
-                { value: 'on', label: 'Đang dùng', count: group.filter((p) => p.active).length },
-                { value: 'off', label: 'Đã khoá', count: group.filter((p) => !p.active).length },
+                { value: '', label: t('Tất cả'), count: group.length },
+                { value: 'on', label: t('Đang dùng'), count: group.filter((p) => p.active).length },
+                { value: 'off', label: t('Đã khoá'), count: group.filter((p) => !p.active).length },
               ]}
             />
           </>
@@ -120,15 +120,15 @@ export function Students() {
         isEmpty={() => list.length === 0}
         empty={
           <EmptyState
-            title={group.length ? 'Không có ai khớp bộ lọc' : tab === 'student' ? 'Chưa có học sinh nào' : 'Chưa có phụ huynh nào'}
-            hint={group.length ? 'Thử từ khoá khác hoặc bỏ bớt bộ lọc.' : 'Tạo tài khoản để họ đăng nhập và theo dõi việc học.'}
-            action={!group.length ? <Button onClick={() => setDialog({ mode: 'add' })}>Thêm {tab === 'student' ? 'học sinh' : 'phụ huynh'}</Button> : undefined}
+            title={group.length ? t('Không có ai khớp bộ lọc') : tab === 'student' ? t('Chưa có học sinh nào') : t('Chưa có phụ huynh nào')}
+            hint={group.length ? t('Thử từ khoá khác hoặc bỏ bớt bộ lọc.') : t('Tạo tài khoản để họ đăng nhập và theo dõi việc học.')}
+            action={!group.length ? <Button onClick={() => setDialog({ mode: 'add' })}>{t('Thêm {0}', tab === 'student' ? t('học sinh') : t('phụ huynh'))}</Button> : undefined}
           />
         }
       >
         {() => (
           <Card raised={false} className="flex min-w-0 flex-col !border-0 !bg-transparent !p-0 fit:min-h-0 fit:flex-1 fit:!border fit:!bg-surface fit:!px-3 fit:!py-1.5">
-            <Fit items={list} row={54} head={34} mobile={8} resetKey={tab + text + state} unit="người">
+            <Fit items={list} row={54} head={34} mobile={8} resetKey={tab + text + state} unit={t('người')}>
               {(slice) =>
                 !fit ? (
                   <ul className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
@@ -141,7 +141,7 @@ export function Students() {
                               <Name p={p} />
                               {links(p) && (
                                 <p className="truncate text-xs text-muted">
-                                  {p.role === 'student' ? 'Phụ huynh' : 'Con'}: {links(p)}
+                                  {p.role === 'student' ? t('Phụ huynh') : t('Con')}: {links(p)}
                                 </p>
                               )}
                             </div>
@@ -155,18 +155,18 @@ export function Students() {
                   <table className="w-full table-fixed text-left text-sm">
                     <thead className="text-xs text-muted">
                       <tr className="h-[34px]">
-                        <th className="w-[26%] font-medium">Họ tên</th>
-                        <th className="font-medium">{tab === 'student' ? 'Phụ huynh' : 'Con'}</th>
+                        <th className="w-[26%] font-medium">{t('Họ tên')}</th>
+                        <th className="font-medium">{tab === 'student' ? t('Phụ huynh') : t('Con')}</th>
                         {tab === 'student' ? (
                           <>
-                            <th className="w-36 font-medium">3 bài gần nhất</th>
-                            <th className="w-[20%] font-medium">Chủ đề yếu nhất</th>
+                            <th className="w-36 font-medium">{t('3 bài gần nhất')}</th>
+                            <th className="w-[20%] font-medium">{t('Chủ đề yếu nhất')}</th>
                           </>
                         ) : (
-                          <th className="w-40 font-medium">Số điện thoại</th>
+                          <th className="w-40 font-medium">{t('Số điện thoại')}</th>
                         )}
                         <th className={tab === 'student' ? 'w-60' : 'w-32'}>
-                          <span className="sr-only">Thao tác</span>
+                          <span className="sr-only">{t('Thao tác')}</span>
                         </th>
                       </tr>
                     </thead>
@@ -183,7 +183,7 @@ export function Students() {
                               </div>
                             </td>
                             <td className="truncate pr-3" title={links(p)}>
-                              {links(p) || <span className="text-muted">Chưa liên kết</span>}
+                              {links(p) || <span className="text-muted">{t('Chưa liên kết')}</span>}
                             </td>
                             {p.role === 'student' ? (
                               <>
@@ -191,24 +191,24 @@ export function Students() {
                                   {last.length > 0 ? (
                                     <div className="flex items-center gap-2">
                                       <span className="w-8 text-lg font-bold tnum">{fmtScore(last.reduce((s, x) => s + x, 0) / last.length, 1)}</span>
-                                      <Sparkline values={r!.scores} width={84} height={28} label={`Điểm ${r!.scores.length} bài gần nhất của ${p.displayName}`} />
+                                      <Sparkline values={r!.scores} width={84} height={28} label={t('Điểm {0} bài gần nhất của {1}', r!.scores.length, p.displayName)} />
                                     </div>
                                   ) : (
-                                    <span className="text-muted">Chưa có bài</span>
+                                    <span className="text-muted">{t('Chưa có bài')}</span>
                                   )}
                                 </td>
-                                <td className="truncate pr-3" title={r?.weakTopic?.topic}>
+                                <td className="truncate pr-3" title={r?.weakTopic ? t(r.weakTopic.topic) : undefined}>
                                   {r?.weakTopic ? (
                                     <>
-                                      {r.weakTopic.topic} <span className="text-xs text-muted">{fmtPct(r.weakTopic.ratio)}</span>
+                                      {t(r.weakTopic.topic)} <span className="text-xs text-muted">{fmtPct(r.weakTopic.ratio)}</span>
                                     </>
                                   ) : (
-                                    <span className="text-muted">Chưa có</span>
+                                    <span className="text-muted">{t('Chưa có')}</span>
                                   )}
                                 </td>
                               </>
                             ) : (
-                              <td className="tnum">{(p as ParentInfo).phone || <span className="text-muted">Chưa có</span>}</td>
+                              <td className="tnum">{(p as ParentInfo).phone || <span className="text-muted">{t('Chưa có')}</span>}</td>
                             )}
                             <td>{actions(p)}</td>
                           </tr>
@@ -243,7 +243,7 @@ function Name({ p }: { p: Person }) {
         ) : (
           <span className="truncate text-[15px] font-semibold">{p.displayName}</span>
         )}
-        {!p.active && <Chip tone="bad">Đã khoá</Chip>}
+        {!p.active && <Chip tone="bad">{t('Đã khoá')}</Chip>}
       </div>
       <p className="truncate text-xs text-muted">
         {p.username}
@@ -256,13 +256,13 @@ function Name({ p }: { p: Person }) {
 function PasswordField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const { copied, copy } = useCopy();
   return (
-    <Field label="Mật khẩu" hint={copied ? 'Đã sao chép mật khẩu.' : 'Ít nhất 6 ký tự. Hãy gửi mật khẩu này cho người dùng.'}>
+    <Field label={t('Mật khẩu')} hint={copied ? t('Đã sao chép mật khẩu.') : t('Ít nhất 6 ký tự. Hãy gửi mật khẩu này cho người dùng.')}>
       <div className="flex gap-2">
         <TextInput value={value} onChange={(e) => onChange(e.target.value)} className="font-mono" autoComplete="off" spellCheck={false} />
-        <IconButton label="Tạo mật khẩu ngẫu nhiên" className="shrink-0 border border-line" onClick={() => onChange(randomPassword())}>
+        <IconButton label={t('Tạo mật khẩu ngẫu nhiên')} className="shrink-0 border border-line" onClick={() => onChange(randomPassword())}>
           <ArrowsClockwise size={20} aria-hidden />
         </IconButton>
-        <IconButton label="Sao chép mật khẩu" className="shrink-0 border border-line" onClick={() => void copy(value)}>
+        <IconButton label={t('Sao chép mật khẩu')} className="shrink-0 border border-line" onClick={() => void copy(value)}>
           <Copy size={20} aria-hidden />
         </IconButton>
       </div>
@@ -331,7 +331,7 @@ function PersonDialog({ state, role, students, parents, onClose, onRemove }: { s
       }
     },
     onSuccess: () => {
-      toast.success(edit ? 'Đã cập nhật.' : 'Đã tạo tài khoản. Nhớ gửi mật khẩu cho người dùng.');
+      toast.success(edit ? t('Đã cập nhật.') : t('Đã tạo tài khoản. Nhớ gửi mật khẩu cho người dùng.'));
       void qc.invalidateQueries({ queryKey: ['users'] });
       void qc.invalidateQueries({ queryKey: ['students'] });
       onClose();
@@ -351,19 +351,19 @@ function PersonDialog({ state, role, students, parents, onClose, onRemove }: { s
     <Dialog
       open={!!state}
       onClose={onClose}
-      title={edit ? 'Sửa thông tin' : r === 'student' ? 'Thêm học sinh' : 'Thêm phụ huynh'}
+      title={edit ? t('Sửa thông tin') : r === 'student' ? t('Thêm học sinh') : t('Thêm phụ huynh')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Huỷ
+            {t('Huỷ')}
           </Button>
           <Button onClick={() => save.mutate()} loading={save.isPending} disabled={!displayName.trim() || (!edit && (!username || password.length < 6))}>
-            {edit ? 'Lưu' : 'Tạo tài khoản'}
+            {edit ? t('Lưu') : t('Tạo tài khoản')}
           </Button>
         </>
       }
     >
-      <Field label="Tên hiển thị">
+      <Field label={t('Tên hiển thị')}>
         <TextInput
           value={displayName}
           onChange={(e) => {
@@ -373,7 +373,7 @@ function PersonDialog({ state, role, students, parents, onClose, onRemove }: { s
           autoFocus
         />
       </Field>
-      <Field label="Tên đăng nhập" hint={edit ? 'Không đổi được tên đăng nhập.' : '3 đến 32 ký tự: chữ thường không dấu, số, dấu chấm, gạch dưới, gạch ngang.'}>
+      <Field label={t('Tên đăng nhập')} hint={edit ? t('Không đổi được tên đăng nhập.') : t('3 đến 32 ký tự: chữ thường không dấu, số, dấu chấm, gạch dưới, gạch ngang.')}>
         <TextInput
           value={username}
           disabled={!!edit}
@@ -388,20 +388,20 @@ function PersonDialog({ state, role, students, parents, onClose, onRemove }: { s
       {!edit && <PasswordField value={password} onChange={setPassword} />}
       {r === 'student' ? (
         <>
-          <Field label="Trường">
+          <Field label={t('Trường')}>
             <TextInput value={school} onChange={(e) => setSchool(e.target.value)} />
           </Field>
-          <Field label="Ghi chú">
+          <Field label={t('Ghi chú')}>
             <TextArea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
         </>
       ) : (
-        <Field label="Số điện thoại">
+        <Field label={t('Số điện thoại')}>
           <TextInput type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </Field>
       )}
       {options.length > 0 && (
-        <Field label={r === 'parent' ? 'Con (học sinh liên kết)' : 'Phụ huynh liên kết'} group>
+        <Field label={r === 'parent' ? t('Con (học sinh liên kết)') : t('Phụ huynh liên kết')} group>
           <ul className="grid max-h-44 gap-1 overflow-y-auto rounded-xl border border-line p-1.5">
             {options.map((o) => (
               <li key={o.id}>
@@ -417,15 +417,15 @@ function PersonDialog({ state, role, students, parents, onClose, onRemove }: { s
       {edit && (
         <div className="flex items-center justify-between rounded-xl border border-line px-3.5 py-2.5">
           <div>
-            <p className="font-medium">Cho phép đăng nhập</p>
-            <p className="text-sm text-muted">Tắt để khoá tài khoản, lịch sử học vẫn được giữ.</p>
+            <p className="font-medium">{t('Cho phép đăng nhập')}</p>
+            <p className="text-sm text-muted">{t('Tắt để khoá tài khoản, lịch sử học vẫn được giữ.')}</p>
           </div>
-          <Switch checked={active} onChange={setActive} label="Cho phép đăng nhập" />
+          <Switch checked={active} onChange={setActive} label={t('Cho phép đăng nhập')} />
         </div>
       )}
       {edit && (
         <Button variant="ghost" className="justify-self-start text-bad!" onClick={() => onRemove(edit)}>
-          <Trash size={18} aria-hidden /> Xoá {edit.role === 'student' ? 'học sinh' : 'phụ huynh'}
+          <Trash size={18} aria-hidden />{t(' Xoá {0}', edit.role === 'student' ? t('học sinh') : t('phụ huynh'))}
         </Button>
       )}
       <FormErrors error={save.error} />
@@ -442,15 +442,15 @@ function RemoveDialog({ person, onClose }: { person: Person | null; onClose: () 
   const student = person?.role === 'student';
   const usage = useQuery({ queryKey: ['user-usage', person?.id], queryFn: () => api.users.usage(person!.id), enabled: student, staleTime: 0, gcTime: 0 });
   const u = usage.data?.usage;
-  const lost = u ? ([[u.assignments, 'bài đã giao'], [u.submitted, 'bài đã nộp'], [u.sessions, 'buổi học'], [u.praises, 'lời khen']] as const).filter(([n]) => n > 0) : [];
+  const lost = u ? ([[u.assignments, t('bài đã giao')], [u.submitted, t('bài đã nộp')], [u.sessions, t('buổi học')], [u.praises, t('lời khen')]] as const).filter(([n]) => n > 0) : [];
   const done = (msg: string) => {
     toast.success(msg);
     // Xoá học sinh làm đổi cả tổng quan, bài tập, buổi học, lương
     void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'user-usage' });
     onClose();
   };
-  const remove = useMutation({ mutationFn: (p: Person) => api.users.remove(p.id), onSuccess: (_, p) => done(`Đã xoá ${p.displayName}.`) });
-  const lock = useMutation({ mutationFn: (p: Person) => api.users.update(p.id, { active: false }), onSuccess: (_, p) => done(`Đã khoá ${p.displayName}. Dữ liệu vẫn được giữ.`) });
+  const remove = useMutation({ mutationFn: (p: Person) => api.users.remove(p.id), onSuccess: (_, p) => done(t('Đã xoá {0}.', p.displayName)) });
+  const lock = useMutation({ mutationFn: (p: Person) => api.users.update(p.id, { active: false }), onSuccess: (_, p) => done(t('Đã khoá {0}. Dữ liệu vẫn được giữ.', p.displayName)) });
   useEffect(() => {
     remove.reset();
     lock.reset();
@@ -463,14 +463,14 @@ function RemoveDialog({ person, onClose }: { person: Person | null; onClose: () 
     <Dialog
       open={!!person}
       onClose={onClose}
-      title={`Xoá ${student ? 'học sinh' : 'phụ huynh'}: ${person?.displayName ?? ''}`}
+      title={t('Xoá {0}: {1}', student ? t('học sinh') : t('phụ huynh'), person?.displayName ?? '')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Huỷ
+            {t('Huỷ')}
           </Button>
           <Button variant="danger" onClick={() => remove.mutate(person!)} loading={remove.isPending} disabled={!ready || busy}>
-            Xoá hẳn
+            {t('Xoá hẳn')}
           </Button>
         </>
       }
@@ -480,7 +480,7 @@ function RemoveDialog({ person, onClose }: { person: Person | null; onClose: () 
           {usage.isPending && <ListSkeleton rows={1} className="h-16" />}
           {u && (
             <div className="grid gap-2">
-              <p>{lost.length ? 'Sẽ mất hẳn, không hoàn tác được:' : 'Học sinh này chưa có bài tập hay buổi học nào. Xoá rồi không hoàn tác được.'}</p>
+              <p>{lost.length ? t('Sẽ mất hẳn, không hoàn tác được:') : t('Học sinh này chưa có bài tập hay buổi học nào. Xoá rồi không hoàn tác được.')}</p>
               {lost.length > 0 && (
                 <ul className="flex flex-wrap gap-2">
                   {lost.map(([n, label]) => (
@@ -492,25 +492,25 @@ function RemoveDialog({ person, onClose }: { person: Person | null; onClose: () 
                   ))}
                 </ul>
               )}
-              {u.sessions > 0 && <p className="text-sm text-muted">Học phí của em cũng bị trừ khỏi thu nhập các tháng trước.</p>}
+              {u.sessions > 0 && <p className="text-sm text-muted">{t('Học phí của em cũng bị trừ khỏi thu nhập các tháng trước.')}</p>}
             </div>
           )}
           {lost.length > 0 && person?.active && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-2.5">
-              <p className="min-w-0 flex-1 text-sm">Em chỉ ngừng học? Khoá tài khoản để giữ lại toàn bộ dữ liệu.</p>
+              <p className="min-w-0 flex-1 text-sm">{t('Em chỉ ngừng học? Khoá tài khoản để giữ lại toàn bộ dữ liệu.')}</p>
               <Button small variant="secondary" onClick={() => lock.mutate(person)} loading={lock.isPending} disabled={busy}>
-                Khoá tài khoản
+                {t('Khoá tài khoản')}
               </Button>
             </div>
           )}
           {lost.length > 0 && (
-            <Field label={`Gõ "${person?.displayName}" để xác nhận xoá`}>
+            <Field label={t('Gõ "{0}" để xác nhận xoá', person?.displayName)}>
               <TextInput value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} />
             </Field>
           )}
         </>
       ) : (
-        <p>Phụ huynh sẽ không đăng nhập được nữa. Dữ liệu học tập của con vẫn được giữ. Không hoàn tác được.</p>
+        <p>{t('Phụ huynh sẽ không đăng nhập được nữa. Dữ liệu học tập của con vẫn được giữ. Không hoàn tác được.')}</p>
       )}
       <FormErrors error={usage.error ?? remove.error ?? lock.error} />
     </Dialog>
@@ -526,7 +526,7 @@ function ResetDialog({ person, onClose }: { person: Person | null; onClose: () =
   const save = useMutation({
     mutationFn: () => api.users.resetPassword(person!.id, password),
     onSuccess: () => {
-      toast.success('Đã đặt lại mật khẩu. Nhớ gửi mật khẩu mới cho người dùng.');
+      toast.success(t('Đã đặt lại mật khẩu. Nhớ gửi mật khẩu mới cho người dùng.'));
       onClose();
     },
   });
@@ -535,19 +535,19 @@ function ResetDialog({ person, onClose }: { person: Person | null; onClose: () =
     <Dialog
       open={!!person}
       onClose={onClose}
-      title={`Đặt lại mật khẩu: ${person?.displayName ?? ''}`}
+      title={t('Đặt lại mật khẩu: {0}', person?.displayName ?? '')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Huỷ
+            {t('Huỷ')}
           </Button>
           <Button onClick={() => save.mutate()} loading={save.isPending} disabled={!ready}>
-            Đặt lại mật khẩu
+            {t('Đặt lại mật khẩu')}
           </Button>
         </>
       }
     >
-      <p className="text-muted">Người dùng sẽ bị đăng xuất khỏi các thiết bị cũ và dùng mật khẩu mới để đăng nhập.</p>
+      <p className="text-muted">{t('Người dùng sẽ bị đăng xuất khỏi các thiết bị cũ và dùng mật khẩu mới để đăng nhập.')}</p>
       <PasswordField value={password} onChange={setPassword} />
       <FormErrors error={save.error} />
     </Dialog>

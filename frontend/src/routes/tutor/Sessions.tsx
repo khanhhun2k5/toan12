@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { GearSix, Plus, CalendarCheck } from '../../components/icons';
-import { nearestTeachingDate, teachingOn, validateSession, vnDate, vnMonth, type TeachingDay, type Session, type SessionInput } from '@toan12/shared';
+import { nearestTeachingDate, teachingOn, validateSession, vnDate, vnMonth, type TeachingDay, type Session, type SessionInput, t, tMany } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { useClearParams, useParamState } from '../../lib/hooks';
 import { Async, Button, EmptyState, ErrorState, Field, FormErrors, ListSkeleton, Segmented, Select, TextArea, TextInput } from '../../components/ui';
@@ -74,7 +74,7 @@ export function Sessions() {
   const remove = useMutation({
     mutationFn: (id: string) => api.sessions.remove(id),
     onSuccess: () => {
-      toast.success('Đã xoá buổi học.');
+      toast.success(t('Đã xoá buổi học.'));
       setDel(null);
       void qc.invalidateQueries({ queryKey: ['sessions'] });
       void qc.invalidateQueries({ queryKey: ['salary'] });
@@ -86,10 +86,10 @@ export function Sessions() {
   return (
     <Page
       icon={CalendarCheck}
-      title="Buổi học"
+      title={tMany('Buổi học')}
       actions={
         <Button small onClick={() => setForm({})}>
-          <Plus size={18} aria-hidden /> Ghi buổi học
+          <Plus size={18} aria-hidden />{t(' Ghi buổi học')}
         </Button>
       }
       panel={{
@@ -101,26 +101,26 @@ export function Sessions() {
               <MonthPicker month={month} onChange={setMonth} />
             </div>
             <div className="grid gap-1">
-              <p className="text-xs font-semibold text-muted">Lịch cố định</p>
-              <Button variant="secondary" small className="!min-h-9 !justify-between !px-2 !text-[13px] pointer-coarse:!min-h-11" aria-label={`Đổi lịch dạy cố định, đang là ${scheduleText(days ?? [])}`} onClick={() => setEditPlan(true)}>
+              <p className="text-xs font-semibold text-muted">{t('Lịch cố định')}</p>
+              <Button variant="secondary" small className="!min-h-9 !justify-between !px-2 !text-[13px] pointer-coarse:!min-h-11" aria-label={t('Đổi lịch dạy cố định, đang là {0}', scheduleText(days ?? []))} onClick={() => setEditPlan(true)}>
                 <span className="truncate">{days ? scheduleText(days) : '...'}</span>
                 <GearSix size={16} className="shrink-0 text-primary" aria-hidden />
               </Button>
             </div>
             <Slicer
-              label="Học sinh"
+              label={t('Học sinh')}
               value={student}
               onChange={setStudent}
-              options={[{ value: '', label: 'Tất cả', count: all.length }, ...names.map(([id, name]) => ({ value: id, label: name, icon: <span className="size-2.5 shrink-0 rounded-full" style={{ background: colorOf(id) }} aria-hidden />, count: all.filter((s) => s.studentId === id).length }))]}
+              options={[{ value: '', label: t('Tất cả'), count: all.length }, ...names.map(([id, name]) => ({ value: id, label: name, icon: <span className="size-2.5 shrink-0 rounded-full" style={{ background: colorOf(id) }} aria-hidden />, count: all.filter((s) => s.studentId === id).length }))]}
             />
             <Slicer
-              label="Trạng thái"
+              label={t('Trạng thái')}
               value={status}
               onChange={setStatus}
               options={[
-                { value: '', label: 'Tất cả' },
-                { value: 'done', label: 'Đã học', count: all.filter((s) => s.status === 'done').length },
-                { value: 'cancelled', label: 'Đã huỷ', count: all.filter((s) => s.status === 'cancelled').length },
+                { value: '', label: t('Tất cả') },
+                { value: 'done', label: t('Đã học'), count: all.filter((s) => s.status === 'done').length },
+                { value: 'cancelled', label: t('Đã huỷ'), count: all.filter((s) => s.status === 'cancelled').length },
               ]}
             />
           </>
@@ -136,13 +136,13 @@ export function Sessions() {
             showStudent
             colorOf={colorOf}
             plan={days && { days, busy: new Set(all.map((s) => s.date)), onAdd: add }}
-            empty={<EmptyState title="Tháng này chưa có buổi học" hint="Ghi buổi học sau mỗi buổi dạy để tính lương và báo phụ huynh." action={<Button onClick={() => setForm({})}>Ghi buổi học</Button>} />}
+            empty={<EmptyState title={t('Tháng này chưa có buổi học')} hint={t('Ghi buổi học sau mỗi buổi dạy để tính lương và báo phụ huynh.')} action={<Button onClick={() => setForm({})}>{t('Ghi buổi học')}</Button>} />}
             editor={(s, keep) => <SessionEditor key={s.id} s={s} onSaved={(n, open) => saved(n, keep, open)} onDelete={() => setDel(s)} />}
           />
         )}
       </Async>
       <SessionForm state={form} days={days ?? []} onClose={() => setForm(null)} />
-      <Dialog open={editPlan} onClose={() => setEditPlan(false)} title="Lịch dạy cố định">
+      <Dialog open={editPlan} onClose={() => setEditPlan(false)} title={t('Lịch dạy cố định')}>
         <ScheduleForm onSaved={() => setEditPlan(false)} />
       </Dialog>
       <ConfirmDialog
@@ -151,9 +151,9 @@ export function Sessions() {
         onConfirm={() => del && remove.mutate(del.id)}
         loading={remove.isPending}
         danger
-        title="Xoá buổi học?"
-        confirmLabel="Xoá"
-        message="Buổi học sẽ không còn được tính vào lương tháng này."
+        title={t('Xoá buổi học?')}
+        confirmLabel={t('Xoá')}
+        message={t('Buổi học sẽ không còn được tính vào lương tháng này.')}
       />
     </Page>
   );
@@ -182,7 +182,7 @@ function SessionForm({ state, days, onClose }: { state: FormState | null; days: 
   const save = useMutation({
     mutationFn: (v: SessionInput) => api.sessions.create(v),
     onSuccess: () => {
-      toast.success('Đã ghi buổi học.');
+      toast.success(t('Đã ghi buổi học.'));
       void qc.invalidateQueries({ queryKey: ['sessions'] });
       void qc.invalidateQueries({ queryKey: ['salary'] });
       void qc.invalidateQueries({ queryKey: ['overview'] });
@@ -205,25 +205,25 @@ function SessionForm({ state, days, onClose }: { state: FormState | null; days: 
       open={!!state}
       onClose={onClose}
       wide
-      title="Ghi buổi học"
+      title={t('Ghi buổi học')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Huỷ
+            {t('Huỷ')}
           </Button>
           <Button onClick={submit} loading={save.isPending}>
-            Lưu buổi học
+            {t('Lưu buổi học')}
           </Button>
         </>
       }
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Học sinh" className="sm:col-span-2">
+        <Field label={t('Học sinh')} className="sm:col-span-2">
           {students.isError ? (
             <ErrorState message={students.error.message} onRetry={() => void students.refetch()} />
           ) : (
             <Select value={f.studentId} onChange={(e) => set('studentId', e.target.value)} disabled={students.isPending}>
-              <option value="">{students.isPending ? 'Đang tải...' : 'Chọn học sinh'}</option>
+              <option value="">{students.isPending ? t('Đang tải...') : t('Chọn học sinh')}</option>
               {students.data?.filter((s) => s.active || s.id === f.studentId).map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.displayName}
@@ -232,36 +232,36 @@ function SessionForm({ state, days, onClose }: { state: FormState | null; days: 
             </Select>
           )}
         </Field>
-        <Field label="Ngày học" group>
-          <DatePicker label="Ngày học" value={f.date} onChange={(v) => set('date', v)} />
+        <Field label={t('Ngày học')} group>
+          <DatePicker label={t('Ngày học')} value={f.date} onChange={(v) => set('date', v)} />
         </Field>
-        <Field label="Giờ bắt đầu" group>
-          <TimeSelect optional label="Giờ bắt đầu" value={f.startTime ?? ''} onChange={(v) => set('startTime', v || null)} />
+        <Field label={t('Giờ bắt đầu')} group>
+          <TimeSelect optional label={t('Giờ bắt đầu')} value={f.startTime ?? ''} onChange={(v) => set('startTime', v || null)} />
         </Field>
-        <Field label="Thời lượng (phút)">
+        <Field label={t('Thời lượng (phút)')}>
           <TextInput type="number" min={15} max={600} step={15} value={f.durationMin} onChange={(e) => set('durationMin', Number(e.target.value))} />
         </Field>
-        <Field label="Trạng thái" group>
+        <Field label={t('Trạng thái')} group>
           <Segmented
-            label="Trạng thái"
+            label={t('Trạng thái')}
             value={f.status}
             onChange={(v) => set('status', v)}
             options={[
-              { value: 'done', label: 'Đã học' },
-              { value: 'cancelled', label: 'Huỷ buổi' },
+              { value: 'done', label: t('Đã học') },
+              { value: 'cancelled', label: t('Huỷ buổi') },
             ]}
           />
         </Field>
-        <Field label="Chủ đề" className="sm:col-span-2">
+        <Field label={t('Chủ đề')} className="sm:col-span-2">
           <TextInput value={f.topic} onChange={(e) => set('topic', e.target.value)} maxLength={200} />
         </Field>
-        <Field label="Nội dung đã dạy" className="sm:col-span-2">
+        <Field label={t('Nội dung đã dạy')} className="sm:col-span-2">
           <TextArea rows={3} value={f.content} onChange={(e) => set('content', e.target.value)} />
         </Field>
-        <Field label="Nhận xét gửi phụ huynh" className="sm:col-span-2">
+        <Field label={t('Nhận xét gửi phụ huynh')} className="sm:col-span-2">
           <TextArea rows={3} value={f.tutorNote} onChange={(e) => set('tutorNote', e.target.value)} />
         </Field>
-        <Field label="Tinh thần học tập" group className="sm:col-span-2">
+        <Field label={t('Tinh thần học tập')} group className="sm:col-span-2">
           <StarInput value={f.rating} onChange={(v) => set('rating', v)} />
         </Field>
       </div>

@@ -1,11 +1,12 @@
 // Cơ chế khích lệ: điểm kinh nghiệm (XP), cấp độ, chuỗi nộp đúng hạn, huy hiệu.
 // Tính hoàn toàn từ lịch sử bài làm nên không cần bảng riêng, không lệch dữ liệu.
+import { t } from './i18n';
 import { vnDate } from './money';
 import type { AssignmentKind, BadgeFamilyId, BadgeId, Level, QuestionType } from './types';
 
 /** Bậc của thành tựu: bậc càng cao thì huy chương và màn chúc mừng càng lớn */
 export type BadgeTier = 1 | 2 | 3 | 4 | 5;
-export const TIER_LABELS: Record<BadgeTier, string> = { 1: 'Đồng', 2: 'Bạc', 3: 'Vàng', 4: 'Bạch kim', 5: 'Huyền thoại' };
+export const TIER_LABELS: Record<BadgeTier, string> = { 1: t('Đồng'), 2: t('Bạc'), 3: t('Vàng'), 4: t('Bạch kim'), 5: t('Huyền thoại') };
 
 export interface BadgeDef {
   id: BadgeId;
@@ -18,7 +19,7 @@ export interface BadgeDef {
 }
 /** Loại thành tựu, để lọc khi xem tất cả */
 export type BadgeGroup = 'effort' | 'score' | 'knowledge' | 'leap';
-export const GROUP_LABELS: Record<BadgeGroup, string> = { effort: 'Chăm chỉ', score: 'Điểm số', knowledge: 'Kiến thức', leap: 'Bứt phá' };
+export const GROUP_LABELS: Record<BadgeGroup, string> = { effort: t('Chăm chỉ'), score: t('Điểm số'), knowledge: t('Kiến thức'), leap: t('Bứt phá') };
 
 export interface BadgeFamily {
   id: BadgeFamilyId;
@@ -45,220 +46,220 @@ const family = (group: BadgeGroup, id: BadgeFamilyId, name: string, unit: string
  * Nhóm collect đếm chính số thành tựu đã đạt nên luôn đứng cuối.
  */
 export const BADGE_FAMILIES: BadgeFamily[] = [
-  family('effort', 'submit', 'Nộp bài', 'bài đã nộp', 'Flag', [
-    ['first_submit', 1, 1, 'Khởi động', 'Nộp bài đầu tiên'],
-    ['ten_homeworks', 10, 2, 'Mười bài', 'Nộp 10 bài'],
-    ['submit_25', 25, 3, 'Đều tay', 'Nộp 25 bài'],
-    ['submit_50', 50, 4, 'Dày công', 'Nộp 50 bài'],
-    ['submit_100', 100, 5, 'Trăm bài', 'Nộp 100 bài'],
-    ['submit_200', 200, 5, 'Hai trăm bài', 'Nộp 200 bài'],
+  family('effort', 'submit', t('Nộp bài'), t('bài đã nộp'), 'Flag', [
+    ['first_submit', 1, 1, t('Khởi động'), t('Nộp bài đầu tiên')],
+    ['ten_homeworks', 10, 2, t('Mười bài'), t('Nộp 10 bài')],
+    ['submit_25', 25, 3, t('Đều tay'), t('Nộp 25 bài')],
+    ['submit_50', 50, 4, t('Dày công'), t('Nộp 50 bài')],
+    ['submit_100', 100, 5, t('Trăm bài'), t('Nộp 100 bài')],
+    ['submit_200', 200, 5, t('Hai trăm bài'), t('Nộp 200 bài')],
   ]),
-  family('effort', 'streak', 'Đúng hạn', 'bài đúng hạn liền nhau', 'Fire', [
-    ['streak_3', 3, 1, 'Chăm chỉ', '3 bài về nhà liên tiếp nộp đúng hạn'],
-    ['streak_7', 7, 2, 'Bền bỉ', '7 bài về nhà liên tiếp nộp đúng hạn'],
-    ['streak_15', 15, 3, 'Kỷ luật', '15 bài về nhà liên tiếp nộp đúng hạn'],
-    ['streak_30', 30, 4, 'Vững như núi', '30 bài về nhà liên tiếp nộp đúng hạn'],
-    ['streak_50', 50, 5, 'Không lỡ hẹn', '50 bài về nhà liên tiếp nộp đúng hạn'],
+  family('effort', 'streak', t('Đúng hạn'), t('bài đúng hạn liền nhau'), 'Fire', [
+    ['streak_3', 3, 1, t('Chăm chỉ'), t('3 bài về nhà liên tiếp nộp đúng hạn')],
+    ['streak_7', 7, 2, t('Bền bỉ'), t('7 bài về nhà liên tiếp nộp đúng hạn')],
+    ['streak_15', 15, 3, t('Kỷ luật'), t('15 bài về nhà liên tiếp nộp đúng hạn')],
+    ['streak_30', 30, 4, t('Vững như núi'), t('30 bài về nhà liên tiếp nộp đúng hạn')],
+    ['streak_50', 50, 5, t('Không lỡ hẹn'), t('50 bài về nhà liên tiếp nộp đúng hạn')],
   ]),
-  family('effort', 'ontime', 'Giữ lời', 'bài đúng hạn', 'Clock', [
-    ['ontime_10', 10, 1, 'Giữ lời', 'Có 10 bài về nhà nộp đúng hạn'],
-    ['ontime_30', 30, 2, 'Đáng tin', 'Có 30 bài về nhà nộp đúng hạn'],
-    ['ontime_60', 60, 3, 'Chuẩn giờ', 'Có 60 bài về nhà nộp đúng hạn'],
-    ['ontime_120', 120, 4, 'Đồng hồ sống', 'Có 120 bài về nhà nộp đúng hạn'],
+  family('effort', 'ontime', t('Giữ lời'), t('bài đúng hạn'), 'Clock', [
+    ['ontime_10', 10, 1, t('Giữ lời'), t('Có 10 bài về nhà nộp đúng hạn')],
+    ['ontime_30', 30, 2, t('Đáng tin'), t('Có 30 bài về nhà nộp đúng hạn')],
+    ['ontime_60', 60, 3, t('Chuẩn giờ'), t('Có 60 bài về nhà nộp đúng hạn')],
+    ['ontime_120', 120, 4, t('Đồng hồ sống'), t('Có 120 bài về nhà nộp đúng hạn')],
   ]),
-  family('effort', 'early', 'Nộp sớm', 'bài nộp sớm', 'Hourglass', [
-    ['early_bird', 1, 1, 'Nộp sớm', 'Nộp trước hạn ít nhất 24 giờ'],
-    ['early_5', 5, 2, 'Chủ động', '5 bài nộp trước hạn ít nhất 24 giờ'],
-    ['early_20', 20, 3, 'Đi trước', '20 bài nộp trước hạn ít nhất 24 giờ'],
-    ['early_50', 50, 4, 'Luôn sẵn sàng', '50 bài nộp trước hạn ít nhất 24 giờ'],
-    ['early_100', 100, 5, 'Vượt thời gian', '100 bài nộp trước hạn ít nhất 24 giờ'],
+  family('effort', 'early', t('Nộp sớm'), t('bài nộp sớm'), 'Hourglass', [
+    ['early_bird', 1, 1, t('Nộp sớm'), t('Nộp trước hạn ít nhất 24 giờ')],
+    ['early_5', 5, 2, t('Chủ động'), t('5 bài nộp trước hạn ít nhất 24 giờ')],
+    ['early_20', 20, 3, t('Đi trước'), t('20 bài nộp trước hạn ít nhất 24 giờ')],
+    ['early_50', 50, 4, t('Luôn sẵn sàng'), t('50 bài nộp trước hạn ít nhất 24 giờ')],
+    ['early_100', 100, 5, t('Vượt thời gian'), t('100 bài nộp trước hạn ít nhất 24 giờ')],
   ]),
-  family('effort', 'days', 'Ngày học', 'ngày có nộp bài', 'CalendarCheck', [
-    ['days_5', 5, 1, 'Năm ngày', 'Nộp bài vào 5 ngày khác nhau'],
-    ['days_15', 15, 2, 'Thành nếp', 'Nộp bài vào 15 ngày khác nhau'],
-    ['days_40', 40, 3, 'Quen tay', 'Nộp bài vào 40 ngày khác nhau'],
-    ['days_80', 80, 4, 'Tích tiểu thành đại', 'Nộp bài vào 80 ngày khác nhau'],
-    ['days_150', 150, 5, 'Trường kỳ', 'Nộp bài vào 150 ngày khác nhau'],
+  family('effort', 'days', t('Số ngày học'), t('ngày có nộp bài'), 'CalendarCheck', [
+    ['days_5', 5, 1, t('Năm ngày'), t('Nộp bài vào 5 ngày khác nhau')],
+    ['days_15', 15, 2, t('Thành nếp'), t('Nộp bài vào 15 ngày khác nhau')],
+    ['days_40', 40, 3, t('Quen tay'), t('Nộp bài vào 40 ngày khác nhau')],
+    ['days_80', 80, 4, t('Tích tiểu thành đại'), t('Nộp bài vào 80 ngày khác nhau')],
+    ['days_150', 150, 5, t('Trường kỳ'), t('Nộp bài vào 150 ngày khác nhau')],
   ]),
-  family('effort', 'weeks', 'Tuần liền', 'tuần liền có nộp bài', 'Stairs', [
-    ['weeks_2', 2, 1, 'Hai tuần liền', '2 tuần liên tiếp có nộp bài'],
-    ['weeks_4', 4, 2, 'Trọn bốn tuần', '4 tuần liên tiếp có nộp bài'],
-    ['weeks_8', 8, 3, 'Không nghỉ tuần nào', '8 tuần liên tiếp có nộp bài'],
-    ['weeks_16', 16, 4, 'Trọn học kỳ', '16 tuần liên tiếp có nộp bài'],
-    ['weeks_30', 30, 5, 'Đường dài', '30 tuần liên tiếp có nộp bài'],
+  family('effort', 'weeks', t('Tuần liền'), t('tuần liền có nộp bài'), 'Stairs', [
+    ['weeks_2', 2, 1, t('Hai tuần liền'), t('2 tuần liên tiếp có nộp bài')],
+    ['weeks_4', 4, 2, t('Trọn bốn tuần'), t('4 tuần liên tiếp có nộp bài')],
+    ['weeks_8', 8, 3, t('Không nghỉ tuần nào'), t('8 tuần liên tiếp có nộp bài')],
+    ['weeks_16', 16, 4, t('Trọn học kỳ'), t('16 tuần liên tiếp có nộp bài')],
+    ['weeks_30', 30, 5, t('Đường dài'), t('30 tuần liên tiếp có nộp bài')],
   ]),
-  family('effort', 'months', 'Tháng học', 'tháng có nộp bài', 'CalendarBlank', [
-    ['months_2', 2, 1, 'Hai tháng', 'Có 2 tháng nộp bài'],
-    ['months_4', 4, 2, 'Bốn tháng', 'Có 4 tháng nộp bài'],
-    ['months_6', 6, 3, 'Nửa năm', 'Có 6 tháng nộp bài'],
-    ['months_9', 9, 4, 'Trọn năm học', 'Có 9 tháng nộp bài'],
-    ['months_12', 12, 5, 'Đủ mười hai tháng', 'Có 12 tháng nộp bài'],
+  family('effort', 'months', t('Tháng học'), t('tháng có nộp bài'), 'CalendarBlank', [
+    ['months_2', 2, 1, t('Hai tháng'), t('Có 2 tháng nộp bài')],
+    ['months_4', 4, 2, t('Bốn tháng'), t('Có 4 tháng nộp bài')],
+    ['months_6', 6, 3, t('Nửa năm'), t('Có 6 tháng nộp bài')],
+    ['months_9', 9, 4, t('Trọn năm học'), t('Có 9 tháng nộp bài')],
+    ['months_12', 12, 5, t('Đủ mười hai tháng'), t('Có 12 tháng nộp bài')],
   ]),
-  family('effort', 'busyweek', 'Tuần chăm', 'tuần học từ 3 ngày', 'CalendarStats', [
-    ['busyweek_1', 1, 1, 'Tuần chăm', 'Có 1 tuần nộp bài từ 3 ngày trở lên'],
-    ['busyweek_4', 4, 2, 'Bốn tuần chăm', 'Có 4 tuần nộp bài từ 3 ngày trở lên'],
-    ['busyweek_10', 10, 3, 'Mười tuần chăm', 'Có 10 tuần nộp bài từ 3 ngày trở lên'],
-    ['busyweek_20', 20, 4, 'Guồng quay đều', 'Có 20 tuần nộp bài từ 3 ngày trở lên'],
+  family('effort', 'busyweek', t('Tuần chăm'), t('tuần học từ 3 ngày'), 'CalendarStats', [
+    ['busyweek_1', 1, 1, t('Tuần chăm'), t('Có 1 tuần nộp bài từ 3 ngày trở lên')],
+    ['busyweek_4', 4, 2, t('Bốn tuần chăm'), t('Có 4 tuần nộp bài từ 3 ngày trở lên')],
+    ['busyweek_10', 10, 3, t('Mười tuần chăm'), t('Có 10 tuần nộp bài từ 3 ngày trở lên')],
+    ['busyweek_20', 20, 4, t('Guồng quay đều'), t('Có 20 tuần nộp bài từ 3 ngày trở lên')],
   ]),
-  family('effort', 'weekend', 'Cuối tuần', 'bài nộp cuối tuần', 'House', [
-    ['weekend_3', 3, 1, 'Cuối tuần chăm', 'Nộp 3 bài vào thứ Bảy, Chủ nhật'],
-    ['weekend_10', 10, 2, 'Thứ Bảy học bài', 'Nộp 10 bài vào thứ Bảy, Chủ nhật'],
-    ['weekend_25', 25, 3, 'Không bỏ cuối tuần', 'Nộp 25 bài vào thứ Bảy, Chủ nhật'],
-    ['weekend_50', 50, 4, 'Cuối tuần vàng', 'Nộp 50 bài vào thứ Bảy, Chủ nhật'],
+  family('effort', 'weekend', t('Cuối tuần'), t('bài nộp cuối tuần'), 'House', [
+    ['weekend_3', 3, 1, t('Cuối tuần chăm'), t('Nộp 3 bài vào thứ Bảy, Chủ nhật')],
+    ['weekend_10', 10, 2, t('Thứ Bảy học bài'), t('Nộp 10 bài vào thứ Bảy, Chủ nhật')],
+    ['weekend_25', 25, 3, t('Không bỏ cuối tuần'), t('Nộp 25 bài vào thứ Bảy, Chủ nhật')],
+    ['weekend_50', 50, 4, t('Cuối tuần vàng'), t('Nộp 50 bài vào thứ Bảy, Chủ nhật')],
   ]),
-  family('effort', 'morning', 'Buổi sáng', 'bài nộp từ 5 đến 9 giờ', 'Bird', [
-    ['morning_3', 3, 1, 'Dậy sớm', 'Nộp 3 bài từ 5 đến 9 giờ sáng'],
-    ['morning_10', 10, 2, 'Đón bình minh', 'Nộp 10 bài từ 5 đến 9 giờ sáng'],
-    ['morning_25', 25, 3, 'Nắng sớm', 'Nộp 25 bài từ 5 đến 9 giờ sáng'],
-    ['morning_50', 50, 4, 'Mặt trời nhỏ', 'Nộp 50 bài từ 5 đến 9 giờ sáng'],
+  family('effort', 'morning', t('Buổi sáng'), t('bài nộp từ 5 đến 9 giờ'), 'Bird', [
+    ['morning_3', 3, 1, t('Dậy sớm'), t('Nộp 3 bài từ 5 đến 9 giờ sáng')],
+    ['morning_10', 10, 2, t('Đón bình minh'), t('Nộp 10 bài từ 5 đến 9 giờ sáng')],
+    ['morning_25', 25, 3, t('Nắng sớm'), t('Nộp 25 bài từ 5 đến 9 giờ sáng')],
+    ['morning_50', 50, 4, t('Mặt trời nhỏ'), t('Nộp 50 bài từ 5 đến 9 giờ sáng')],
   ]),
-  family('effort', 'classwork', 'Trên lớp', 'bài làm trên lớp', 'Presentation', [
-    ['classwork_3', 3, 1, 'Nhập cuộc', 'Nộp 3 bài làm trên lớp'],
-    ['classwork_10', 10, 2, 'Tập trung', 'Nộp 10 bài làm trên lớp'],
-    ['classwork_25', 25, 3, 'Hết mình', 'Nộp 25 bài làm trên lớp'],
-    ['classwork_50', 50, 4, 'Trụ cột lớp học', 'Nộp 50 bài làm trên lớp'],
+  family('effort', 'classwork', t('Trên lớp'), t('bài làm trên lớp'), 'Presentation', [
+    ['classwork_3', 3, 1, t('Nhập cuộc'), t('Nộp 3 bài làm trên lớp')],
+    ['classwork_10', 10, 2, t('Tập trung'), t('Nộp 10 bài làm trên lớp')],
+    ['classwork_25', 25, 3, t('Hết mình'), t('Nộp 25 bài làm trên lớp')],
+    ['classwork_50', 50, 4, t('Trụ cột lớp học'), t('Nộp 50 bài làm trên lớp')],
   ]),
-  family('effort', 'level', 'Cấp độ', 'cấp', 'Lightning', [
-    ['level_3', 3, 1, 'Cấp 3', 'Lên cấp 3'],
-    ['level_5', 5, 2, 'Cấp 5', 'Lên cấp 5'],
-    ['level_10', 10, 3, 'Cấp 10', 'Lên cấp 10'],
-    ['level_15', 15, 3, 'Cấp 15', 'Lên cấp 15'],
-    ['level_20', 20, 4, 'Cấp 20', 'Lên cấp 20'],
-    ['level_30', 30, 5, 'Cấp 30', 'Lên cấp 30'],
-    ['level_40', 40, 5, 'Cấp 40', 'Lên cấp 40'],
+  family('effort', 'level', t('Cấp độ'), t('cấp'), 'Lightning', [
+    ['level_3', 3, 1, t('Cấp 3'), t('Lên cấp 3')],
+    ['level_5', 5, 2, t('Cấp 5'), t('Lên cấp 5')],
+    ['level_10', 10, 3, t('Cấp 10'), t('Lên cấp 10')],
+    ['level_15', 15, 3, t('Cấp 15'), t('Lên cấp 15')],
+    ['level_20', 20, 4, t('Cấp 20'), t('Lên cấp 20')],
+    ['level_30', 30, 5, t('Cấp 30'), t('Lên cấp 30')],
+    ['level_40', 40, 5, t('Cấp 40'), t('Lên cấp 40')],
   ]),
-  family('score', 'perfect', 'Điểm 10', 'bài điểm 10', 'Crown', [
-    ['perfect_10', 1, 2, 'Điểm 10', 'Đạt 10 điểm một bài'],
-    ['perfect_x3', 3, 3, 'Ba điểm 10', 'Có 3 bài đạt 10 điểm'],
-    ['perfect_x10', 10, 4, 'Mười điểm 10', 'Có 10 bài đạt 10 điểm'],
-    ['perfect_x25', 25, 5, 'Tuyệt đối', 'Có 25 bài đạt 10 điểm'],
-    ['perfect_50', 50, 5, 'Năm mươi điểm 10', 'Có 50 bài đạt 10 điểm'],
+  family('score', 'perfect', t('Điểm 10'), t('bài điểm 10'), 'Crown', [
+    ['perfect_10', 1, 2, t('Điểm 10'), t('Đạt 10 điểm một bài')],
+    ['perfect_x3', 3, 3, t('Ba điểm 10'), t('Có 3 bài đạt 10 điểm')],
+    ['perfect_x10', 10, 4, t('Mười điểm 10'), t('Có 10 bài đạt 10 điểm')],
+    ['perfect_x25', 25, 5, t('Tuyệt đối'), t('Có 25 bài đạt 10 điểm')],
+    ['perfect_50', 50, 5, t('Năm mươi điểm 10'), t('Có 50 bài đạt 10 điểm')],
   ]),
-  family('score', 'perfectrun', 'Chuỗi điểm 10', 'bài điểm 10 liền nhau', 'Diamond', [
-    ['perfectrun_2', 2, 3, 'Cú đúp', '2 bài liên tiếp đạt 10 điểm'],
-    ['perfectrun_3', 3, 4, 'Cú ăn ba', '3 bài liên tiếp đạt 10 điểm'],
-    ['perfectrun_5', 5, 5, 'Không tì vết', '5 bài liên tiếp đạt 10 điểm'],
+  family('score', 'perfectrun', t('Chuỗi điểm 10'), t('bài điểm 10 liền nhau'), 'Diamond', [
+    ['perfectrun_2', 2, 3, t('Cú đúp'), t('2 bài liên tiếp đạt 10 điểm')],
+    ['perfectrun_3', 3, 4, t('Cú ăn ba'), t('3 bài liên tiếp đạt 10 điểm')],
+    ['perfectrun_5', 5, 5, t('Không tì vết'), t('5 bài liên tiếp đạt 10 điểm')],
   ]),
-  family('score', 'nine', 'Từ 9 điểm', 'bài từ 9 điểm', 'Trophy', [
-    ['nine_3', 3, 2, 'Ba bài giỏi', 'Có 3 bài từ 9 điểm'],
-    ['nine_10', 10, 3, 'Mười bài giỏi', 'Có 10 bài từ 9 điểm'],
-    ['nine_25', 25, 4, 'Xuất sắc đều', 'Có 25 bài từ 9 điểm'],
-    ['nine_50', 50, 5, 'Hàng hiệu', 'Có 50 bài từ 9 điểm'],
+  family('score', 'nine', t('Từ 9 điểm'), t('bài từ 9 điểm'), 'Trophy', [
+    ['nine_3', 3, 2, t('Ba bài giỏi'), t('Có 3 bài từ 9 điểm')],
+    ['nine_10', 10, 3, t('Mười bài giỏi'), t('Có 10 bài từ 9 điểm')],
+    ['nine_25', 25, 4, t('Xuất sắc đều'), t('Có 25 bài từ 9 điểm')],
+    ['nine_50', 50, 5, t('Hàng hiệu'), t('Có 50 bài từ 9 điểm')],
   ]),
-  family('score', 'good', 'Từ 8 điểm', 'bài từ 8 điểm', 'Medal', [
-    ['good_5', 5, 1, 'Năm bài khá', 'Có 5 bài từ 8 điểm'],
-    ['good_15', 15, 2, 'Mười lăm bài khá', 'Có 15 bài từ 8 điểm'],
-    ['good_30', 30, 3, 'Chắc tay', 'Có 30 bài từ 8 điểm'],
-    ['good_60', 60, 4, 'Chất lượng cao', 'Có 60 bài từ 8 điểm'],
-    ['good_100', 100, 5, 'Trăm bài hay', 'Có 100 bài từ 8 điểm'],
+  family('score', 'good', t('Từ 8 điểm'), t('bài từ 8 điểm'), 'Medal', [
+    ['good_5', 5, 1, t('Năm bài khá'), t('Có 5 bài từ 8 điểm')],
+    ['good_15', 15, 2, t('Mười lăm bài khá'), t('Có 15 bài từ 8 điểm')],
+    ['good_30', 30, 3, t('Chắc tay'), t('Có 30 bài từ 8 điểm')],
+    ['good_60', 60, 4, t('Chất lượng cao'), t('Có 60 bài từ 8 điểm')],
+    ['good_100', 100, 5, t('Trăm bài hay'), t('Có 100 bài từ 8 điểm')],
   ]),
-  family('score', 'form', 'Phong độ', 'bài từ 8 điểm liền nhau', 'Star', [
-    ['form_3', 3, 2, 'Phong độ tốt', '3 bài liên tiếp từ 8 điểm'],
-    ['form_5', 5, 3, 'Phong độ cao', '5 bài liên tiếp từ 8 điểm'],
-    ['form_10', 10, 4, 'Phong độ đỉnh', '10 bài liên tiếp từ 8 điểm'],
-    ['form_20', 20, 5, 'Bất bại', '20 bài liên tiếp từ 8 điểm'],
+  family('score', 'form', t('Phong độ'), t('bài từ 8 điểm liền nhau'), 'Star', [
+    ['form_3', 3, 2, t('Phong độ tốt'), t('3 bài liên tiếp từ 8 điểm')],
+    ['form_5', 5, 3, t('Phong độ cao'), t('5 bài liên tiếp từ 8 điểm')],
+    ['form_10', 10, 4, t('Phong độ đỉnh'), t('10 bài liên tiếp từ 8 điểm')],
+    ['form_20', 20, 5, t('Bất bại'), t('20 bài liên tiếp từ 8 điểm')],
   ]),
-  family('score', 'steady', 'Vững vàng', 'bài từ 5 điểm liền nhau', 'ShieldCheck', [
-    ['steady_5', 5, 1, 'Đứng vững', '5 bài liên tiếp từ 5 điểm'],
-    ['steady_10', 10, 2, 'Nền tảng chắc', '10 bài liên tiếp từ 5 điểm'],
-    ['steady_25', 25, 3, 'Khó lung lay', '25 bài liên tiếp từ 5 điểm'],
-    ['steady_50', 50, 4, 'Tường thành', '50 bài liên tiếp từ 5 điểm'],
+  family('score', 'steady', t('Vững vàng'), t('bài từ 5 điểm liền nhau'), 'ShieldCheck', [
+    ['steady_5', 5, 1, t('Đứng vững'), t('5 bài liên tiếp từ 5 điểm')],
+    ['steady_10', 10, 2, t('Nền tảng chắc'), t('10 bài liên tiếp từ 5 điểm')],
+    ['steady_25', 25, 3, t('Khó lung lay'), t('25 bài liên tiếp từ 5 điểm')],
+    ['steady_50', 50, 4, t('Tường thành'), t('50 bài liên tiếp từ 5 điểm')],
   ]),
-  family('score', 'average', 'Trung bình 5 bài', 'điểm trung bình 5 bài liền', 'Bars', [
-    ['average_6', 6, 1, 'Trung bình 6', 'Trung bình 5 bài liền nhau từ 6 điểm'],
-    ['average_7', 7, 2, 'Trung bình 7', 'Trung bình 5 bài liền nhau từ 7 điểm'],
-    ['average_8', 8, 3, 'Trung bình 8', 'Trung bình 5 bài liền nhau từ 8 điểm'],
-    ['average_9', 9, 4, 'Trung bình 9', 'Trung bình 5 bài liền nhau từ 9 điểm'],
-    ['average_95', 9.5, 5, 'Trung bình 9,5', 'Trung bình 5 bài liền nhau từ 9,5 điểm'],
+  family('score', 'average', t('Trung bình 5 bài'), t('điểm trung bình 5 bài liền'), 'Bars', [
+    ['average_6', 6, 1, t('Trung bình 6'), t('Trung bình 5 bài liền nhau từ 6 điểm')],
+    ['average_7', 7, 2, t('Trung bình 7'), t('Trung bình 5 bài liền nhau từ 7 điểm')],
+    ['average_8', 8, 3, t('Trung bình 8'), t('Trung bình 5 bài liền nhau từ 8 điểm')],
+    ['average_9', 9, 4, t('Trung bình 9'), t('Trung bình 5 bài liền nhau từ 9 điểm')],
+    ['average_95', 9.5, 5, t('Trung bình 9,5'), t('Trung bình 5 bài liền nhau từ 9,5 điểm')],
   ]),
-  family('knowledge', 'correct', 'Câu đúng', 'câu đúng', 'CheckCircle', [
-    ['correct_100', 100, 1, 'Trăm câu đúng', 'Đúng 100 câu các dạng'],
-    ['correct_300', 300, 2, 'Ba trăm câu đúng', 'Đúng 300 câu các dạng'],
-    ['correct_700', 700, 3, 'Kho kiến thức', 'Đúng 700 câu các dạng'],
-    ['correct_1500', 1500, 4, 'Vựa kiến thức', 'Đúng 1500 câu các dạng'],
-    ['correct_3000', 3000, 5, 'Từ điển sống', 'Đúng 3000 câu các dạng'],
+  family('knowledge', 'correct', t('Câu đúng'), t('câu đúng'), 'CheckCircle', [
+    ['correct_100', 100, 1, t('Trăm câu đúng'), t('Đúng 100 câu các dạng')],
+    ['correct_300', 300, 2, t('Ba trăm câu đúng'), t('Đúng 300 câu các dạng')],
+    ['correct_700', 700, 3, t('Kho kiến thức'), t('Đúng 700 câu các dạng')],
+    ['correct_1500', 1500, 4, t('Vựa kiến thức'), t('Đúng 1500 câu các dạng')],
+    ['correct_3000', 3000, 5, t('Từ điển sống'), t('Đúng 3000 câu các dạng')],
   ]),
-  family('knowledge', 'mcq', 'Trắc nghiệm', 'câu đúng', 'ListChecks', [
-    ['mcq_50', 50, 1, 'Chọn chuẩn', 'Đúng 50 câu trắc nghiệm'],
-    ['mcq_200', 200, 2, 'Mắt tinh', 'Đúng 200 câu trắc nghiệm'],
-    ['mcq_500', 500, 3, 'Tay nhanh', 'Đúng 500 câu trắc nghiệm'],
-    ['mcq_1000', 1000, 4, 'Nghìn câu đúng', 'Đúng 1000 câu trắc nghiệm'],
-    ['mcq_2000', 2000, 5, 'Vua trắc nghiệm', 'Đúng 2000 câu trắc nghiệm'],
+  family('knowledge', 'mcq', t('Trắc nghiệm'), t('câu đúng'), 'ListChecks', [
+    ['mcq_50', 50, 1, t('Chọn chuẩn'), t('Đúng 50 câu trắc nghiệm')],
+    ['mcq_200', 200, 2, t('Mắt tinh'), t('Đúng 200 câu trắc nghiệm')],
+    ['mcq_500', 500, 3, t('Tay nhanh'), t('Đúng 500 câu trắc nghiệm')],
+    ['mcq_1000', 1000, 4, t('Nghìn câu đúng'), t('Đúng 1000 câu trắc nghiệm')],
+    ['mcq_2000', 2000, 5, t('Vua trắc nghiệm'), t('Đúng 2000 câu trắc nghiệm')],
   ]),
-  family('knowledge', 'tf', 'Đúng/Sai', 'câu trọn vẹn', 'CheckSquare', [
-    ['tf_master', 5, 1, 'Đúng sai chuẩn', 'Đúng trọn vẹn 5 câu Đúng/Sai'],
-    ['tf_25', 25, 2, 'Phân biệt giỏi', 'Đúng trọn vẹn 25 câu Đúng/Sai'],
-    ['tf_100', 100, 3, 'Không thể đánh lừa', 'Đúng trọn vẹn 100 câu Đúng/Sai'],
-    ['tf_250', 250, 4, 'Thẩm phán', 'Đúng trọn vẹn 250 câu Đúng/Sai'],
-    ['tf_500', 500, 5, 'Cán cân công lý', 'Đúng trọn vẹn 500 câu Đúng/Sai'],
+  family('knowledge', 'tf', t('Đúng/Sai'), t('câu trọn vẹn'), 'CheckSquare', [
+    ['tf_master', 5, 1, t('Đúng sai chuẩn'), t('Đúng trọn vẹn 5 câu Đúng/Sai')],
+    ['tf_25', 25, 2, t('Phân biệt giỏi'), t('Đúng trọn vẹn 25 câu Đúng/Sai')],
+    ['tf_100', 100, 3, t('Không thể đánh lừa'), t('Đúng trọn vẹn 100 câu Đúng/Sai')],
+    ['tf_250', 250, 4, t('Thẩm phán'), t('Đúng trọn vẹn 250 câu Đúng/Sai')],
+    ['tf_500', 500, 5, t('Cán cân công lý'), t('Đúng trọn vẹn 500 câu Đúng/Sai')],
   ]),
-  family('knowledge', 'short', 'Trả lời ngắn', 'câu đúng', 'Target', [
-    ['short_sniper', 5, 1, 'Bắn tỉa', 'Đúng 5 câu trả lời ngắn'],
-    ['short_25', 25, 2, 'Tính chắc', 'Đúng 25 câu trả lời ngắn'],
-    ['short_100', 100, 3, 'Tính như máy', 'Đúng 100 câu trả lời ngắn'],
-    ['short_250', 250, 4, 'Bậc thầy đáp số', 'Đúng 250 câu trả lời ngắn'],
-    ['short_500', 500, 5, 'Siêu máy tính', 'Đúng 500 câu trả lời ngắn'],
+  family('knowledge', 'short', t('Trả lời ngắn'), t('câu đúng'), 'Target', [
+    ['short_sniper', 5, 1, t('Bắn tỉa'), t('Đúng 5 câu trả lời ngắn')],
+    ['short_25', 25, 2, t('Tính chắc'), t('Đúng 25 câu trả lời ngắn')],
+    ['short_100', 100, 3, t('Tính như máy'), t('Đúng 100 câu trả lời ngắn')],
+    ['short_250', 250, 4, t('Bậc thầy đáp số'), t('Đúng 250 câu trả lời ngắn')],
+    ['short_500', 500, 5, t('Siêu máy tính'), t('Đúng 500 câu trả lời ngắn')],
   ]),
-  family('knowledge', 'basic', 'Nền tảng', 'câu nhận biết, thông hiểu đúng', 'Books', [
-    ['basic_50', 50, 1, 'Nắm cơ bản', 'Đúng 50 câu nhận biết, thông hiểu'],
-    ['basic_200', 200, 2, 'Chắc cơ bản', 'Đúng 200 câu nhận biết, thông hiểu'],
-    ['basic_600', 600, 3, 'Móng nhà vững', 'Đúng 600 câu nhận biết, thông hiểu'],
-    ['basic_1500', 1500, 4, 'Không còn lỗ hổng', 'Đúng 1500 câu nhận biết, thông hiểu'],
+  family('knowledge', 'basic', t('Nền tảng'), t('câu nhận biết, thông hiểu đúng'), 'Books', [
+    ['basic_50', 50, 1, t('Nắm cơ bản'), t('Đúng 50 câu nhận biết, thông hiểu')],
+    ['basic_200', 200, 2, t('Chắc cơ bản'), t('Đúng 200 câu nhận biết, thông hiểu')],
+    ['basic_600', 600, 3, t('Móng nhà vững'), t('Đúng 600 câu nhận biết, thông hiểu')],
+    ['basic_1500', 1500, 4, t('Không còn lỗ hổng'), t('Đúng 1500 câu nhận biết, thông hiểu')],
   ]),
-  family('knowledge', 'hard', 'Vận dụng', 'câu vận dụng đúng', 'Lightbulb', [
-    ['hard_5', 5, 1, 'Biết vận dụng', 'Đúng 5 câu từ mức vận dụng'],
-    ['hard_25', 25, 2, 'Vận dụng tốt', 'Đúng 25 câu từ mức vận dụng'],
-    ['hard_75', 75, 3, 'Linh hoạt', 'Đúng 75 câu từ mức vận dụng'],
-    ['hard_150', 150, 4, 'Sắc bén', 'Đúng 150 câu từ mức vận dụng'],
-    ['hard_300', 300, 5, 'Bậc thầy vận dụng', 'Đúng 300 câu từ mức vận dụng'],
+  family('knowledge', 'hard', t('Vận dụng'), t('câu vận dụng đúng'), 'Lightbulb', [
+    ['hard_5', 5, 1, t('Biết vận dụng'), t('Đúng 5 câu từ mức vận dụng')],
+    ['hard_25', 25, 2, t('Vận dụng tốt'), t('Đúng 25 câu từ mức vận dụng')],
+    ['hard_75', 75, 3, t('Linh hoạt'), t('Đúng 75 câu từ mức vận dụng')],
+    ['hard_150', 150, 4, t('Sắc bén'), t('Đúng 150 câu từ mức vận dụng')],
+    ['hard_300', 300, 5, t('Bậc thầy vận dụng'), t('Đúng 300 câu từ mức vận dụng')],
   ]),
-  family('knowledge', 'expert', 'Vận dụng cao', 'câu vận dụng cao đúng', 'Mountain', [
-    ['expert_2', 2, 2, 'Chạm đỉnh', 'Đúng 2 câu vận dụng cao'],
-    ['expert_10', 10, 3, 'Leo núi', 'Đúng 10 câu vận dụng cao'],
-    ['expert_30', 30, 4, 'Chinh phục', 'Đúng 30 câu vận dụng cao'],
-    ['expert_75', 75, 5, 'Nóc nhà', 'Đúng 75 câu vận dụng cao'],
+  family('knowledge', 'expert', t('Vận dụng cao'), t('câu vận dụng cao đúng'), 'Mountain', [
+    ['expert_2', 2, 2, t('Chạm đỉnh'), t('Đúng 2 câu vận dụng cao')],
+    ['expert_10', 10, 3, t('Leo núi'), t('Đúng 10 câu vận dụng cao')],
+    ['expert_30', 30, 4, t('Chinh phục'), t('Đúng 30 câu vận dụng cao')],
+    ['expert_75', 75, 5, t('Nóc nhà'), t('Đúng 75 câu vận dụng cao')],
   ]),
-  family('knowledge', 'topics', 'Chủ đề', 'chủ đề có câu đúng', 'Puzzle', [
-    ['topics_3', 3, 1, 'Mở rộng', 'Có câu đúng ở 3 chủ đề'],
-    ['topics_6', 6, 2, 'Đa năng', 'Có câu đúng ở 6 chủ đề'],
-    ['topics_10', 10, 3, 'Toàn diện', 'Có câu đúng ở 10 chủ đề'],
-    ['topics_15', 15, 4, 'Thông thạo', 'Có câu đúng ở 15 chủ đề'],
-    ['topics_20', 20, 5, 'Bách khoa', 'Có câu đúng ở 20 chủ đề'],
+  family('knowledge', 'topics', t('Chủ đề'), t('chủ đề có câu đúng'), 'Puzzle', [
+    ['topics_3', 3, 1, t('Mở rộng'), t('Có câu đúng ở 3 chủ đề')],
+    ['topics_6', 6, 2, t('Đa năng'), t('Có câu đúng ở 6 chủ đề')],
+    ['topics_10', 10, 3, t('Toàn diện'), t('Có câu đúng ở 10 chủ đề')],
+    ['topics_15', 15, 4, t('Thông thạo'), t('Có câu đúng ở 15 chủ đề')],
+    ['topics_20', 20, 5, t('Bách khoa'), t('Có câu đúng ở 20 chủ đề')],
   ]),
-  family('knowledge', 'bigtest', 'Đề dài', 'câu đúng trong một bài', 'Notebook', [
-    ['bigtest_10', 10, 1, 'Mười câu một bài', 'Đúng 10 câu trong cùng một bài'],
-    ['bigtest_15', 15, 2, 'Mười lăm câu một bài', 'Đúng 15 câu trong cùng một bài'],
-    ['bigtest_20', 20, 3, 'Hai mươi câu một bài', 'Đúng 20 câu trong cùng một bài'],
-    ['bigtest_30', 30, 4, 'Sức bền', 'Đúng 30 câu trong cùng một bài'],
+  family('knowledge', 'bigtest', t('Đề dài'), t('câu đúng trong một bài'), 'Notebook', [
+    ['bigtest_10', 10, 1, t('Mười câu một bài'), t('Đúng 10 câu trong cùng một bài')],
+    ['bigtest_15', 15, 2, t('Mười lăm câu một bài'), t('Đúng 15 câu trong cùng một bài')],
+    ['bigtest_20', 20, 3, t('Hai mươi câu một bài'), t('Đúng 20 câu trong cùng một bài')],
+    ['bigtest_30', 30, 4, t('Sức bền'), t('Đúng 30 câu trong cùng một bài')],
   ]),
-  family('leap', 'comeback', 'Bứt phá', 'điểm tăng', 'TrendUp', [
-    ['comeback', 2, 1, 'Bứt phá', 'Tăng từ 2 điểm trở lên so với bài trước'],
-    ['comeback_3', 3, 2, 'Nhảy vọt', 'Tăng từ 3 điểm trở lên so với bài trước'],
-    ['comeback_5', 5, 3, 'Lội ngược dòng', 'Tăng từ 5 điểm trở lên so với bài trước'],
+  family('leap', 'comeback', t('Bứt phá'), t('điểm tăng'), 'TrendUp', [
+    ['comeback', 2, 1, t('Bứt phá'), t('Tăng từ 2 điểm trở lên so với bài trước')],
+    ['comeback_3', 3, 2, t('Nhảy vọt'), t('Tăng từ 3 điểm trở lên so với bài trước')],
+    ['comeback_5', 5, 3, t('Lội ngược dòng'), t('Tăng từ 5 điểm trở lên so với bài trước')],
   ]),
-  family('leap', 'rise', 'Tăng liên tiếp', 'lần tăng điểm liền nhau', 'ChartLine', [
-    ['rise_2', 2, 1, 'Đà tăng', 'Điểm tăng 2 bài liên tiếp'],
-    ['rise_3', 3, 2, 'Tăng tốc', 'Điểm tăng 3 bài liên tiếp'],
-    ['rise_4', 4, 3, 'Thẳng tiến', 'Điểm tăng 4 bài liên tiếp'],
-    ['rise_5', 5, 4, 'Không thể cản', 'Điểm tăng 5 bài liên tiếp'],
+  family('leap', 'rise', t('Tăng liên tiếp'), t('lần tăng điểm liền nhau'), 'ChartLine', [
+    ['rise_2', 2, 1, t('Đà tăng'), t('Điểm tăng 2 bài liên tiếp')],
+    ['rise_3', 3, 2, t('Tăng tốc'), t('Điểm tăng 3 bài liên tiếp')],
+    ['rise_4', 4, 3, t('Thẳng tiến'), t('Điểm tăng 4 bài liên tiếp')],
+    ['rise_5', 5, 4, t('Không thể cản'), t('Điểm tăng 5 bài liên tiếp')],
   ]),
-  family('leap', 'rebound', 'Đứng dậy', 'lần vươn lên', 'ArrowUp', [
-    ['rebound_1', 1, 1, 'Đứng dậy', 'Đạt từ 7 điểm ngay sau một bài dưới 5'],
-    ['rebound_3', 3, 2, 'Không bỏ cuộc', '3 lần đạt từ 7 điểm ngay sau một bài dưới 5'],
-    ['rebound_6', 6, 3, 'Lửa thử vàng', '6 lần đạt từ 7 điểm ngay sau một bài dưới 5'],
+  family('leap', 'rebound', t('Đứng dậy'), t('lần vươn lên'), 'ArrowUp', [
+    ['rebound_1', 1, 1, t('Đứng dậy'), t('Đạt từ 7 điểm ngay sau một bài dưới 5')],
+    ['rebound_3', 3, 2, t('Không bỏ cuộc'), t('3 lần đạt từ 7 điểm ngay sau một bài dưới 5')],
+    ['rebound_6', 6, 3, t('Lửa thử vàng'), t('6 lần đạt từ 7 điểm ngay sau một bài dưới 5')],
   ]),
-  family('leap', 'record', 'Kỷ lục', 'lần vượt điểm cao nhất', 'RocketLaunch', [
-    ['record_1', 1, 1, 'Kỷ lục mới', 'Vượt điểm cao nhất của chính mình'],
-    ['record_3', 3, 2, 'Vượt chính mình', '3 lần vượt điểm cao nhất của chính mình'],
-    ['record_5', 5, 3, 'Phá giới hạn', '5 lần vượt điểm cao nhất của chính mình'],
-    ['record_8', 8, 4, 'Không trần', '8 lần vượt điểm cao nhất của chính mình'],
+  family('leap', 'record', t('Kỷ lục'), t('lần vượt điểm cao nhất'), 'RocketLaunch', [
+    ['record_1', 1, 1, t('Kỷ lục mới'), t('Vượt điểm cao nhất của chính mình')],
+    ['record_3', 3, 2, t('Vượt chính mình'), t('3 lần vượt điểm cao nhất của chính mình')],
+    ['record_5', 5, 3, t('Phá giới hạn'), t('5 lần vượt điểm cao nhất của chính mình')],
+    ['record_8', 8, 4, t('Không trần'), t('8 lần vượt điểm cao nhất của chính mình')],
   ]),
-  family('leap', 'collect', 'Bộ sưu tập', 'thành tựu đã đạt', 'Sparkle', [
-    ['collect_10', 10, 1, 'Mười thành tựu', 'Đạt 10 thành tựu'],
-    ['collect_25', 25, 2, 'Tủ huy chương', 'Đạt 25 thành tựu'],
-    ['collect_50', 50, 3, 'Phòng truyền thống', 'Đạt 50 thành tựu'],
-    ['collect_80', 80, 4, 'Bảo tàng', 'Đạt 80 thành tựu'],
-    ['collect_110', 110, 5, 'Huyền thoại Toán 12', 'Đạt 110 thành tựu'],
+  family('leap', 'collect', t('Bộ sưu tập'), t('thành tựu đã đạt'), 'Sparkle', [
+    ['collect_10', 10, 1, t('Mười thành tựu'), t('Đạt 10 thành tựu')],
+    ['collect_25', 25, 2, t('Tủ huy chương'), t('Đạt 25 thành tựu')],
+    ['collect_50', 50, 3, t('Phòng truyền thống'), t('Đạt 50 thành tựu')],
+    ['collect_80', 80, 4, t('Bảo tàng'), t('Đạt 80 thành tựu')],
+    ['collect_110', 110, 5, t('Huyền thoại Toán 12'), t('Đạt 110 thành tựu')],
   ]),
 ];
 export const BADGES = Object.fromEntries(BADGE_FAMILIES.flatMap((f) => f.badges.map((b) => [b.id, b]))) as Record<BadgeId, BadgeDef>;
@@ -417,9 +418,9 @@ export function computeRewards(facts: SubmissionFact[]): RewardState {
 
 /** Lời khích lệ theo điểm (thang 10) — hiển thị sau khi nộp bài. */
 export function encouragement(score10: number): string {
-  if (score10 >= 10) return 'Tuyệt đối! Em làm đúng tất cả.';
-  if (score10 >= 8.5) return 'Xuất sắc! Chỉ còn một chút nữa là trọn điểm.';
-  if (score10 >= 7) return 'Làm tốt lắm! Xem lại vài câu sai là em sẽ tiến bộ nhanh.';
-  if (score10 >= 5) return 'Em đã nắm được phần cơ bản. Cùng xem lời giải để vững hơn nhé.';
-  return 'Không sao cả, mỗi lần sai là một lần học. Đọc lời giải rồi thử lại nhé!';
+  if (score10 >= 10) return t('Tuyệt đối! Em làm đúng tất cả.');
+  if (score10 >= 8.5) return t('Xuất sắc! Chỉ còn một chút nữa là trọn điểm.');
+  if (score10 >= 7) return t('Làm tốt lắm! Xem lại vài câu sai là em sẽ tiến bộ nhanh.');
+  if (score10 >= 5) return t('Em đã nắm được phần cơ bản. Cùng xem lời giải để vững hơn nhé.');
+  return t('Không sao cả, mỗi lần sai là một lần học. Đọc lời giải rồi thử lại nhé!');
 }

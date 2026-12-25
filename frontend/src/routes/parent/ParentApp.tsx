@@ -1,3 +1,4 @@
+import { t } from '@toan12/shared';
 import { lazy } from 'react';
 import { Route, Routes } from 'react-router';
 import { UsersThree } from '../../components/icons';
@@ -11,7 +12,7 @@ const Result = lazy(() => import('../student/Result'));
 
 const PrintAssignment = lazy(() => import('./PrintAssignment'));
 
-const NAV: NavItem[] = [{ to: '/p', label: 'Con của tôi', icon: UsersThree, end: false }];
+const NAV: NavItem[] = [{ to: '/p', label: t('Con của tôi'), icon: UsersThree, end: false }];
 
 export default function ParentApp() {
   return (
@@ -19,10 +20,10 @@ export default function ParentApp() {
       <Route element={<RequireRole role="parent" fallback={<PageSkeleton />} />}>
         {/* Trang in khổ A4, không khung điều hướng */}
         <Route path="print/:assignmentId" element={<PrintAssignment />} />
-        <Route element={<AppShell nav={NAV} roleLabel="Phụ huynh" />}>
+        <Route element={<AppShell nav={NAV} roleLabel={t('Phụ huynh')} />}>
           <Route index element={<Children />} />
           <Route path="child/:id" element={<ChildDetail />} />
-          <Route path="result/:attemptId" element={<Result backTo="/p" backLabel="Về trang con" celebrate={false} />} />
+          <Route path="result/:attemptId" element={<Result backTo="/p" backLabel={t('Về trang con')} celebrate={false} />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

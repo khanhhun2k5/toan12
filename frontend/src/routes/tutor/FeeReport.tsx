@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, CaretLeft, CaretRight, DownloadSimple, Printer, QrCode } from '../../components/icons';
-import { STATUS_LABELS, formatVnd, monthLabel, searchNormalize, type FeeReport as Report, type LearningData, type SessionSheet } from '@toan12/shared';
+import { STATUS_LABELS, formatVnd, monthLabel, searchNormalize, type FeeReport as Report, type LearningData, type SessionSheet, t } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fmtDateTime, fmtScore, fmtYmd, shiftMonth } from '../../lib/format';
 import { Button, ErrorState, IconButton, PageSkeleton, cx } from '../../components/ui';
@@ -38,9 +38,9 @@ export default function FeeReport() {
       a.href = url;
       a.download = `hoc-phi-${month}-${searchNormalize(q.data.student.name).replace(/\s+/g, '-') || 'hoc-sinh'}.png`;
       a.click();
-      toast.success('Đã tải ảnh báo cáo.');
+      toast.success(t('Đã tải ảnh báo cáo.'));
     } catch {
-      toast.error('Chưa tạo được ảnh, thầy/cô thử "In / Lưu PDF" nhé.');
+      toast.error(t('Chưa tạo được ảnh, thầy/cô thử "In / Lưu PDF" nhé.'));
     } finally {
       sheet.style.width = '';
       setBusy(false);
@@ -52,26 +52,26 @@ export default function FeeReport() {
       <div className="no-print sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
         <div className="mx-auto flex max-w-[760px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <Link to={`/t/salary`} className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
-            <ArrowLeft size={18} aria-hidden /> Học phí
+            <ArrowLeft size={18} aria-hidden />{t(' Học phí')}
           </Link>
           <div className="flex items-center gap-1">
-            <IconButton label="Tháng trước" onClick={() => navigate(`/t/report/${studentId}/${shiftMonth(month, -1)}`, { replace: true })}>
+            <IconButton label={t('Tháng trước')} onClick={() => navigate(`/t/report/${studentId}/${shiftMonth(month, -1)}`, { replace: true })}>
               <CaretLeft size={20} aria-hidden />
             </IconButton>
             <span className="min-w-28 text-center font-semibold tnum">{monthLabel(month)}</span>
-            <IconButton label="Tháng sau" onClick={() => navigate(`/t/report/${studentId}/${shiftMonth(month, 1)}`, { replace: true })}>
+            <IconButton label={t('Tháng sau')} onClick={() => navigate(`/t/report/${studentId}/${shiftMonth(month, 1)}`, { replace: true })}>
               <CaretRight size={20} aria-hidden />
             </IconButton>
           </div>
           <div className="ml-auto flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => setQr(true)}>
-              <QrCode size={20} aria-hidden /> {q.data && !q.data.paymentQr ? 'Thêm mã QR' : 'Mã QR'}
+              <QrCode size={20} aria-hidden /> {q.data && !q.data.paymentQr ? t('Thêm mã QR') : t('Mã QR')}
             </Button>
             <Button variant="secondary" onClick={() => void savePng()} loading={busy} disabled={!ready}>
-              <DownloadSimple size={20} aria-hidden /> Tải ảnh
+              <DownloadSimple size={20} aria-hidden />{t(' Tải ảnh')}
             </Button>
             <Button onClick={() => window.print()} disabled={!ready}>
-              <Printer size={20} aria-hidden /> In / Lưu PDF
+              <Printer size={20} aria-hidden />{t(' In / Lưu PDF')}
             </Button>
           </div>
         </div>
@@ -90,7 +90,7 @@ export default function FeeReport() {
           </div>
         )}
       </div>
-      <Dialog open={qr} onClose={() => setQr(false)} title="Mã QR nhận tiền">
+      <Dialog open={qr} onClose={() => setQr(false)} title={t('Mã QR nhận tiền')}>
         <PaymentQrForm />
       </Dialog>
     </div>
@@ -112,44 +112,44 @@ const Sheets = ({ list }: { list: SessionSheet[] }) =>
 
 function ReportBody({ r, learning }: { r: Report; learning: LearningData }) {
   const cancelled = r.sessions.filter((s) => s.status === 'cancelled').length;
-  const total = `Tổng cộng (${r.sessionsDone} buổi${cancelled ? `, ${cancelled} buổi huỷ không tính` : ''})`;
+  const total = t('Tổng cộng ({0} buổi{1})', r.sessionsDone, cancelled ? t(', {0} buổi huỷ không tính', cancelled) : '');
   const sheetIds = new Set(r.sessions.flatMap((s) => s.sheets.map((x) => x.examId)));
   const otherWork = r.assignments.filter((a) => !sheetIds.has(a.examId));
   return (
     <div className="break-words p-4 text-[15px] leading-relaxed @lg:p-8 print:px-2 print:py-0">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b-2 border-neutral-900 pb-4">
         <div>
-          <p className="text-sm font-semibold text-blue-700">Báo cáo học tập và học phí</p>
+          <p className="text-sm font-semibold text-blue-700">{t('Báo cáo học tập và học phí')}</p>
           <h1 className="text-2xl font-bold">{monthLabel(r.month)}</h1>
         </div>
         <p className="text-right">
-          Học sinh: <b className="text-lg">{r.student.name}</b>
+          {t('Học sinh: ')}<b className="text-lg">{r.student.name}</b>
         </p>
       </header>
 
       <dl className="print-avoid mb-6 grid grid-cols-2 gap-3 @lg:grid-cols-3">
-        <Stat label="Số buổi đã học" value={String(r.sessionsDone)} />
-        <Stat label="Học phí mỗi buổi" value={formatVnd(r.feePerSession)} />
+        <Stat label={t('Số buổi đã học')} value={String(r.sessionsDone)} />
+        <Stat label={t('Học phí mỗi buổi')} value={formatVnd(r.feePerSession)} />
         <div className="col-span-2 min-w-0 rounded-xl bg-blue-700 px-4 py-3 text-white @lg:col-span-1">
-          <dt className="text-xs opacity-90">Tổng học phí</dt>
+          <dt className="text-xs opacity-90">{t('Tổng học phí')}</dt>
           <dd className="text-xl font-bold tnum">{formatVnd(r.totalAmount)}</dd>
         </div>
       </dl>
 
       <MonthReport data={learning} month={r.month} />
 
-      <h2 className="mb-2 break-after-avoid text-lg font-bold">Các buổi học</h2>
+      <h2 className="mb-2 break-after-avoid text-lg font-bold">{t('Các buổi học')}</h2>
       {r.sessions.length === 0 ? (
-        <p className="mb-6 text-neutral-600">Tháng này chưa có buổi học nào.</p>
+        <p className="mb-6 text-neutral-600">{t('Tháng này chưa có buổi học nào.')}</p>
       ) : (
         <table className="mb-2 w-full border-collapse text-sm">
           <thead>
             <tr className="bg-neutral-100 text-left">
-              <th className="hidden border border-neutral-300 px-2 py-1.5 font-semibold @lg:table-cell">Buổi</th>
-              <th className="border border-neutral-300 px-2 py-1.5 font-semibold">Ngày</th>
-              <th className="border border-neutral-300 px-2 py-1.5 font-semibold">Nội dung đã học</th>
-              <th className="hidden border border-neutral-300 px-2 py-1.5 font-semibold @lg:table-cell">Phiếu, kết quả</th>
-              <th className="hidden border border-neutral-300 px-2 py-1.5 text-right font-semibold @lg:table-cell">Học phí</th>
+              <th className="hidden border border-neutral-300 px-2 py-1.5 font-semibold @lg:table-cell">{t('Buổi')}</th>
+              <th className="border border-neutral-300 px-2 py-1.5 font-semibold">{t('Ngày')}</th>
+              <th className="border border-neutral-300 px-2 py-1.5 font-semibold">{t('Nội dung đã học')}</th>
+              <th className="hidden border border-neutral-300 px-2 py-1.5 font-semibold @lg:table-cell">{t('Phiếu, kết quả')}</th>
+              <th className="hidden border border-neutral-300 px-2 py-1.5 text-right font-semibold @lg:table-cell">{t('Học phí')}</th>
             </tr>
           </thead>
           <tbody>
@@ -162,10 +162,10 @@ function ReportBody({ r, learning }: { r: Report; learning: LearningData }) {
                   <div className="font-semibold @lg:hidden">{formatVnd(s.fee)}</div>
                 </td>
                 <td className="border border-neutral-300 px-2 py-1.5">
-                  {s.status === 'cancelled' && <b>Đã huỷ. </b>}
-                  {s.topic && <span className="font-semibold">{s.topic}</span>}
+                  {s.status === 'cancelled' && <b>{t('Đã huỷ. ')}</b>}
+                  {s.topic && <span className="font-semibold">{t(s.topic)}</span>}
                   {s.content && <div>{s.content}</div>}
-                  {s.tutorNote && <div className="mt-0.5 text-xs italic text-neutral-600">Nhận xét: {s.tutorNote}</div>}
+                  {s.tutorNote && <div className="mt-0.5 text-xs italic text-neutral-600">{t('Nhận xét: {0}', s.tutorNote)}</div>}
                   {s.sheets.length > 0 && (
                     <div className="mt-0.5 @lg:hidden">
                       <Sheets list={s.sheets} />
@@ -173,7 +173,7 @@ function ReportBody({ r, learning }: { r: Report; learning: LearningData }) {
                   )}
                 </td>
                 <td className="hidden border border-neutral-300 px-2 py-1.5 @lg:table-cell">
-                  {s.sheets.length === 0 ? <span className="text-neutral-400">Không có</span> : <Sheets list={s.sheets} />}
+                  {s.sheets.length === 0 ? <span className="text-neutral-400">{t('Không có')}</span> : <Sheets list={s.sheets} />}
                 </td>
                 <td className="hidden whitespace-nowrap border border-neutral-300 px-2 py-1.5 text-right tnum @lg:table-cell">{formatVnd(s.fee)}</td>
               </tr>
@@ -196,7 +196,7 @@ function ReportBody({ r, learning }: { r: Report; learning: LearningData }) {
 
       {otherWork.length > 0 && (
         <section className="print-avoid mt-5">
-          <h2 className="mb-2 text-lg font-bold">Bài tập khác trong tháng</h2>
+          <h2 className="mb-2 text-lg font-bold">{t('Bài tập khác trong tháng')}</h2>
           <ul className="grid grid-cols-1 gap-1 text-sm @lg:grid-cols-2">
             {otherWork.slice(0, 10).map((a, i) => (
               <li key={i} className="flex justify-between gap-3 rounded-lg bg-neutral-100 px-3 py-1.5">
@@ -205,33 +205,33 @@ function ReportBody({ r, learning }: { r: Report; learning: LearningData }) {
               </li>
             ))}
           </ul>
-          {otherWork.length > 10 && <p className="mt-1 text-sm text-neutral-500">và {otherWork.length - 10} bài khác.</p>}
+          {otherWork.length > 10 && <p className="mt-1 text-sm text-neutral-500">{t('và {0} bài khác.', otherWork.length - 10)}</p>}
         </section>
       )}
 
       <footer className="print-avoid mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-neutral-300 pt-4">
         {r.paymentQr && (
           <figure className="shrink-0 text-center">
-            <img src={r.paymentQr} alt="Mã QR chuyển khoản học phí" className="max-h-52 max-w-44 object-contain" />
-            <figcaption className="mt-1 text-xs text-neutral-600">Quét mã để chuyển khoản</figcaption>
+            <img src={r.paymentQr} alt={t('Mã QR chuyển khoản học phí')} className="max-h-52 max-w-44 object-contain" />
+            <figcaption className="mt-1 text-xs text-neutral-600">{t('Quét mã để chuyển khoản')}</figcaption>
           </figure>
         )}
         <div className="min-w-52 flex-1 text-sm">
           {(r.paymentInfo || r.paymentQr) && (
             <>
-              <p className="font-semibold">Thông tin chuyển khoản</p>
+              <p className="font-semibold">{t('Thông tin chuyển khoản')}</p>
               {r.paymentInfo && <p className="whitespace-pre-line">{r.paymentInfo}</p>}
               <p className="mt-1">
-                Số tiền: <b className="tnum">{formatVnd(r.totalAmount)}</b>
+                {t('Số tiền: ')}<b className="tnum">{formatVnd(r.totalAmount)}</b>
               </p>
               <p>
-                Nội dung: <b>HP {r.month.slice(5)}/{r.month.slice(0, 4)} {r.student.name}</b>
+                {t('Nội dung: ')}<b>HP {r.month.slice(5)}/{r.month.slice(0, 4)} {r.student.name}</b>
               </p>
             </>
           )}
         </div>
         <p className={cx('rounded-lg px-3 py-1.5 text-sm font-semibold', r.paid ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-900')}>
-          {r.paid ? `Đã thanh toán${r.paidAt ? ` lúc ${fmtDateTime(r.paidAt)}` : ''}` : 'Chưa thanh toán'}
+          {r.paid ? t('Đã thanh toán{0}', r.paidAt ? t(' lúc {0}', fmtDateTime(r.paidAt)) : '') : t('Chưa thanh toán')}
         </p>
       </footer>
     </div>

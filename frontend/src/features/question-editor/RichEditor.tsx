@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { FunctionIcon, ImageSquare, TextB, TextItalic, TextUnderline } from '../../components/icons';
 import katex from 'katex';
-import { parseRich, serializeRich, tikzHash, type FigureMap, type Marks, type RichNode } from '@toan12/shared';
+import { parseRich, serializeRich, tikzHash, type FigureMap, type Marks, type RichNode, t } from '@toan12/shared';
 import { renderContent } from '../../components/MathText';
 import { Button, TextArea, cx } from '../../components/ui';
 import { Dialog } from '../../components/Dialog';
@@ -36,7 +36,7 @@ function makeChip(n: ChipNode, figures: FigureMap): HTMLElement {
   el.className = cx('rich-chip', block && 'rich-chip-block', n.t !== 'math' && 'math-content');
   el.setAttribute('role', 'button');
   el.tabIndex = -1;
-  el.title = n.t === 'math' ? 'Bấm để sửa công thức' : n.t === 'tikz' ? 'Bấm để sửa mã hình' : 'Bấm để sửa phần này';
+  el.title = n.t === 'math' ? t('Bấm để sửa công thức') : n.t === 'tikz' ? t('Bấm để sửa mã hình') : t('Bấm để sửa phần này');
   el.innerHTML = chipHtml(n, figures); // KaTeX (trust: false) hoặc renderContent đã escape/làm sạch
   chipData.set(el, n);
   return el;
@@ -445,8 +445,8 @@ export function RichEditor({ value, onChange, label, figures, placeholder, compa
 
   const tool = 'inline-flex min-h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold transition hover:bg-primary-soft pointer-coarse:min-h-11 pointer-coarse:min-w-11';
   const formulaButton = (
-    <button type="button" className={cx(tool, 'text-primary')} title="Chèn công thức (Ctrl+M)" aria-label={`Chèn công thức vào ${label.toLowerCase()}`} onMouseDown={(e) => e.preventDefault()} onClick={newFormula}>
-      <FunctionIcon size={20} weight="bold" aria-hidden /> {!compact && 'Công thức'}
+    <button type="button" className={cx(tool, 'text-primary')} title={t('Chèn công thức (Ctrl+M)')} aria-label={t('Chèn công thức vào {0}', label.toLowerCase())} onMouseDown={(e) => e.preventDefault()} onClick={newFormula}>
+      <FunctionIcon size={20} weight="bold" aria-hidden /> {!compact && t('Công thức')}
     </button>
   );
 
@@ -454,9 +454,9 @@ export function RichEditor({ value, onChange, label, figures, placeholder, compa
     <div className="min-w-0 flex-1">
       <div className={cx('rounded-xl border border-control bg-surface transition focus-within:border-primary focus-within:ring-1 focus-within:ring-primary', compact && 'flex items-center pr-1')}>
         {!compact && (
-          <div role="toolbar" aria-label={`Định dạng ${label.toLowerCase()}`} className="flex flex-wrap items-center gap-0.5 border-b border-line p-1">
+          <div role="toolbar" aria-label={t('Định dạng {0}', label.toLowerCase())} className="flex flex-wrap items-center gap-0.5 border-b border-line p-1">
             {formulaButton}
-            {([['bold', 'Chữ đậm', TextB], ['italic', 'Chữ nghiêng', TextItalic], ['underline', 'Gạch chân', TextUnderline]] as const).map(([cmd, name, Icon]) => (
+            {([['bold', t('Chữ đậm'), TextB], ['italic', t('Chữ nghiêng'), TextItalic], ['underline', t('Gạch chân'), TextUnderline]] as const).map(([cmd, name, Icon]) => (
               <button key={cmd} type="button" className={tool} aria-label={name} title={name} onMouseDown={(e) => e.preventDefault()} onClick={() => mark(cmd)}>
                 <Icon size={18} weight="bold" aria-hidden />
               </button>
@@ -470,7 +470,7 @@ export function RichEditor({ value, onChange, label, figures, placeholder, compa
                 setSource({ node: { t: 'tikz', code: '' }, chip: null, text: TIKZ_SAMPLE });
               }}
             >
-              <ImageSquare size={18} weight="bold" aria-hidden /> Hình
+              <ImageSquare size={18} weight="bold" aria-hidden />{t(' Hình')}
             </button>
           </div>
         )}
@@ -545,23 +545,23 @@ function SourceDialog({ state, onText, onClose, onSave }: { state: { node: ChipN
       open
       wide
       onClose={onClose}
-      title={tikz ? (state.chip ? 'Sửa hình' : 'Chèn hình') : 'Sửa đoạn đặc biệt'}
+      title={tikz ? (state.chip ? t('Sửa hình') : t('Chèn hình')) : t('Sửa đoạn đặc biệt')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Huỷ
+            {t('Huỷ')}
           </Button>
-          <Button onClick={onSave}>{state.chip ? 'Xong' : 'Chèn'}</Button>
+          <Button onClick={onSave}>{state.chip ? t('Xong') : t('Chèn')}</Button>
         </>
       }
     >
       <p className="text-muted">
         {tikz
-          ? 'Hình được vẽ bằng mã TikZ. Sửa xong, bấm "Render hình" ở mục Hình để học sinh nhìn thấy.'
-          : 'Đoạn này dùng lệnh LaTeX mà trình soạn trực quan chưa hỗ trợ, nên sửa bằng mã. Xoá hết mã để bỏ đoạn này.'}
+          ? t('Hình được vẽ bằng mã TikZ. Sửa xong, bấm "Render hình" ở mục Hình để học sinh nhìn thấy.')
+          : t('Đoạn này dùng lệnh LaTeX mà trình soạn trực quan chưa hỗ trợ, nên sửa bằng mã. Xoá hết mã để bỏ đoạn này.')}
       </p>
-      <TextArea aria-label={tikz ? 'Mã TikZ' : 'Mã LaTeX'} rows={12} value={state.text} onChange={(e) => onText(e.target.value)} className="font-mono !text-sm" spellCheck={false} />
-      {tikz && state.node.t === 'tikz' && state.chip && tikzHash(state.text) !== tikzHash(state.node.code) && <p className="text-sm text-warn">Mã hình đã đổi nên cần render lại.</p>}
+      <TextArea aria-label={tikz ? t('Mã TikZ') : t('Mã LaTeX')} rows={12} value={state.text} onChange={(e) => onText(e.target.value)} className="font-mono !text-sm" spellCheck={false} />
+      {tikz && state.node.t === 'tikz' && state.chip && tikzHash(state.text) !== tikzHash(state.node.code) && <p className="text-sm text-warn">{t('Mã hình đã đổi nên cần render lại.')}</p>}
     </Dialog>
   );
 }

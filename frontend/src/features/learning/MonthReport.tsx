@@ -1,7 +1,7 @@
 // Tình hình học tập một tháng trong báo cáo gửi phụ huynh. Màu cố định (nền trắng) để ảnh và bản in giống nhau.
 // Chia cột theo bề ngang tờ báo cáo (@lg:), không theo màn hình; cột luôn là minmax(0,1fr) để chữ dài không đẩy khung ra ngoài lề.
 import type { ReactNode } from 'react';
-import { TARGET_SCORE, averageScore, focusTopic, learningGaps, monthLearning, onTimeRate, scoreSummary, type LearningAttempt, type LearningData } from '@toan12/shared';
+import { TARGET_SCORE, averageScore, focusTopic, learningGaps, monthLearning, onTimeRate, scoreSummary, type LearningAttempt, type LearningData, t } from '@toan12/shared';
 import { fmtDate, fmtPct, fmtScore } from '../../lib/format';
 import { Histogram, summaryRows } from './ScoreDistribution';
 import { ArrowDown, ArrowUp, CheckCircle, ClipboardText, Star, Target, type Icon } from '../../components/icons';
@@ -26,25 +26,25 @@ export function MonthReport({ data, month }: { data: LearningData; month: string
   const inMonth = new Set(cur.attempts.map((a) => a.id));
   return (
     <section className="mb-6">
-      <h2 className="mb-2 break-after-avoid text-lg font-bold">Tình hình học tập</h2>
+      <h2 className="mb-2 break-after-avoid text-lg font-bold">{t('Tình hình học tập')}</h2>
       <dl className="print-avoid grid grid-cols-2 gap-3 @lg:grid-cols-4">
-        <Tile icon={Target} label="Điểm trung bình" value={avg === null ? 'Chưa có' : `${fmtScore(avg, 1)}/10`} delta={avg !== null && before !== null ? avg - before : null} />
-        <Tile icon={ClipboardText} label="Bài đã nộp" value={String(cur.attempts.length)} />
-        <Tile icon={CheckCircle} label="Nộp đúng hạn" value={onTime ? `${onTime.onTime}/${onTime.total}` : 'Chưa có'} />
-        <Tile icon={Star} label="Tinh thần" value={mood === null ? 'Chưa có' : `${fmtScore(mood, 1)}/5`} />
+        <Tile icon={Target} label={t('Điểm trung bình')} value={avg === null ? t('Chưa có') : `${fmtScore(avg, 1)}/10`} delta={avg !== null && before !== null ? avg - before : null} />
+        <Tile icon={ClipboardText} label={t('Bài đã nộp')} value={String(cur.attempts.length)} />
+        <Tile icon={CheckCircle} label={t('Nộp đúng hạn')} value={onTime ? `${onTime.onTime}/${onTime.total}` : t('Chưa có')} />
+        <Tile icon={Star} label={t('Tinh thần')} value={mood === null ? t('Chưa có') : `${fmtScore(mood, 1)}/5`} />
       </dl>
       {recent.length > 0 && (
         <div className="print-avoid mt-3 grid grid-cols-1 gap-3 @lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-          <Panel title="Điểm các bài gần đây">
+          <Panel title={t('Điểm các bài gần đây')}>
             <Scores list={recent} inMonth={inMonth} />
           </Panel>
-          <Panel title="Kết quả theo chủ đề trong tháng">
+          <Panel title={t('Kết quả theo chủ đề trong tháng')}>
             {topics.length ? (
               <ul className="grid grid-cols-1 gap-2 text-[13px]">
                 {topics.map((g) => (
                   <li key={g.label}>
                     <div className="flex items-end justify-between gap-2 leading-[1.35]">
-                      <span className="min-w-0 break-words">{g.label}</span>
+                      <span className="min-w-0 break-words">{t(g.label)}</span>
                       <b className="tnum">{fmtPct(g.ratio)}</b>
                     </div>
                     <div className="mt-0.5 h-2 rounded-full bg-neutral-200">
@@ -54,19 +54,19 @@ export function MonthReport({ data, month }: { data: LearningData; month: string
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-neutral-600">Tháng này chưa có bài nào được chấm.</p>
+              <p className="text-sm text-neutral-600">{t('Tháng này chưa có bài nào được chấm.')}</p>
             )}
           </Panel>
         </div>
       )}
       {stats && stats.count >= 3 && (
         <div className="print-avoid mt-3 grid grid-cols-1 gap-3 @lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-          <Panel title="Phân phối điểm 3 tháng gần đây">
-            <svg viewBox="0 0 280 130" width="100%" role="img" aria-label={`Phân phối điểm của ${stats.count} bài, trung vị ${fmtScore(stats.median)}`}>
+          <Panel title={t('Phân phối điểm 3 tháng gần đây')}>
+            <svg viewBox="0 0 280 130" width="100%" role="img" aria-label={t('Phân phối điểm của {0} bài, trung vị {1}', stats.count, fmtScore(stats.median))}>
               <Histogram scores={spread} w={280} h={130} colors={{ low: FAINT, high: BLUE, axis: GREY, text: '#171717', mark: FOCUS }} />
             </svg>
           </Panel>
-          <Panel title={`Số đặc trưng của ${stats.count} bài`}>
+          <Panel title={t('Số đặc trưng của {0} bài', stats.count)}>
             <dl className="grid grid-cols-2 gap-x-5 text-[13px]">
               {summaryRows(stats).map((r) => (
                 <div key={r.label} className="flex items-baseline justify-between gap-2 border-b border-neutral-200 py-0.5">
@@ -80,7 +80,7 @@ export function MonthReport({ data, month }: { data: LearningData; month: string
       )}
       {focus && (
         <p className="print-avoid mt-3 break-words rounded-xl border-l-4 bg-neutral-100 px-4 py-2 text-sm" style={{ borderColor: FOCUS }}>
-          Nên ôn thêm: <b>{focus.label}</b>, phần em đang mất nhiều điểm (đạt {fmtPct(focus.ratio)}).
+          {t('Nên ôn thêm: ')}<b>{t(focus.label)}</b>{t(', phần em đang mất nhiều điểm (đạt {0}).', fmtPct(focus.ratio))}
         </p>
       )}
     </section>
@@ -98,7 +98,7 @@ function Tile({ icon: I, label, value, delta }: { icon: Icon; label: string; val
       <dd className="text-xl font-bold tnum">{value}</dd>
       {d !== 0 && (
         <dd className="flex items-center gap-0.5 text-xs text-neutral-600">
-          <Arrow size={13} weight="bold" aria-hidden /> {d > 0 ? 'Tăng' : 'Giảm'} {fmtScore(Math.abs(d), 1)} so với tháng trước
+          <Arrow size={13} weight="bold" aria-hidden />{t(' {0} {1} so với tháng trước', d > 0 ? t('Tăng') : t('Giảm'), fmtScore(Math.abs(d), 1))}
         </dd>
       )}
     </div>
@@ -121,7 +121,7 @@ function Scores({ list, inMonth }: { list: LearningAttempt[]; inMonth: Set<strin
   const every = Math.ceil(n / 5);
   return (
     <>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`Điểm ${n} bài gần đây: ${list.map((a) => fmtScore(a.score10, 1)).join('; ')}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={t('Điểm {0} bài gần đây: {1}', n, list.map((a) => fmtScore(a.score10, 1)).join('; '))}>
         {[0, 5, 10].map((g) => (
           <g key={g}>
             <line x1={L} x2={W - R} y1={y(g)} y2={y(g)} stroke="#d4d4d4" />
@@ -148,13 +148,13 @@ function Scores({ list, inMonth }: { list: LearningAttempt[]; inMonth: Set<strin
       </svg>
       <p className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-neutral-600">
         <span className="inline-flex items-center gap-1">
-          <span className="size-2 rounded-full" style={{ background: BLUE }} /> Trong tháng
+          <span className="size-2 rounded-full" style={{ background: BLUE }} />{t(' Trong tháng')}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="size-2 rounded-full" style={{ background: FAINT }} /> Trước đó
+          <span className="size-2 rounded-full" style={{ background: FAINT }} />{t(' Trước đó')}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="w-4 border-t-2 border-dotted" style={{ borderColor: FOCUS }} /> Mục tiêu {TARGET_SCORE}
+          <span className="w-4 border-t-2 border-dotted" style={{ borderColor: FOCUS }} />{t(' Mục tiêu {0}', TARGET_SCORE)}
         </span>
       </p>
     </>

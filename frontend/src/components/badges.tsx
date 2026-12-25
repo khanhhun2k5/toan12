@@ -1,5 +1,5 @@
 import { CheckCircle, Circle, Hourglass, MinusCircle, PencilSimple, WarningCircle, XCircle, type Icon } from './icons';
-import { STATUS_LABELS, type AssignmentStatus, type QuestionResult } from '@toan12/shared';
+import { STATUS_LABELS, type AssignmentStatus, type QuestionResult, t } from '@toan12/shared';
 import { Chip } from './ui';
 
 const STATUS_TONE: Record<AssignmentStatus, 'muted' | 'warn' | 'good' | 'bad'> = {
@@ -30,20 +30,20 @@ export function ResultBadge({ result, answered = true }: { result: QuestionResul
   if (result.correct) {
     return (
       <Chip tone="good">
-        <CheckCircle size={16} weight="fill" aria-hidden /> Đúng
+        <CheckCircle size={16} weight="fill" aria-hidden />{t(' Đúng')}
       </Chip>
     );
   }
   if (result.earned > 0) {
     return (
       <Chip tone="warn">
-        <MinusCircle size={16} weight="fill" aria-hidden /> Một phần
+        <MinusCircle size={16} weight="fill" aria-hidden />{t(' Một phần')}
       </Chip>
     );
   }
   return (
     <Chip tone="bad">
-      <XCircle size={16} weight="fill" aria-hidden /> {answered ? 'Sai' : 'Chưa trả lời'}
+      <XCircle size={16} weight="fill" aria-hidden /> {answered ? t('Sai') : t('Chưa trả lời')}
     </Chip>
   );
 }

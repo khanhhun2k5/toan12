@@ -3,7 +3,7 @@ import { createContext, memo, useContext, useEffect, useMemo, useRef, useState }
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import DOMPurify from 'dompurify';
-import { splitContent, type FigureMap } from '@toan12/shared';
+import { splitContent, t, type FigureMap } from '@toan12/shared';
 import { cx } from './ui';
 import { ensureTikzFonts } from '../lib/tikz';
 
@@ -97,8 +97,8 @@ export function renderContent(source: string, figures?: FigureMap, engine: MathE
       const svg = figures?.[seg.hash];
       if (svg) ensureTikzFonts();
       html += svg
-        ? `<span class="figure" role="img" aria-label="Hình minh hoạ">${sanitizeSvg(svg)}</span>`
-        : `<span class="figure-missing" role="note">Hình chưa được render<code style="display:block;white-space:pre-wrap;font-family:var(--font-mono);font-size:0.75rem;max-height:8rem;overflow:auto;margin-top:0.5rem">${escapeHtml(seg.code)}</code></span>`;
+        ? `<span class="figure" role="img" aria-label="${t('Hình minh hoạ')}">${sanitizeSvg(svg)}</span>`
+        : `<span class="figure-missing" role="note">${t('Hình chưa được render')}<code style="display:block;white-space:pre-wrap;font-family:var(--font-mono);font-size:0.75rem;max-height:8rem;overflow:auto;margin-top:0.5rem">${escapeHtml(seg.code)}</code></span>`;
     }
   }
   html += '</div>';

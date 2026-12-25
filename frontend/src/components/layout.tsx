@@ -1,5 +1,6 @@
 // Khung trang vừa một màn hình: bộ lọc ở dải trái (thu gọn được), tiêu đề và nút ở trên, nội dung lấp phần còn lại.
 // Danh sách dài không cuộn: Fit tự tính số dòng vừa khung rồi chia trang.
+import { t } from '@toan12/shared';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { CaretLeft, CaretRight, FunnelSimple, SidebarCollapse, SidebarExpand, X, type Icon } from './icons';
@@ -32,7 +33,7 @@ export interface PanelProps {
 }
 
 /** Dải bên trái: bộ lọc hoặc thông tin chọn nhanh. */
-function SidePanel({ title = 'Bộ lọc', icon: I = FunnelSimple, active = 0, onClear, open, phone = true, fill, children }: PanelProps) {
+function SidePanel({ title = t('Bộ lọc'), icon: I = FunnelSimple, active = 0, onClear, open, phone = true, fill, children }: PanelProps) {
   const fit = useNoScroll();
   const [slim, setSlim] = useState(readSlim);
   const [mobile, setMobile] = useState(false);
@@ -50,7 +51,7 @@ function SidePanel({ title = 'Bộ lọc', icon: I = FunnelSimple, active = 0, o
   if (!fit && !open)
     return phone ? (
       <>
-        <IconButton label={active ? `${title}, đang bật ${active}` : title} aria-haspopup="dialog" onClick={() => setMobile(true)} className={cx('no-print !absolute right-4 top-3 border', active ? 'border-primary bg-primary-soft text-primary' : 'border-control bg-surface')}>
+        <IconButton label={active ? t('{0}, đang bật {1}', title, active) : title} aria-haspopup="dialog" onClick={() => setMobile(true)} className={cx('no-print !absolute right-4 top-3 border', active ? 'border-primary bg-primary-soft text-primary' : 'border-control bg-surface')}>
           <I size={20} aria-hidden />
           {active > 0 && <span className="absolute -right-1.5 -top-1.5">{badge}</span>}
         </IconButton>
@@ -62,10 +63,10 @@ function SidePanel({ title = 'Bộ lọc', icon: I = FunnelSimple, active = 0, o
             <>
               {active > 0 && onClear && (
                 <Button variant="secondary" onClick={onClear}>
-                  Bỏ lọc
+                  {t('Bỏ lọc')}
                 </Button>
               )}
-              <Button onClick={() => setMobile(false)}>Xem kết quả</Button>
+              <Button onClick={() => setMobile(false)}>{t('Xem kết quả')}</Button>
             </>
           }
         >
@@ -85,11 +86,11 @@ function SidePanel({ title = 'Bộ lọc', icon: I = FunnelSimple, active = 0, o
         )}
         <span className={cx('flex', !slim && 'ml-auto')}>
           {!slim && active > 0 && onClear && (
-            <IconButton label="Bỏ lọc" onClick={onClear} className="!size-9">
+            <IconButton label={t('Bỏ lọc')} onClick={onClear} className="!size-9">
               <X size={18} aria-hidden />
             </IconButton>
           )}
-          <IconButton label={slim ? `Mở rộng: ${title}` : `Thu gọn: ${title}`} aria-expanded={!slim} aria-controls={id} onClick={toggle} className="!size-9">
+          <IconButton label={slim ? t('Mở rộng: {0}', title) : t('Thu gọn: {0}', title)} aria-expanded={!slim} aria-controls={id} onClick={toggle} className="!size-9">
             {slim ? <SidebarExpand size={20} aria-hidden /> : <SidebarCollapse size={20} aria-hidden />}
           </IconButton>
         </span>
@@ -116,7 +117,7 @@ const STICKY = 'max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[var(--tabbar)] max-
 /** Một trang: dải trái, dòng tiêu đề, nội dung. Trên máy tính cả ba nằm trong một màn hình. */
 export function Page({ title, icon, back, tabs, actions, stickyActions, panel, children }: { stickyActions?: boolean; title: string; icon?: Icon; back?: { to: string; label: string }; tabs?: ReactNode; actions?: ReactNode; panel?: PanelProps | null; children: ReactNode }) {
   useEffect(() => {
-    document.title = `${title} | Toán 12`;
+    document.title = t('{0} | Toán 12', title);
   }, [title]);
   return (
     <div className={cx("relative grid grid-cols-[minmax(0,1fr)] gap-3 p-4 phone:pt-3 [grid-template-areas:'head'_'panel'_'body'] fit:h-full fit:grid-cols-[auto_minmax(0,1fr)] fit:grid-rows-[auto_minmax(0,1fr)] fit:gap-0 fit:p-0 fit:[grid-template-areas:'panel_head'_'panel_body']", stickyActions && !!actions && 'max-lg:pb-20')}>
@@ -193,16 +194,16 @@ export function Slicer<T extends string>({ label, value, onChange, options, cols
 
 export function Pager({ page, pages, onPage, label }: { page: number; pages: number; onPage: (p: number) => void; label?: ReactNode }) {
   return (
-    <nav aria-label="Phân trang" className="flex h-9 shrink-0 items-center gap-1 pointer-coarse:h-12">
+    <nav aria-label={t('Phân trang')} className="flex h-9 shrink-0 items-center gap-1 pointer-coarse:h-12">
       {label && <span className="truncate text-xs text-muted tnum">{label}</span>}
       <span className="ml-auto flex items-center gap-1">
-        <IconButton label="Trang trước" className="!size-8 pointer-coarse:!size-11" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+        <IconButton label={t('Trang trước')} className="!size-8 pointer-coarse:!size-11" disabled={page <= 1} onClick={() => onPage(page - 1)}>
           <CaretLeft size={18} aria-hidden />
         </IconButton>
         <span className="text-[13px] font-medium tnum" aria-live="polite">
-          Trang {page}/{pages}
+          {t('Trang {0}/{1}', page, pages)}
         </span>
-        <IconButton label="Trang sau" className="!size-8 pointer-coarse:!size-11" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+        <IconButton label={t('Trang sau')} className="!size-8 pointer-coarse:!size-11" disabled={page >= pages} onClick={() => onPage(page + 1)}>
           <CaretRight size={18} aria-hidden />
         </IconButton>
       </span>
@@ -224,7 +225,7 @@ export function useFitRows(row: number, gap = 0, mobile = 10) {
  * Danh sách vừa khít khung chứa. `row` là chiều cao một dòng, `head` là phần cố định phía trên (đầu bảng).
  * Đổi `resetKey` để về trang đầu; `reveal` là vị trí cần nhìn thấy (vd: câu vừa thêm).
  */
-export function Fit<T>({ items, row, gap = 0, head = 0, minCol, mobile = 8, resetKey, reveal, unit = 'mục', children }: { items: T[]; row: number; gap?: number; head?: number; minCol?: number; mobile?: number; resetKey?: string; reveal?: number; unit?: string; children: (slice: T[], info: { cols: number; start: number }) => ReactNode }) {
+export function Fit<T>({ items, row, gap = 0, head = 0, minCol, mobile = 8, resetKey, reveal, unit = t('mục'), children }: { items: T[]; row: number; gap?: number; head?: number; minCol?: number; mobile?: number; resetKey?: string; reveal?: number; unit?: string; children: (slice: T[], info: { cols: number; start: number }) => ReactNode }) {
   const fit = useNoScroll();
   const { ref, width, height } = useSize<HTMLDivElement>();
   const [page, setPage] = useState(1);
@@ -264,13 +265,13 @@ export function NumberStrip({ items, at, onAt, scroll }: { items: NumberItem[]; 
     if (scroll && ul && li) ul.scrollLeft = li.offsetLeft - ul.offsetLeft - ul.clientWidth / 2 + li.clientWidth / 2;
   }, [at, scroll]);
   return (
-    <ul ref={list} className={cx('flex gap-1.5', scroll ? 'overflow-x-auto p-1 fit:flex-wrap fit:overflow-visible' : 'flex-wrap')} aria-label="Danh sách câu hỏi">
+    <ul ref={list} className={cx('flex gap-1.5', scroll ? 'overflow-x-auto p-1 fit:flex-wrap fit:overflow-visible' : 'flex-wrap')} aria-label={t('Danh sách câu hỏi')}>
       {items.map((x, i) => (
         <li key={x.key}>
           <button
             type="button"
             aria-current={i === at ? 'true' : undefined}
-            aria-label={`Câu ${x.label}${x.hint ? `, ${x.hint}` : ''}`}
+            aria-label={t('Câu {0}{1}', x.label, x.hint ? `, ${x.hint}` : '')}
             title={x.hint}
             onClick={() => onAt(i)}
             className={cx('size-8 rounded-lg border text-[13px] font-semibold tnum transition active:scale-95 pointer-coarse:size-11', NUM[x.tone ?? 'none'], i === at && 'outline-2 outline-offset-1 outline-primary')}
@@ -287,10 +288,10 @@ export function StepButtons({ at, count, onAt }: { at: number; count: number; on
   return (
     <div className="flex items-center gap-2 max-lg:flex-1 max-lg:[&>*]:flex-1">
       <Button small variant="secondary" disabled={at <= 0} onClick={() => onAt(at - 1)}>
-        <CaretLeft size={16} aria-hidden /> Câu trước
+        <CaretLeft size={16} aria-hidden />{t(' Câu trước')}
       </Button>
       <Button small variant="secondary" disabled={at >= count - 1} onClick={() => onAt(at + 1)}>
-        Câu sau <CaretRight size={16} aria-hidden />
+        {t('Câu sau ')}<CaretRight size={16} aria-hidden />
       </Button>
     </div>
   );
@@ -298,3 +299,29 @@ export function StepButtons({ at, count, onAt }: { at: number; count: number; on
 /** Lớp dùng cho thẻ lấp đầy khung; nội dung quá dài (hình lớn) thì chỉ thẻ đó cuộn */
 export const FILL_CARD = 'flex flex-col fit:min-h-0 fit:flex-1';
 export const FILL_SCROLL = 'min-w-0 fit:min-h-0 fit:flex-1 fit:overflow-y-auto';
+
+const itemId = (i: number) => `scroll-item-${i}`;
+export const scrollToItem = (i: number) => document.getElementById(itemId(i))?.scrollIntoView({ block: 'start' });
+
+/** Xem cả đề bằng cách cuộn: báo vị trí câu đang xem để dãy số câu sáng theo. */
+export function ScrollItems({ count, onAt, children, before }: { count: number; onAt: (i: number) => void; children: (i: number) => ReactNode; before?: ReactNode }) {
+  return (
+    <div
+      className={FILL_SCROLL}
+      onScroll={(e) => {
+        const box = e.currentTarget;
+        const top = box.getBoundingClientRect().top + box.clientHeight * 0.3;
+        const passed = [...box.querySelectorAll('[data-scroll-item]')].filter((el) => el.getBoundingClientRect().top <= top).length;
+        const atEnd = box.scrollTop > 0 && box.scrollTop + box.clientHeight >= box.scrollHeight - 2;
+        onAt(atEnd ? count - 1 : Math.max(0, passed - 1));
+      }}
+    >
+      {before}
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} id={itemId(i)} data-scroll-item className={cx('scroll-mt-16 fit:scroll-mt-0', i > 0 && 'mt-4 border-t border-line pt-3')}>
+          {children(i)}
+        </div>
+      ))}
+    </div>
+  );
+}

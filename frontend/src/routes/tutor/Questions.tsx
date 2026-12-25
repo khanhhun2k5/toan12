@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle, FileArrowUp, FilePlus, Files, PencilSimple, Plus, Sparkle, Trash, Books } from '../../components/icons';
-import { LEVEL_LABELS, TYPE_LABELS, type Level, type Question, type QuestionType } from '@toan12/shared';
+import { LEVEL_LABELS, TYPE_LABELS, type Level, type Question, type QuestionType, t } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { useDebounced, useNoScroll, useParamState } from '../../lib/hooks';
 import { Async, Button, Card, Chip, EmptyState, IconButton, LinkButton, ListSkeleton, Select, TextInput, cx } from '../../components/ui';
@@ -65,7 +65,7 @@ export function Questions() {
   const remove = useMutation({
     mutationFn: (id: string) => api.questions.remove(id),
     onSuccess: () => {
-      toast.success('Đã xoá câu hỏi.');
+      toast.success(t('Đã xoá câu hỏi.'));
       setDel(null);
       void qc.invalidateQueries({ queryKey: ['questions'] });
       void qc.invalidateQueries({ queryKey: ['question-topics'] });
@@ -110,7 +110,7 @@ export function Questions() {
   return (
     <Page
       icon={Books}
-      title="Câu hỏi"
+      title={t('Câu hỏi')}
       tabs={
         !!exams.data?.exams.length && (
           <SourceSwitch
@@ -126,17 +126,17 @@ export function Questions() {
       actions={
         <>
           <LinkButton small to="/t/import?ai=1">
-            <Sparkle size={18} aria-hidden /> Sinh bằng AI
+            <Sparkle size={18} aria-hidden />{t(' Sinh bằng AI')}
           </LinkButton>
           <LinkButton small to="/t/import">
-            <FileArrowUp size={18} aria-hidden /> Nhập từ LaTeX
+            <FileArrowUp size={18} aria-hidden />{t(' Nhập từ LaTeX')}
           </LinkButton>
           <LinkButton small to="/t/questions/new" variant="primary">
-            <Plus size={18} aria-hidden /> Soạn câu mới
+            <Plus size={18} aria-hidden />{t(' Soạn câu mới')}
           </LinkButton>
         </>
       }
-      panel={byExam ? { title: 'Chọn đề', icon: Files, phone: false, fill: true, children: picker } : {
+      panel={byExam ? { title: t('Chọn đề'), icon: Files, phone: false, fill: true, children: picker } : {
         active: activeFilters + Number(!!text),
         onClear: () => {
           setText('');
@@ -150,10 +150,10 @@ export function Questions() {
         },
         children: (
           <>
-            <PanelField label="Tìm câu hỏi">
-              <TextInput type="search" placeholder="Không cần gõ dấu" value={text} onChange={(e) => reset(setText)(e.target.value)} />
+            <PanelField label={t('Tìm câu hỏi')}>
+              <TextInput type="search" placeholder={t('Không cần gõ dấu')} value={text} onChange={(e) => reset(setText)(e.target.value)} />
             </PanelField>
-            <PanelField label="Chủ đề">
+            <PanelField label={t('Chủ đề')}>
               <Select
                 value={topic}
                 onChange={(e) => {
@@ -161,31 +161,31 @@ export function Questions() {
                   setSubtopic(null);
                 }}
               >
-                <option value="">Tất cả chủ đề</option>
-                {topics.data?.topics.map((t) => (
-                  <option key={t.topic} value={t.topic}>
-                    {t.topic} ({t.count})
+                <option value="">{t('Tất cả chủ đề')}</option>
+                {topics.data?.topics.map((x) => (
+                  <option key={x.topic} value={x.topic}>
+                    {t(x.topic)} ({x.count})
                   </option>
                 ))}
               </Select>
             </PanelField>
             {topicInfo && (
-              <PanelField label="Dạng bài">
+              <PanelField label={t('Dạng bài')}>
                 <Select value={subtopic ?? ''} onChange={(e) => reset(setSubtopic)(e.target.value || null)}>
-                  <option value="">Tất cả ({topicInfo.count})</option>
+                  <option value="">{t('Tất cả ({0})', topicInfo.count)}</option>
                   {topicInfo.subtopics.map((st) => (
                     <option key={st.subtopic} value={st.subtopic}>
-                      {st.subtopic} ({st.count})
+                      {t(st.subtopic)} ({st.count})
                     </option>
                   ))}
-                  {unclassified > 0 && <option value="~">Chưa phân dạng ({unclassified})</option>}
+                  {unclassified > 0 && <option value="~">{t('Chưa phân dạng ({0})', unclassified)}</option>}
                 </Select>
               </PanelField>
             )}
-            <Slicer label="Loại câu" cols={2} value={type} onChange={reset(setType)} options={[{ value: '' as QuestionType | '', label: 'Tất cả' }, ...(Object.keys(TYPE_LABELS) as QuestionType[]).map((t) => ({ value: t, label: TYPE_SHORT[t] }))]} />
-            <PanelField label="Mức độ">
+            <Slicer label={t('Loại câu')} cols={2} value={type} onChange={reset(setType)} options={[{ value: '' as QuestionType | '', label: t('Tất cả') }, ...(Object.keys(TYPE_LABELS) as QuestionType[]).map((t) => ({ value: t, label: TYPE_SHORT[t] }))]} />
+            <PanelField label={t('Mức độ')}>
               <Select value={level} onChange={(e) => reset(setLevel)(e.target.value ? (Number(e.target.value) as Level) : '')}>
-                <option value="">Tất cả mức độ</option>
+                <option value="">{t('Tất cả mức độ')}</option>
                 {([1, 2, 3, 4] as Level[]).map((l) => (
                   <option key={l} value={l}>
                     {LEVEL_LABELS[l]}
@@ -193,16 +193,16 @@ export function Questions() {
                 ))}
               </Select>
             </PanelField>
-            <PanelField label="Trong đề">
+            <PanelField label={t('Trong đề')}>
               <Select value={usage} onChange={(e) => reset(setUsage)(e.target.value as Usage)}>
-                <option value="">Tất cả</option>
-                <option value="unused">Chưa dùng trong đề nào</option>
-                <option value="used">Đã dùng trong đề</option>
+                <option value="">{t('Tất cả')}</option>
+                <option value="unused">{t('Chưa dùng trong đề nào')}</option>
+                <option value="used">{t('Đã dùng trong đề')}</option>
               </Select>
             </PanelField>
-            <PanelField label="Chưa từng giao cho">
+            <PanelField label={t('Chưa từng giao cho')}>
               <Select value={student} onChange={(e) => reset(setStudent)(e.target.value)}>
-                <option value="">Không lọc theo học sinh</option>
+                <option value="">{t('Không lọc theo học sinh')}</option>
                 {students.data?.map((st) => (
                   <option key={st.id} value={st.id}>
                     {st.displayName}
@@ -216,13 +216,13 @@ export function Questions() {
     >
       {picked.size > 0 && (
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-primary bg-primary-soft px-3 py-1.5">
-          <span className="font-semibold">Đã chọn {picked.size} câu</span>
+          <span className="font-semibold">{t('Đã chọn {0} câu', picked.size)}</span>
           <div className="flex gap-2">
             <Button variant="ghost" small onClick={() => setPicked(new Map())}>
-              Bỏ chọn
+              {t('Bỏ chọn')}
             </Button>
             <Button small onClick={() => navigate('/t/exams/new', { state: { questions: [...picked.values()] } })}>
-              <FilePlus size={18} aria-hidden /> Tạo đề từ các câu đã chọn
+              <FilePlus size={18} aria-hidden />{t(' Tạo đề từ các câu đã chọn')}
             </Button>
           </div>
         </div>
@@ -236,13 +236,13 @@ export function Questions() {
                 <h2 className="truncate font-semibold" title={exam.title}>
                   {exam.title}
                 </h2>
-                <p className="text-xs text-muted tnum">{exam.questionCount} câu</p>
+                <p className="text-xs text-muted tnum">{t('{0} câu', exam.questionCount)}</p>
               </div>
               <Button small variant="secondary" className="fit:hidden" onClick={() => chooseExam('')}>
-                Đổi đề
+                {t('Đổi đề')}
               </Button>
               <Button small variant="secondary" className="shrink-0 fit:!min-h-8" loading={pickAll.isPending} onClick={() => pickAll.mutate(exam.id)}>
-                Chọn cả đề
+                {t('Chọn cả đề')}
               </Button>
             </div>
           )}
@@ -253,12 +253,12 @@ export function Questions() {
               isEmpty={(d) => d.items.length === 0}
               empty={
                 <EmptyState
-                  title={byExam ? 'Đề này không còn câu nào trong ngân hàng' : filtered ? 'Không có câu nào khớp bộ lọc' : 'Chưa có câu hỏi nào'}
-                  hint={byExam ? 'Các câu của đề đã bị xoá. Chọn đề khác.' : filtered ? 'Thử bỏ bớt bộ lọc hoặc đổi từ khoá.' : 'Soạn câu đầu tiên, nhập nhanh từ mã LaTeX ex_test hoặc sinh bằng AI.'}
+                  title={byExam ? t('Đề này không còn câu nào trong ngân hàng') : filtered ? t('Không có câu nào khớp bộ lọc') : t('Chưa có câu hỏi nào')}
+                  hint={byExam ? t('Các câu của đề đã bị xoá. Chọn đề khác.') : filtered ? t('Thử bỏ bớt bộ lọc hoặc đổi từ khoá.') : t('Soạn câu đầu tiên, nhập nhanh từ mã LaTeX ex_test hoặc sinh bằng AI.')}
                   action={
                     <div className="flex flex-wrap justify-center gap-2">
-                      <LinkButton to="/t/questions/new" variant="primary">Soạn câu mới</LinkButton>
-                      <LinkButton to="/t/import">Nhập từ LaTeX</LinkButton>
+                      <LinkButton to="/t/questions/new" variant="primary">{t('Soạn câu mới')}</LinkButton>
+                      <LinkButton to="/t/import">{t('Nhập từ LaTeX')}</LinkButton>
                     </div>
                   }
                 />
@@ -267,7 +267,7 @@ export function Questions() {
               {(d) => (
                 <ul className={cx('grid grid-cols-[minmax(0,1fr)] gap-2.5 fit:gap-0', list.isPlaceholderData && 'opacity-60')}>
                   {d.items.map((q) => {
-                    const box = <input type="checkbox" checked={picked.has(q.id)} onChange={() => toggle(q)} aria-label="Chọn câu này" className="size-6 shrink-0 accent-[var(--primary)]" />;
+                    const box = <input type="checkbox" checked={picked.has(q.id)} onChange={() => toggle(q)} aria-label={t('Chọn câu này')} className="size-6 shrink-0 accent-[var(--primary)]" />;
                     if (!fit)
                       return (
                         <li key={q.id}>
@@ -275,16 +275,16 @@ export function Questions() {
                             {box}
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-[13px] text-muted">
-                                <b className="font-semibold text-primary">{q.position ? `Câu ${q.position}, ${TYPE_SHORT[q.type].toLowerCase()}` : TYPE_SHORT[q.type]}</b>, {[LEVEL_LABELS[q.level], q.subtopic || q.topic].filter(Boolean).join(', ')}
+                                <b className="font-semibold text-primary">{q.position ? t('Câu {0}, {1}', q.position, TYPE_SHORT[q.type].toLowerCase()) : TYPE_SHORT[q.type]}</b>, {[LEVEL_LABELS[q.level], t(q.subtopic || q.topic)].filter(Boolean).join(', ')}
                               </p>
                               <MathText source={q.content} figures={q.figures} clamp={2} lazy />
                               <div className="flex items-center justify-between gap-2">
-                                <span className={cx('text-[13px]', q.usedIn?.length ? 'text-muted' : 'text-good')}>{q.usedIn?.length ? `Đã dùng trong ${q.usedIn.length} đề` : 'Chưa dùng'}</span>
+                                <span className={cx('text-[13px]', q.usedIn?.length ? 'text-muted' : 'text-good')}>{q.usedIn?.length ? t('Đã dùng trong {0} đề', q.usedIn.length) : t('Chưa dùng')}</span>
                                 <span className="-mb-1.5 -mr-1.5 flex">
-                                  <Link to={`/t/questions/${q.id}`} aria-label="Sửa câu hỏi" className="inline-flex size-11 items-center justify-center rounded-xl text-primary">
+                                  <Link to={`/t/questions/${q.id}`} aria-label={t('Sửa câu hỏi')} className="inline-flex size-11 items-center justify-center rounded-xl text-primary">
                                     <PencilSimple size={18} aria-hidden />
                                   </Link>
-                                  <IconButton label="Xoá câu hỏi" onClick={() => setDel(q)}>
+                                  <IconButton label={t('Xoá câu hỏi')} onClick={() => setDel(q)}>
                                     <Trash size={18} aria-hidden />
                                   </IconButton>
                                 </span>
@@ -299,13 +299,13 @@ export function Questions() {
                         <span className="relative z-10 flex">{box}</span>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-xs text-muted">
-                            <b className="font-semibold text-primary">{q.position ? `Câu ${q.position}, ${TYPE_SHORT[q.type].toLowerCase()}` : TYPE_SHORT[q.type]}</b>, {[LEVEL_LABELS[q.level], q.topic, q.subtopic].filter(Boolean).join(', ')}
+                            <b className="font-semibold text-primary">{q.position ? t('Câu {0}, {1}', q.position, TYPE_SHORT[q.type].toLowerCase()) : TYPE_SHORT[q.type]}</b>, {[LEVEL_LABELS[q.level], t(q.topic), t(q.subtopic)].filter(Boolean).join(', ')}
                           </p>
                           <div className="h-7 overflow-hidden" inert>
                             <MathText source={q.content} figures={q.figures} clamp={2} lazy className="!text-[15px] !leading-7" />
                           </div>
                         </div>
-                        <button type="button" className="absolute inset-0 rounded-lg" aria-current={on ? 'true' : undefined} aria-label={`Xem câu ${TYPE_SHORT[q.type].toLowerCase()}, ${q.subtopic || q.topic || 'chưa phân loại'}`} onClick={() => setOpen(q.id)} />
+                        <button type="button" className="absolute inset-0 rounded-lg" aria-current={on ? 'true' : undefined} aria-label={t('Xem câu {0}, {1}', TYPE_SHORT[q.type].toLowerCase(), t(q.subtopic || q.topic || 'chưa phân loại'))} onClick={() => setOpen(q.id)} />
                       </li>
                     );
                   })}
@@ -313,7 +313,7 @@ export function Questions() {
               )}
             </Async>
           </div>
-          {list.data && list.data.total > 0 && <Pager page={Math.min(page, pages)} pages={pages} onPage={setPage} label={`${list.data.total} câu`} />}
+          {list.data && list.data.total > 0 && <Pager page={Math.min(page, pages)} pages={pages} onPage={setPage} label={t('{0} câu', list.data.total)} />}
         </Card>
         {fit && shown && (
           <Card className="flex min-h-0 min-w-0 flex-col">
@@ -325,7 +325,7 @@ export function Questions() {
               <QuestionView q={shown} answer={shown.answer} hideMeta />
               {shown.solution.trim() && (
                 <div className="mt-3 rounded-xl bg-bg p-3">
-                  <p className="mb-1 text-sm font-semibold text-muted">Lời giải</p>
+                  <p className="mb-1 text-sm font-semibold text-muted">{t('Lời giải')}</p>
                   <MathText source={shown.solution} figures={shown.figures} />
                 </div>
               )}
@@ -341,9 +341,9 @@ export function Questions() {
         onConfirm={() => del && remove.mutate(del.id)}
         loading={remove.isPending}
         danger
-        title="Xoá câu hỏi?"
-        confirmLabel="Xoá"
-        message="Câu hỏi sẽ bị ẩn khỏi ngân hàng. Các bài đã làm không bị ảnh hưởng."
+        title={t('Xoá câu hỏi?')}
+        confirmLabel={t('Xoá')}
+        message={t('Câu hỏi sẽ bị ẩn khỏi ngân hàng. Các bài đã làm không bị ảnh hưởng.')}
       />
     </Page>
   );
@@ -354,18 +354,18 @@ function Tags({ q }: { q: Question }) {
     <div className="mb-1.5 flex min-w-0 flex-wrap items-center gap-1.5">
       <TypeChip type={q.type} />
       <Chip>{LEVEL_LABELS[q.level]}</Chip>
-      {q.topic && <Chip>{q.topic}</Chip>}
-      {q.subtopic && <Chip>{q.subtopic}</Chip>}
+      {q.topic && <Chip>{t(q.topic)}</Chip>}
+      {q.subtopic && <Chip>{t(q.subtopic)}</Chip>}
     </div>
   );
 }
 function Tools({ q, onDelete }: { q: Question; onDelete: (q: Question) => void }) {
   return (
     <div className="flex shrink-0 items-center gap-1">
-      <LinkButton small to={`/t/questions/${q.id}`} aria-label="Sửa câu hỏi">
-        <PencilSimple size={16} aria-hidden /> Sửa
+      <LinkButton small to={`/t/questions/${q.id}`} aria-label={t('Sửa câu hỏi')}>
+        <PencilSimple size={16} aria-hidden />{t(' Sửa')}
       </LinkButton>
-      <IconButton label="Xoá câu hỏi" className="!size-9 pointer-coarse:!size-11" onClick={() => onDelete(q)}>
+      <IconButton label={t('Xoá câu hỏi')} className="!size-9 pointer-coarse:!size-11" onClick={() => onDelete(q)}>
         <Trash size={18} aria-hidden />
       </IconButton>
     </div>
@@ -378,14 +378,14 @@ function UsageLine({ usedIn }: { usedIn: Question['usedIn'] }) {
   if (usedIn.length === 0)
     return (
       <p className="mt-2 flex items-center gap-1.5 text-sm text-good">
-        <CheckCircle size={16} weight="fill" aria-hidden /> Chưa dùng trong đề nào
+        <CheckCircle size={16} weight="fill" aria-hidden />{t(' Chưa dùng trong đề nào')}
       </p>
     );
   const shown = usedIn.slice(0, 3);
   return (
     <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
       <span className="inline-flex items-center gap-1.5 font-medium text-warn">
-        <Files size={16} weight="fill" aria-hidden /> Đã dùng trong {usedIn.length} đề:
+        <Files size={16} weight="fill" aria-hidden />{t(' Đã dùng trong {0} đề:', usedIn.length)}
       </span>
       {shown.map((u, i) => (
         <span key={u.examId}>
@@ -395,7 +395,7 @@ function UsageLine({ usedIn }: { usedIn: Question['usedIn'] }) {
           {i < shown.length - 1 && ','}
         </span>
       ))}
-      {usedIn.length > shown.length && <span className="text-muted">và {usedIn.length - shown.length} đề khác</span>}
+      {usedIn.length > shown.length && <span className="text-muted">{t('và {0} đề khác', usedIn.length - shown.length)}</span>}
     </p>
   );
 }

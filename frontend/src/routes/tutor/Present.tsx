@@ -1,4 +1,5 @@
 // Chế độ trình chiếu khi dạy tại nhà học sinh: toàn màn hình, chữ to, mỗi lần một câu.
+import { t } from '@toan12/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -63,14 +64,14 @@ function Slides({ exam }: { exam: import('@toan12/shared').Exam }) {
   }, [clock?.on]);
 
   const cur = exam.questions[i];
-  if (!cur) return <div className="mx-auto max-w-xl p-6"><ErrorState message="Đề này chưa có câu nào." /></div>;
+  if (!cur) return <div className="mx-auto max-w-xl p-6"><ErrorState message={t('Đề này chưa có câu nào.')} /></div>;
   const q = cur.question;
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
-          <Link to="/t/exams" aria-label="Thoát trình chiếu" className="inline-flex size-10 items-center justify-center rounded-xl hover:bg-primary-soft">
+          <Link to="/t/exams" aria-label={t('Thoát trình chiếu')} className="inline-flex size-10 items-center justify-center rounded-xl hover:bg-primary-soft">
             <X size={22} aria-hidden />
           </Link>
           <p className="truncate font-semibold">{exam.title}</p>
@@ -81,22 +82,22 @@ function Slides({ exam }: { exam: import('@toan12/shared').Exam }) {
         <div className="flex flex-wrap items-center gap-2">
           {clock ? (
             <div className="inline-flex items-center gap-1 rounded-xl border border-line px-2 py-1">
-              <span className="min-w-16 text-center text-lg font-bold tnum" role="timer" aria-label="Đồng hồ bấm giờ">
+              <span className="min-w-16 text-center text-lg font-bold tnum" role="timer" aria-label={t('Đồng hồ bấm giờ')}>
                 {fmtClock(clock.sec)}
               </span>
-              <button type="button" aria-label={clock.on ? 'Tạm dừng' : 'Chạy'} className="inline-flex size-8 items-center justify-center rounded-lg hover:bg-primary-soft" onClick={() => setClock({ ...clock, on: !clock.on })}>
+              <button type="button" aria-label={clock.on ? t('Tạm dừng') : t('Chạy')} className="inline-flex size-8 items-center justify-center rounded-lg hover:bg-primary-soft" onClick={() => setClock({ ...clock, on: !clock.on })}>
                 {clock.on ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}
               </button>
-              <button type="button" aria-label="Tắt đồng hồ" className="inline-flex size-8 items-center justify-center rounded-lg hover:bg-primary-soft" onClick={() => setClock(null)}>
+              <button type="button" aria-label={t('Tắt đồng hồ')} className="inline-flex size-8 items-center justify-center rounded-lg hover:bg-primary-soft" onClick={() => setClock(null)}>
                 <X size={16} aria-hidden />
               </button>
             </div>
           ) : (
             <Button variant="secondary" small onClick={() => setClock({ on: true, sec: 0 })}>
-              <Timer size={18} aria-hidden /> Bấm giờ
+              <Timer size={18} aria-hidden />{t(' Bấm giờ')}
             </Button>
           )}
-          <Button variant="secondary" small onClick={() => void document.documentElement.requestFullscreen?.()} aria-label="Toàn màn hình">
+          <Button variant="secondary" small onClick={() => void document.documentElement.requestFullscreen?.()} aria-label={t('Toàn màn hình')}>
             <CornersOut size={18} aria-hidden />
           </Button>
         </div>
@@ -107,30 +108,30 @@ function Slides({ exam }: { exam: import('@toan12/shared').Exam }) {
         {showSol && (
           <div className="mt-6 rounded-2xl border border-line bg-surface p-5">
             <p className="mb-2 flex items-center gap-2 text-xl font-semibold text-primary">
-              <Lightbulb size={24} aria-hidden /> Lời giải
+              <Lightbulb size={24} aria-hidden />{t(' Lời giải')}
             </p>
-            {q.solution.trim() ? <MathText source={q.solution} figures={q.figures} size="large" /> : <p className="text-xl text-muted">Câu này chưa có lời giải.</p>}
+            {q.solution.trim() ? <MathText source={q.solution} figures={q.figures} size="large" /> : <p className="text-xl text-muted">{t('Câu này chưa có lời giải.')}</p>}
           </div>
         )}
       </main>
 
       <footer className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface px-4 py-3">
         <Button variant="secondary" onClick={() => go(-1)} disabled={i === 0}>
-          <ArrowLeft size={20} aria-hidden /> Câu trước
+          <ArrowLeft size={20} aria-hidden />{t(' Câu trước')}
         </Button>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant={showAns ? 'primary' : 'secondary'} onClick={toggleAns} aria-pressed={showAns}>
-            {showAns ? <EyeSlash size={20} aria-hidden /> : <Eye size={20} aria-hidden />} {showAns ? 'Ẩn đáp án' : 'Hiện đáp án'}
+            {showAns ? <EyeSlash size={20} aria-hidden /> : <Eye size={20} aria-hidden />} {showAns ? t('Ẩn đáp án') : t('Hiện đáp án')}
           </Button>
           <Button variant={showSol ? 'primary' : 'secondary'} onClick={() => setShowSol((v) => !v)} aria-pressed={showSol}>
-            <Lightbulb size={20} aria-hidden /> {showSol ? 'Ẩn lời giải' : 'Hiện lời giải'}
+            <Lightbulb size={20} aria-hidden /> {showSol ? t('Ẩn lời giải') : t('Hiện lời giải')}
           </Button>
         </div>
         <Button variant="secondary" onClick={() => go(1)} disabled={i === total - 1}>
-          Câu sau <ArrowRight size={20} aria-hidden />
+          {t('Câu sau ')}<ArrowRight size={20} aria-hidden />
         </Button>
       </footer>
-      <p className="sr-only">Phím tắt: mũi tên trái phải đổi câu, phím A hiện đáp án, phím L hiện lời giải.</p>
+      <p className="sr-only">{t('Phím tắt: mũi tên trái phải đổi câu, phím A hiện đáp án, phím L hiện lời giải.')}</p>
     </div>
   );
 }

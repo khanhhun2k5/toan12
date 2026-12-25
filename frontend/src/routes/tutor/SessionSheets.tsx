@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ClipboardText, FileArrowUp, FilePlus, Lightning, MagicWand, PaperPlaneTilt, Plus, Printer, Sparkle, X } from '../../components/icons';
-import { LEVEL_LABELS, STATUS_LABELS, matchesSearch, type Level, type Session, type SessionSheet } from '@toan12/shared';
+import { LEVEL_LABELS, STATUS_LABELS, matchesSearch, type Level, type Session, type SessionSheet, t } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fmtDate, fmtDateTime, fmtScore, fmtYmd } from '../../lib/format';
 import { Button, EmptyState, ErrorState, Field, FormErrors, IconButton, ListSkeleton, Segmented, Select, TextInput, cx } from '../../components/ui';
@@ -23,18 +23,18 @@ export function SessionSheets({ s }: { s: Session }) {
   const detach = useMutation({
     mutationFn: (examId: string) => api.sessions.removeSheet(s.id, examId),
     onSuccess: () => {
-      toast.success('Đã gỡ phiếu khỏi buổi học (đề vẫn còn trong mục Đề).');
+      toast.success(t('Đã gỡ phiếu khỏi buổi học (đề vẫn còn trong mục Đề).'));
       void qc.invalidateQueries({ queryKey: ['sessions'] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
   return (
-    <section aria-label="Phiếu của buổi học" className="grid gap-1.5">
+    <section aria-label={t('Phiếu của buổi học')} className="grid gap-1.5">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-medium">Phiếu{s.sheets.length > 0 && ` (${s.sheets.length})`}</h3>
+        <h3 className="text-sm font-medium">{t('Phiếu')}{s.sheets.length > 0 && ` (${s.sheets.length})`}</h3>
         <Button variant="secondary" small className="!min-h-8 !px-2.5 pointer-coarse:!min-h-11" onClick={() => setAdding(true)}>
-          <Plus size={16} aria-hidden /> Thêm phiếu
+          <Plus size={16} aria-hidden />{t(' Thêm phiếu')}
         </Button>
       </div>
       {s.sheets.length > 0 && (
@@ -49,13 +49,13 @@ export function SessionSheets({ s }: { s: Session }) {
                 <SheetStatus a={x.assignment} studentId={s.studentId} />
               </div>
               <div className="flex shrink-0">
-                <IconButton label={`${x.assignment ? 'Giao lại' : 'Giao bài'}: ${x.title}`} className={cx(TOOL, 'text-primary')} onClick={() => setAssign(x)}>
+                <IconButton label={`${x.assignment ? t('Giao lại') : t('Giao bài')}: ${x.title}`} className={cx(TOOL, 'text-primary')} onClick={() => setAssign(x)}>
                   <PaperPlaneTilt size={18} aria-hidden />
                 </IconButton>
-                <Link to={`/t/print/${x.examId}?session=${s.id}`} aria-label={`In hoặc lưu PDF: ${x.title}`} title="In hoặc lưu PDF" className={cx('inline-flex items-center justify-center rounded-xl hover:bg-primary-soft', 'size-8 pointer-coarse:size-11')}>
+                <Link to={`/t/print/${x.examId}?session=${s.id}`} aria-label={t('In hoặc lưu PDF: {0}', x.title)} title={t('In hoặc lưu PDF')} className={cx('inline-flex items-center justify-center rounded-xl hover:bg-primary-soft', 'size-8 pointer-coarse:size-11')}>
                   <Printer size={18} aria-hidden />
                 </Link>
-                <IconButton label={`Gỡ phiếu: ${x.title}`} className={TOOL} disabled={detach.isPending} onClick={() => detach.mutate(x.examId)}>
+                <IconButton label={t('Gỡ phiếu: {0}', x.title)} className={TOOL} disabled={detach.isPending} onClick={() => detach.mutate(x.examId)}>
                   <X size={18} aria-hidden />
                 </IconButton>
               </div>
@@ -70,9 +70,9 @@ export function SessionSheets({ s }: { s: Session }) {
 }
 
 function SheetStatus({ a, studentId }: { a: SessionSheet['assignment']; studentId: string }) {
-  if (!a) return <p className="text-xs text-muted">Chưa giao</p>;
-  const due = a.dueAt ? `Hạn ${fmtDateTime(a.dueAt)}` : 'Không có hạn';
-  const result = a.score10 !== null ? `${STATUS_LABELS[a.status].toLowerCase()}, ${fmtScore(a.score10)} điểm` : STATUS_LABELS[a.status].toLowerCase();
+  if (!a) return <p className="text-xs text-muted">{t('Chưa giao')}</p>;
+  const due = a.dueAt ? t('Hạn {0}', fmtDateTime(a.dueAt)) : t('Không có hạn');
+  const result = a.score10 !== null ? t('{0}, {1} điểm', STATUS_LABELS[a.status].toLowerCase(), fmtScore(a.score10)) : STATUS_LABELS[a.status].toLowerCase();
   return (
     <Link to={a.score10 !== null && a.attemptId ? `/t/result/${a.attemptId}` : `/t/homework?hs=${studentId}`} className={cx('block text-xs tnum hover:underline', a.status === 'overdue' ? 'font-semibold text-bad' : 'text-muted')}>
       {due}, {result}
@@ -97,11 +97,11 @@ function AddSheetDialog({ session, onClose }: { session: Session; onClose: () =>
   const [mcq, setMcq] = useState(6);
   const [tf, setTf] = useState(2);
   const [short, setShort] = useState(2);
-  const defaultTitle = `Phiếu ${fmtYmd(session.date)}${session.topic ? `: ${session.topic}` : ''}`;
+  const defaultTitle = t('Phiếu {0}{1}', fmtYmd(session.date), session.topic ? `: ${t(session.topic)}` : '');
   const [title, setTitle] = useState('');
   // Mặc định theo chủ đề buổi học nếu ngân hàng có chủ đề đó
-  const t = topic || (topics.data?.topics.some((x) => x.topic === session.topic) ? session.topic : '');
-  const info = topics.data?.topics.find((x) => x.topic === t);
+  const chosen = topic || (topics.data?.topics.some((x) => x.topic === session.topic) ? session.topic : '');
+  const info = topics.data?.topics.find((x) => x.topic === chosen);
 
   const done = (msg: string) => {
     toast.success(msg);
@@ -115,7 +115,7 @@ function AddSheetDialog({ session, onClose }: { session: Session; onClose: () =>
     mutationFn: () =>
       api.exams.auto({
         title: (title || defaultTitle).trim().slice(0, 200),
-        topic: t,
+        topic: chosen,
         subtopic: subtopic || undefined,
         level: level || null,
         studentId: session.studentId,
@@ -124,10 +124,10 @@ function AddSheetDialog({ session, onClose }: { session: Session; onClose: () =>
       }),
     onSuccess: (r) => {
       const missing = r.shortage.mcq + r.shortage.tf + r.shortage.short;
-      done(`Đã tạo phiếu ${r.exam.questionCount} câu` + (missing ? `, ngân hàng còn thiếu ${missing} câu` : '') + (r.reused ? `, có ${r.reused} câu học sinh đã gặp` : '') + '.');
+      done(t('Đã tạo phiếu {0} câu', r.exam.questionCount) + (missing ? t(', ngân hàng còn thiếu {0} câu', missing) : '') + (r.reused ? t(', có {0} câu học sinh đã gặp', r.reused) : '') + '.');
     },
   });
-  const pick = useMutation({ mutationFn: () => api.sessions.addSheets(session.id, [...picked]), onSuccess: () => done(`Đã thêm ${picked.size} phiếu vào buổi học.`) });
+  const pick = useMutation({ mutationFn: () => api.sessions.addSheets(session.id, [...picked]), onSuccess: () => done(t('Đã thêm {0} phiếu vào buổi học.', picked.size)) });
 
   const attached = new Set(session.sheets.map((x) => x.examId));
   const list = (exams.data?.exams ?? []).filter((x) => !attached.has(x.id) && matchesSearch(x.title, search));
@@ -149,44 +149,43 @@ function AddSheetDialog({ session, onClose }: { session: Session; onClose: () =>
     <Dialog
       open
       onClose={onClose}
-      title="Thêm phiếu"
+      title={t('Thêm phiếu')}
       wide
       footer={
         way === 'auto' ? (
-          <Button onClick={() => auto.mutate()} loading={auto.isPending} disabled={!t || mcq + tf + short < 1}>
-            <Lightning size={18} aria-hidden /> Tạo phiếu {mcq + tf + short} câu
+          <Button onClick={() => auto.mutate()} loading={auto.isPending} disabled={!chosen || mcq + tf + short < 1}>
+            <Lightning size={18} aria-hidden />{t(' Tạo phiếu {0} câu', mcq + tf + short)}
           </Button>
         ) : way === 'existing' ? (
           <Button onClick={() => pick.mutate()} loading={pick.isPending} disabled={!picked.size}>
-            {picked.size ? `Thêm ${picked.size} phiếu` : 'Chọn đề để thêm'}
+            {picked.size ? t('Thêm {0} phiếu', picked.size) : t('Chọn đề để thêm')}
           </Button>
         ) : undefined
       }
     >
       <p className="text-sm text-muted">
-        Buổi {fmtYmd(session.date)} của {session.studentName}
-        {session.topic ? `, chủ đề: ${session.topic}` : ''}.
+        {t('Buổi {0} của {1}{2}.', fmtYmd(session.date), session.studentName, session.topic ? t(', chủ đề: {0}', t(session.topic)) : '')}
       </p>
       <Segmented
-        label="Cách thêm phiếu"
+        label={t('Cách thêm phiếu')}
         value={way}
         onChange={setWay}
         options={[
-          { value: 'existing', label: 'Đề có sẵn' },
-          { value: 'auto', label: 'Tạo nhanh' },
-          { value: 'new', label: 'Soạn mới' },
+          { value: 'existing', label: t('Đề có sẵn') },
+          { value: 'auto', label: t('Tạo nhanh') },
+          { value: 'new', label: t('Soạn mới') },
         ]}
       />
 
       {way === 'existing' && (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
-          <TextInput type="search" aria-label="Tìm theo tên đề" placeholder="Tên đề, không cần dấu" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <TextInput type="search" aria-label={t('Tìm theo tên đề')} placeholder={t('Tên đề, không cần dấu')} value={search} onChange={(e) => setSearch(e.target.value)} />
           {exams.isPending ? (
             <ListSkeleton rows={4} className="h-10" />
           ) : exams.isError ? (
             <ErrorState message={exams.error.message} onRetry={() => void exams.refetch()} />
           ) : !list.length ? (
-            <EmptyState title="Không có đề nào khớp" hint="Đổi từ khoá, hoặc tạo phiếu mới." />
+            <EmptyState title={t('Không có đề nào khớp')} hint={t('Đổi từ khoá, hoặc tạo phiếu mới.')} />
           ) : (
             <ul className="h-72 overflow-y-auto rounded-xl border border-line">
               {list.map((x) => (
@@ -197,7 +196,7 @@ function AddSheetDialog({ session, onClose }: { session: Session; onClose: () =>
                       {x.title}
                     </span>
                     <span className="shrink-0 text-xs text-muted tnum">
-                      {x.questionCount} câu, {fmtDate(x.updatedAt)}
+                      {t('{0} câu, {1}', x.questionCount, fmtDate(x.updatedAt))}
                     </span>
                   </label>
                 </li>
@@ -210,39 +209,39 @@ function AddSheetDialog({ session, onClose }: { session: Session; onClose: () =>
 
       {way === 'auto' && (
         <div className="grid grid-cols-1 gap-4">
-          <Field label="Tên phiếu">
+          <Field label={t('Tên phiếu')}>
             <TextInput value={title} onChange={(e) => setTitle(e.target.value)} placeholder={defaultTitle} maxLength={200} />
           </Field>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Chủ đề">
+            <Field label={t('Chủ đề')}>
               <Select
-                value={t}
+                value={chosen}
                 onChange={(e) => {
                   setTopic(e.target.value);
                   setSubtopic('');
                 }}
               >
-                <option value="">Chọn chủ đề</option>
+                <option value="">{t('Chọn chủ đề')}</option>
                 {topics.data?.topics.map((x) => (
                   <option key={x.topic} value={x.topic}>
-                    {x.topic} ({x.count})
+                    {t(x.topic)} ({x.count})
                   </option>
                 ))}
               </Select>
             </Field>
-            <Field label="Dạng bài">
+            <Field label={t('Dạng bài')}>
               <Select value={subtopic} onChange={(e) => setSubtopic(e.target.value)} disabled={!info?.subtopics.length}>
-                <option value="">Mọi dạng</option>
+                <option value="">{t('Mọi dạng')}</option>
                 {info?.subtopics.map((x) => (
                   <option key={x.subtopic} value={x.subtopic}>
-                    {x.subtopic} ({x.count})
+                    {t(x.subtopic)} ({x.count})
                   </option>
                 ))}
               </Select>
             </Field>
-            <Field label="Mức độ">
+            <Field label={t('Mức độ')}>
               <Select value={level} onChange={(e) => setLevel(e.target.value ? (Number(e.target.value) as Level) : '')}>
-                <option value="">Mọi mức độ</option>
+                <option value="">{t('Mọi mức độ')}</option>
                 {([1, 2, 3, 4] as Level[]).map((l) => (
                   <option key={l} value={l}>
                     {LEVEL_LABELS[l]}
@@ -252,22 +251,22 @@ function AddSheetDialog({ session, onClose }: { session: Session; onClose: () =>
             </Field>
           </div>
           <div className="grid grid-cols-3 gap-4">
-            {count('Trắc nghiệm', mcq, setMcq)}
-            {count('Đúng/sai', tf, setTf)}
-            {count('Trả lời ngắn', short, setShort)}
+            {count(t('Trắc nghiệm'), mcq, setMcq)}
+            {count(t('Đúng/sai'), tf, setTf)}
+            {count(t('Trả lời ngắn'), short, setShort)}
           </div>
-          <p className="text-sm text-muted">Câu được chọn ngẫu nhiên, ưu tiên câu {session.studentName} chưa từng được giao. Sau khi tạo có thể sửa trong mục Đề.</p>
-          {topics.data && !topics.data.topics.length && <p className="text-sm text-warn">Ngân hàng chưa có câu nào. Hãy sang mục Soạn mới và chọn Sinh đề mới.</p>}
+          <p className="text-sm text-muted">{t('Câu được chọn ngẫu nhiên, ưu tiên câu {0} chưa từng được giao. Sau khi tạo có thể sửa trong mục Đề.', session.studentName)}</p>
+          {topics.data && !topics.data.topics.length && <p className="text-sm text-warn">{t('Ngân hàng chưa có câu nào. Hãy sang mục Soạn mới và chọn Sinh đề mới.')}</p>}
           {auto.error && <FormErrors error={auto.error} />}
         </div>
       )}
 
       {way === 'new' && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <NewWay icon={<MagicWand size={24} aria-hidden />} title="Sinh đề mới" hint="26 chủ đề, có ngay, không dùng AI" onClick={() => navigate(`/t/quick?student=${session.studentId}&${back}`)} />
-          <NewWay icon={<FilePlus size={24} aria-hidden />} title="Ghép từ đề cũ" hint="Tự chọn từng câu" onClick={() => navigate(`/t/exams/new?${back}`)} />
-          <NewWay icon={<FileArrowUp size={24} aria-hidden />} title="Dán LaTeX" hint="Nhập cả phiếu ex_test" onClick={() => navigate(`/t/import?mode=exam&${back}`)} />
-          <NewWay icon={<Sparkle size={24} aria-hidden />} title="Sinh bằng AI" hint="Gemini soạn, thầy/cô duyệt" onClick={() => navigate(`/t/import?mode=exam&ai=1&${back}`)} />
+          <NewWay icon={<MagicWand size={24} aria-hidden />} title={t('Sinh đề mới')} hint={t('26 chủ đề, có ngay, không dùng AI')} onClick={() => navigate(`/t/quick?student=${session.studentId}&${back}`)} />
+          <NewWay icon={<FilePlus size={24} aria-hidden />} title={t('Ghép từ đề cũ')} hint={t('Tự chọn từng câu')} onClick={() => navigate(`/t/exams/new?${back}`)} />
+          <NewWay icon={<FileArrowUp size={24} aria-hidden />} title={t('Dán LaTeX')} hint={t('Nhập cả phiếu ex_test')} onClick={() => navigate(`/t/import?mode=exam&${back}`)} />
+          <NewWay icon={<Sparkle size={24} aria-hidden />} title={t('Sinh bằng AI')} hint={t('Gemini soạn, thầy/cô duyệt')} onClick={() => navigate(`/t/import?mode=exam&ai=1&${back}`)} />
         </div>
       )}
     </Dialog>
@@ -298,7 +297,7 @@ export function SheetTargetBanner() {
   return (
     <p className="flex items-center gap-2 rounded-xl bg-primary-soft px-4 py-2.5 text-sm">
       <ClipboardText size={18} className="text-primary" aria-hidden />
-      Đang soạn phiếu cho một buổi học. Lưu xong, phiếu tự gắn vào buổi đó.
+      {t('Đang soạn phiếu cho một buổi học. Lưu xong, phiếu tự gắn vào buổi đó.')}
     </p>
   );
 }

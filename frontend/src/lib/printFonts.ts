@@ -1,4 +1,5 @@
 // Font chữ và font công thức cho bản in đề. Mọi font đều do website tự phục vụ, không dùng font cài trên máy.
+import { t } from '@toan12/shared';
 import { useEffect, useState } from 'react';
 import '@fontsource/tinos/400.css';
 import '@fontsource/tinos/400-italic.css';
@@ -20,7 +21,7 @@ interface FontOption {
 
 // Tên quen thuộc cho người dùng; font thật là bản mở tương đương (xem assets/print-fonts/README.md)
 export const TEXT_FONTS: FontOption[] = [
-  { id: 'be-vietnam', label: 'Be Vietnam Pro (mặc định)', family: 'Be Vietnam Pro' },
+  { id: 'be-vietnam', label: t('Be Vietnam Pro (mặc định)'), family: 'Be Vietnam Pro' },
   { id: 'times', label: 'Times New Roman', family: "Print Times', 'Tinos" },
   { id: 'latex', label: 'LaTeX (Latin Modern)', family: 'Print Latin Modern' },
   { id: 'arial', label: 'Arial', family: "Print Arial', 'Arimo" },
@@ -30,14 +31,14 @@ export const TEXT_FONTS: FontOption[] = [
 
 /** `latex` do KaTeX vẽ; các font còn lại do Temml dựng MathML với font OpenType có bảng MATH */
 export const MATH_FONTS: FontOption[] = [
-  { id: 'latex', label: 'LaTeX (mặc định)', family: 'KaTeX_Main' },
-  { id: 'termes', label: 'Gần MTPro2, MathTime', family: 'Print Termes Math' },
+  { id: 'latex', label: t('LaTeX (mặc định)'), family: 'KaTeX_Main' },
+  { id: 'termes', label: t('Gần MTPro2, MathTime'), family: 'Print Termes Math' },
   { id: 'xits', label: 'XITS Math', family: 'Print XITS Math' },
   { id: 'palatino', label: 'Palatino', family: 'Print Pagella Math' },
-  { id: 'fira', label: 'Không chân (Fira Math)', family: 'Print Fira Math' },
+  { id: 'fira', label: t('Không chân (Fira Math)'), family: 'Print Fira Math' },
 ];
 /** Chỉ hiện với gia sư: cần tệp font có giấy phép trên máy */
-const OWN_FONT: FontOption = { id: 'own', label: 'MTPro2 (tệp trên máy)', family: OWN_MATH_FAMILY };
+const OWN_FONT: FontOption = { id: 'own', label: t('MTPro2 (tệp trên máy)'), family: OWN_MATH_FAMILY };
 
 const KEY = 'toan12.print-fonts';
 interface Choice {

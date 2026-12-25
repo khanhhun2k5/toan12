@@ -4,6 +4,8 @@
 
 <h1 align="center">Toán 12 cùng gia sư</h1>
 
+<p align="center"><b>Tiếng Việt</b> | <a href="README.en.md">English</a></p>
+
 <p align="center">
   Website dạy kèm Toán 12 cho một gia sư, các học sinh và phụ huynh.<br>
   Ra đề bằng LaTeX, chấm tự động, theo dõi kết quả và học phí ở cùng một nơi.
@@ -35,7 +37,7 @@
 
 | Gia sư | Học sinh | Phụ huynh |
 |---|---|---|
-| Ngân hàng câu hỏi LaTeX, hình TikZ, nhập từ `ex_test` | Làm bài từng câu, tự lưu nháp, tạm dừng khi được phép | Kết quả học tập của con |
+| Ngân hàng câu hỏi LaTeX, hình TikZ, nhập từ `ex_test` | Làm bài cuộn cả đề hoặc xem từng câu, tự lưu nháp, tạm dừng khi được phép | Kết quả học tập của con |
 | Ra đề nhanh: sinh câu mới hoặc lấy từ ngân hàng, đổi từng câu, giao bài | Xem điểm, đáp án và lời giải ngay sau khi nộp | Bài đã giao, bài quá hạn |
 | Trình chiếu khi dạy, in đề ra A4 hoặc PDF với font chữ, font công thức tuỳ chọn | Biết chủ đề nào mất nhiều điểm nhất | Lịch và nhận xét từng buổi học |
 | Lịch dạy cố định, nhật ký buổi học kèm phiếu | XP, 149 thành tựu và lời khen của thầy/cô | Học phí từng tháng |
@@ -49,7 +51,11 @@
 
 **Sinh câu hỏi bằng AI (tuỳ chọn):** dùng Google Gemini; gia sư luôn duyệt trước khi lưu.
 
-**Vừa một màn hình:** trên máy tính không phải cuộn trang, trên điện thoại có bố cục riêng, có giao diện sáng và tối.
+**Prompt mẫu cho AI bên ngoài:** tạo câu prompt để gửi ChatGPT, Gemini hoặc Claude, sinh cả đề hoặc một câu, rồi dán kết quả vào trang Nhập từ LaTeX. Xem [Prompt sinh đề](docs/PROMPT-SINH-DE.md).
+
+**Hai ngôn ngữ:** giao diện tiếng Việt và tiếng Anh, đổi bằng nút EN/VI ở góc trên. Nội dung câu hỏi vẫn là tiếng Việt.
+
+**Vừa một màn hình:** trên máy tính hầu hết các trang không phải cuộn, trừ lúc làm đề và xem đề; trên điện thoại có bố cục riêng, có giao diện sáng và tối.
 
 ## Hình ảnh
 
@@ -60,6 +66,8 @@ Mọi tên và số liệu trong ảnh là dữ liệu mẫu.
 | ![Trang chủ gia sư](docs/images/gia-su.webp) | ![Ra đề nhanh](docs/images/ra-de-nhanh.webp) |
 | **Lịch buổi học** | **Học sinh làm bài** |
 | ![Lịch buổi học](docs/images/buoi-hoc.webp) | ![Học sinh làm bài](docs/images/lam-bai.webp) |
+| **Prompt mẫu cho AI** | |
+| ![Prompt mẫu cho AI](docs/images/prompt.webp) | |
 
 <details>
 <summary><b>Trang đăng nhập và bản điện thoại</b></summary>
@@ -137,7 +145,7 @@ flowchart LR
 toan12/
 ├─ frontend/     React, Vite, Tailwind CSS
 ├─ backend/      Worker (Hono), migration của D1
-├─ shared/       Luật chấm điểm, phân tích kết quả, đọc LaTeX; dùng ở cả hai phía
+├─ shared/       Luật chấm điểm, phân tích kết quả, đọc LaTeX, bản dịch; dùng ở cả hai phía
 ├─ exams/        Đề soạn sẵn
 ├─ scripts/      Bản dùng thử, nạp đề
 ├─ docs/         Tài liệu
@@ -167,6 +175,7 @@ Sao lưu, bật AI và nạp đề soạn sẵn: xem [Cài đặt và triển kh
 | Tài liệu | Nội dung |
 |---|---|
 | [Cài đặt và triển khai](docs/CAI-DAT.md) | Chạy trên máy, đưa lên mạng, sao lưu, bật AI |
+| [Prompt sinh đề](docs/PROMPT-SINH-DE.md) | Prompt mẫu để AI sinh cả đề hoặc một câu |
 | [API](docs/API.md) | Các endpoint, quyền truy cập, mã lỗi |
 | [Giao diện](docs/UI.md) | Màu, chữ, bố cục, component |
 | [Kiến trúc](docs/KIEN-TRUC.md) | Hạn mức của gói miễn phí và hướng tối ưu |

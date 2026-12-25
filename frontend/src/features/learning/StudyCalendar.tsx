@@ -1,12 +1,12 @@
 // Lịch học theo tuần: thấy được tuần nghỉ, ngày hay học (nhịp lặp lại theo thứ).
-import { studyCalendar, type LearningData } from '@toan12/shared';
+import { studyCalendar, type LearningData, WEEKDAYS_SHORT, getLang, monthShort, t } from '@toan12/shared';
 import { ChartBox, useTip } from '../../components/charts/common';
 import { fmtDayLong } from '../../lib/format';
 import { useNoScroll, useSize } from '../../lib/hooks';
 
-const DAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-const FULL = ['Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy', 'Chủ nhật'];
-const L = 26;
+const DAYS = WEEKDAYS_SHORT;
+const FULL = [t('Thứ hai'), t('Thứ ba'), t('Thứ tư'), t('Thứ năm'), t('Thứ sáu'), t('Thứ bảy'), t('Chủ nhật')];
+const L = getLang() === 'en' ? 36 : 26;
 const T = 16;
 const BAR = 60;
 
@@ -33,15 +33,15 @@ export function StudyCalendar({ data, weeks }: { data: LearningData; weeks: numb
         w={W}
         h={H}
         tip={tip}
-        label={`${cal.length} tuần gần nhất: ${sessions} buổi học, ${attempts} bài đã nộp`}
-        table={{ caption: 'Hoạt động theo thứ trong tuần', head: ['Thứ', 'Số hoạt động'], rows: FULL.map((d, i) => [d, byDay[i]!]) }}
+        label={t('{0} tuần gần nhất: {1} buổi học, {2} bài đã nộp', cal.length, sessions, attempts)}
+        table={{ caption: t('Hoạt động theo thứ trong tuần'), head: [t('Thứ'), t('Số hoạt động')], rows: FULL.map((d, i) => [d, byDay[i]!]) }}
       >
         {cal.map((w, i) => {
           const month = Number(w[0]!.date.slice(5, 7));
           const fresh = i === 0 || Number(cal[i - 1]![0]!.date.slice(5, 7)) !== month;
           return fresh && (i === 0 ? cal.length < 3 || Number(cal[2]![0]!.date.slice(5, 7)) === month : true) ? (
             <text key={w[0]!.date} x={L + i * step} y={11} className="fill-muted" fontSize={11}>
-              T{month}
+              {monthShort(month)}
             </text>
           ) : null;
         })}
@@ -63,7 +63,7 @@ export function StudyCalendar({ data, weeks }: { data: LearningData; weeks: numb
                     <>
                       <strong>{fmtDayLong(d.date)}</strong>
                       <br />
-                      {d.sessions} buổi học, {d.attempts} bài nộp
+                      {t('{0} buổi học, {1} bài nộp', d.sessions, d.attempts)}
                     </>
                   ))
                 }
@@ -93,10 +93,10 @@ export function CalendarLegend() {
   return (
     <ul className="flex gap-x-2 whitespace-nowrap text-xs text-muted">
       <li className="inline-flex items-center gap-1.5">
-        <span className="size-3 rounded-sm bg-primary" aria-hidden /> Bài nộp
+        <span className="size-3 rounded-sm bg-primary" aria-hidden />{t(' Bài nộp')}
       </li>
       <li className="inline-flex items-center gap-1.5">
-        <span className="size-2.5 rounded-full bg-reward" aria-hidden /> Buổi học
+        <span className="size-2.5 rounded-full bg-reward" aria-hidden />{t(' Buổi học')}
       </li>
     </ul>
   );

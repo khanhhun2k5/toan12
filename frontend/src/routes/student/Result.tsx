@@ -5,7 +5,7 @@ import { useParams, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { animate, motion } from 'motion/react';
 import { AppWindow, ArrowSquareOut, ArrowsIn, Clock, Copy, Lightning, ListChecks, Notebook, PauseCircle, ShieldCheck, ShieldWarning, type Icon } from '../../components/icons';
-import { INTEGRITY_LABELS, TF_RATIO, encouragement, type AttemptResult, type IntegrityKind, type IntegrityReport } from '@toan12/shared';
+import { INTEGRITY_LABELS, TF_RATIO, encouragement, type AttemptResult, type IntegrityKind, type IntegrityReport, t } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fmtDateTime, fmtDuration, fmtScore } from '../../lib/format';
 import { usePrefersReducedMotion } from '../../lib/hooks';
@@ -18,7 +18,7 @@ import { ResultBadge } from '../../components/badges';
 import { AchievementShow } from '../../components/AchievementShow';
 import { useAuth } from '../../lib/auth';
 
-export default function Result({ backTo = '/s/assignments', backLabel = 'Về danh sách bài tập', celebrate = true }: { backTo?: string; backLabel?: string; celebrate?: boolean }) {
+export default function Result({ backTo = '/s/assignments', backLabel = t('Về danh sách bài tập'), celebrate = true }: { backTo?: string; backLabel?: string; celebrate?: boolean }) {
   const { attemptId = '' } = useParams();
   const q = useQuery({
     queryKey: ['attempt', attemptId],
@@ -97,13 +97,13 @@ function ResultBody({ r, backTo, backLabel, celebrate }: { r: AttemptResult; bac
       stickyActions
       actions={shownItems.length > 1 && <StepButtons at={pos} count={shownItems.length} onAt={setAt} />}
       panel={{
-        title: 'Bài làm',
+        title: t('Bài làm'),
         icon: ListChecks,
         open: true,
         children: (
           <>
             <motion.div initial={reduced ? false : { scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 18 }}>
-              <p className={cx('text-5xl font-bold leading-none tnum', tone)} aria-label={`Điểm ${fmtScore(r.score10)} trên 10`}>
+              <p className={cx('text-5xl font-bold leading-none tnum', tone)} aria-label={t('Điểm {0} trên 10', fmtScore(r.score10))}>
                 {fmtScore(shown, shown >= r.score10 ? 2 : 1)}
                 <span className="text-xl font-semibold text-muted">/10</span>
               </p>
@@ -111,7 +111,7 @@ function ResultBody({ r, backTo, backLabel, celebrate }: { r: AttemptResult; bac
             <p className="text-sm leading-relaxed">{encouragement(r.score10)}</p>
             <div className="flex flex-wrap gap-1.5">
               <Chip tone="primary">
-                {fmtScore(r.score)}/{fmtScore(r.maxScore)} điểm thô
+                {t('{0}/{1} điểm thô', fmtScore(r.score), fmtScore(r.maxScore))}
               </Chip>
               {r.xpGained > 0 && (
                 <Chip tone="reward">
@@ -123,18 +123,18 @@ function ResultBody({ r, backTo, backLabel, celebrate }: { r: AttemptResult; bac
               </Chip>
               {r.pauseCount > 0 && (
                 <Chip>
-                  <PauseCircle size={14} aria-hidden /> Dừng {r.pauseCount} lần, {fmtDuration(r.pausedSec)}
+                  <PauseCircle size={14} aria-hidden />{t(' Dừng {0} lần, {1}', r.pauseCount, fmtDuration(r.pausedSec))}
                 </Chip>
               )}
             </div>
-            <p className="text-xs text-muted">Nộp lúc {fmtDateTime(r.submittedAt)}</p>
+            <p className="text-xs text-muted">{t('Nộp lúc {0}', fmtDateTime(r.submittedAt))}</p>
             {celebrate && r.newBadges.length > 0 && (
               <Button variant="secondary" small onClick={() => setUnlock(true)}>
-                Xem {r.newBadges.length} thành tựu mới
+                {t('Xem {0} thành tựu mới', r.newBadges.length)}
               </Button>
             )}
             <Slicer
-              label="Câu hỏi"
+              label={t('Câu hỏi')}
               cols={2}
               value={onlyWrong}
               onChange={(v) => {
@@ -142,16 +142,16 @@ function ResultBody({ r, backTo, backLabel, celebrate }: { r: AttemptResult; bac
                 setAt(0);
               }}
               options={[
-                { value: 'all', label: 'Tất cả', count: items.length },
-                { value: 'wrong', label: 'Câu sai', count: wrongCount },
+                { value: 'all', label: t('Tất cả'), count: items.length },
+                { value: 'wrong', label: t('Câu sai'), count: wrongCount },
               ]}
             />
-            <NumberStrip at={pos} onAt={setAt} items={shownItems.map((x) => ({ key: x.question.id, label: String(x.number), tone: x.res?.correct ? 'good' : 'bad', hint: x.res?.correct ? 'đúng' : x.res && x.res.earned > 0 ? 'đúng một phần' : 'sai' }))} />
+            <NumberStrip at={pos} onAt={setAt} items={shownItems.map((x) => ({ key: x.question.id, label: String(x.number), tone: x.res?.correct ? 'good' : 'bad', hint: x.res?.correct ? t('đúng') : x.res && x.res.earned > 0 ? t('đúng một phần') : 'sai' }))} />
           </>
         ),
       }}
     >
-      {!cur ? <Card className="text-center text-lg">Không có câu sai. Em làm đúng hết rồi!</Card> : <Review key={cur.question.id} r={r} {...cur} />}
+      {!cur ? <Card className="text-center text-lg">{t('Không có câu sai. Em làm đúng hết rồi!')}</Card> : <Review key={cur.question.id} r={r} {...cur} />}
 
       {unlock && <AchievementShow ids={r.newBadges} firstOrder={firstOrder} onClose={() => setUnlock(false)} />}
     </Page>
@@ -167,21 +167,21 @@ function Review({ r, question, number, res }: { r: AttemptResult; question: Atte
     <div className={cx('grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1', side && 'fit:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]')}>
       <Card className="flex min-w-0 flex-col fit:min-h-0">
         <div className="mb-2 flex shrink-0 flex-wrap items-center gap-2">
-          <h2 className="text-lg font-bold text-primary">Câu {number}</h2>
+          <h2 className="text-lg font-bold text-primary">{t('Câu {0}', number)}</h2>
           {res && <ResultBadge result={res} answered={answered} />}
           {res && (
             <span className="text-sm text-muted tnum">
-              {fmtScore(res.earned)}/{fmtScore(res.points)} điểm
+              {t('{0}/{1} điểm', fmtScore(res.earned), fmtScore(res.points))}
             </span>
           )}
-          {question.topic && <Chip className="ml-auto">{question.topic}</Chip>}
+          {question.topic && <Chip className="ml-auto">{t(question.topic)}</Chip>}
         </div>
         <div className={FILL_SCROLL}>
           <QuestionView q={{ ...question, options: question.options }} hideMeta hideOptions={question.type === 'tf' || question.type === 'short'} answer={question.type === 'mcq' ? question.answer : null} />
           <AnswerCompare question={question} mine={mine} />
           {question.type === 'tf' && res?.tfCorrectCount !== undefined && (
             <p className="mt-2 text-sm text-muted">
-              Đúng {res.tfCorrectCount}/4 ý, được {Math.round((TF_RATIO[res.tfCorrectCount] ?? 0) * 100)}% điểm câu.
+              {t('Đúng {0}/4 ý, được {1}% điểm câu.', res.tfCorrectCount, Math.round((TF_RATIO[res.tfCorrectCount] ?? 0) * 100))}
             </p>
           )}
         </div>
@@ -190,7 +190,7 @@ function Review({ r, question, number, res }: { r: AttemptResult; question: Atte
         <div className="flex min-w-0 flex-col gap-3 fit:min-h-0">
           {question.solution.trim() && (
             <Card className="flex min-w-0 flex-col fit:min-h-0 fit:flex-1">
-              <SectionTitle icon={Notebook}>Lời giải</SectionTitle>
+              <SectionTitle icon={Notebook}>{t('Lời giải')}</SectionTitle>
               <div className={FILL_SCROLL}>
                 <MathText source={question.solution} figures={question.figures} />
               </div>
@@ -209,8 +209,8 @@ function AnswerCompare({ question, mine }: { question: AttemptResult['questions'
     const v = mine?.type === 'mcq' ? mine.value : null;
     return (
       <p className="mt-3 text-sm">
-        <span className={cx('font-semibold', v === key.value ? 'text-good' : 'text-bad')}>Em chọn: {v ?? 'chưa chọn'}</span>
-        <span className="text-muted">, đáp án đúng: </span>
+        <span className={cx('font-semibold', v === key.value ? 'text-good' : 'text-bad')}>{t('Em chọn: {0}', v ?? t('chưa chọn'))}</span>
+        <span className="text-muted">{t(', đáp án đúng: ')}</span>
         <span className="font-semibold text-good">{key.value}</span>
       </p>
     );
@@ -219,8 +219,8 @@ function AnswerCompare({ question, mine }: { question: AttemptResult['questions'
     const v = mine?.type === 'short' ? mine.value : null;
     return (
       <p className="mt-3 text-sm">
-        <span className="font-semibold">Em điền: {v ?? 'chưa điền'}</span>
-        <span className="text-muted">, đáp án đúng: </span>
+        <span className="font-semibold">{t('Em điền: {0}', v ?? t('chưa điền'))}</span>
+        <span className="text-muted">{t(', đáp án đúng: ')}</span>
         <span className="font-semibold text-good">{key.value}</span>
       </p>
     );
@@ -231,9 +231,9 @@ function AnswerCompare({ question, mine }: { question: AttemptResult['questions'
       <table className="w-full table-fixed text-left text-sm">
         <thead className="text-muted">
           <tr>
-            <th className="py-1 pr-3 font-medium">Mệnh đề</th>
-            <th className="w-20 py-1 pr-3 font-medium">Em chọn</th>
-            <th className="w-16 py-1 font-medium">Đáp án</th>
+            <th className="py-1 pr-3 font-medium">{t('Mệnh đề')}</th>
+            <th className="w-20 py-1 pr-3 font-medium">{t('Em chọn')}</th>
+            <th className="w-16 py-1 font-medium">{t('Đáp án')}</th>
           </tr>
         </thead>
         <tbody>
@@ -248,8 +248,8 @@ function AnswerCompare({ question, mine }: { question: AttemptResult['questions'
                     <MathText source={o} figures={question.figures} className="!text-base !leading-7" />
                   </div>
                 </td>
-                <td className={cx('py-2 pr-3 font-semibold', ok ? 'text-good' : 'text-bad')}>{m === null ? 'Chưa chọn' : m ? 'Đúng' : 'Sai'}</td>
-                <td className="py-2 font-semibold text-good">{key.value[i] ? 'Đúng' : 'Sai'}</td>
+                <td className={cx('py-2 pr-3 font-semibold', ok ? 'text-good' : 'text-bad')}>{m === null ? t('Chưa chọn') : m ? t('Đúng') : t('Sai')}</td>
+                <td className="py-2 font-semibold text-good">{key.value[i] ? t('Đúng') : t('Sai')}</td>
               </tr>
             );
           })}
@@ -271,7 +271,7 @@ function IntegrityCard({ report, startedAt }: { report: IntegrityReport; started
       <Card className="flex shrink-0 items-center gap-2.5 text-sm">
         <ShieldCheck size={22} weight="fill" className="shrink-0 text-good" aria-hidden />
         <p>
-          <b className="font-semibold">Giám sát: không có cảnh báo.</b> <span className="text-muted">Học sinh không rời trang và không sao chép đề.</span>
+          <b className="font-semibold">{t('Giám sát: không có cảnh báo.')}</b> <span className="text-muted">{t('Học sinh không rời trang và không sao chép đề.')}</span>
         </p>
       </Card>
     );
@@ -279,13 +279,13 @@ function IntegrityCard({ report, startedAt }: { report: IntegrityReport; started
     <Card className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
       <ShieldWarning size={22} weight="fill" className="shrink-0 text-warn" aria-hidden />
       <p className="min-w-0 flex-1 basis-48">
-        <b className="font-semibold">Giám sát:</b> rời trang {report.leaveCount} lần, tổng {report.awaySec > 0 ? fmtDuration(report.awaySec) : '0 giây'}, {report.events.length - report.leaveCount} cảnh báo khác.
+        <b className="font-semibold">{t('Giám sát:')}</b>{t(' rời trang {0} lần, tổng {1}, {2} cảnh báo khác.', report.leaveCount, report.awaySec > 0 ? fmtDuration(report.awaySec) : t('0 giây'), report.events.length - report.leaveCount)}
       </p>
       <Button small variant="secondary" onClick={() => setOpen(true)}>
-        Xem diễn biến
+        {t('Xem diễn biến')}
       </Button>
-      <Dialog open={open} onClose={() => setOpen(false)} title="Diễn biến giám sát" footer={<Button onClick={() => setOpen(false)}>Đóng</Button>}>
-        <ol className="grid gap-0" aria-label="Diễn biến">
+      <Dialog open={open} onClose={() => setOpen(false)} title={t('Diễn biến giám sát')} footer={<Button onClick={() => setOpen(false)}>{t('Đóng')}</Button>}>
+        <ol className="grid gap-0" aria-label={t('Diễn biến')}>
           {report.events.map((e, i) => {
             const I = KIND_ICON[e.kind];
             const leave = e.kind === 'hidden' || e.kind === 'blur';
@@ -302,12 +302,12 @@ function IntegrityCard({ report, startedAt }: { report: IntegrityReport; started
                     {INTEGRITY_LABELS[e.kind]}
                     {leave && (
                       <span className={cx('ml-1.5', long ? 'font-semibold text-bad' : 'text-muted')}>
-                        {e.awayMs === null ? '(không quay lại hoặc đã đóng trang)' : `(${fmtDuration(Math.max(1, Math.round(e.awayMs / 1000)))})`}
+                        {e.awayMs === null ? t('(không quay lại hoặc đã đóng trang)') : `(${fmtDuration(Math.max(1, Math.round(e.awayMs / 1000)))})`}
                       </span>
                     )}
                   </p>
                   <p className="text-muted tnum">
-                    Phút thứ {minute + 1}, lúc {fmtDateTime(e.at)}
+                    {t('Phút thứ {0}, lúc {1}', minute + 1, fmtDateTime(e.at))}
                   </p>
                 </div>
               </li>

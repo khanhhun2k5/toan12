@@ -1,4 +1,5 @@
 // Khung chung: thanh menu nằm ngang ở trên (máy tính), thanh dưới (điện thoại). Bộ lọc của từng trang nằm ở dải trái (components/layout.tsx).
+import { t } from '@toan12/shared';
 import { Suspense, useEffect, useRef, useState, type ComponentType } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -8,6 +9,7 @@ import { useTheme } from '../lib/hooks';
 import { firstName, fmtDayLong } from '../lib/format';
 
 import { Dialog } from './Dialog';
+import { LangButton } from './LangButton';
 import { PageSkeleton, cx } from './ui';
 
 export interface NavItem {
@@ -171,14 +173,14 @@ export function AppShell({ nav, roleLabel }: { nav: NavItem[]; roleLabel: string
   return (
     <div className={cx('flex min-h-dvh flex-col fit:h-dvh fit:overflow-hidden print:!h-auto print:!overflow-visible lg:[--tabbar:0px]', tabbar ? '[--tabbar:calc(3.6875rem+max(0.375rem,env(safe-area-inset-bottom)))]' : '[--tabbar:0px]')}>
       <a href="#main" className="fixed left-3 top-3 z-[70] -translate-y-24 rounded-xl bg-primary px-4 py-2.5 font-semibold text-on-primary focus:translate-y-0">
-        Bỏ qua điều hướng
+        {t('Bỏ qua điều hướng')}
       </a>
       <header className="no-print sticky top-0 z-40 flex h-13 shrink-0 items-center gap-3 bg-nav pl-4 pr-2 text-nav-ink">
-        <Link to={nav[0]!.to} aria-label="Toán 12, về trang chủ" className="flex items-center gap-2 focus-visible:outline-white">
+        <Link to={nav[0]!.to} aria-label={t('Toán 12, về trang chủ')} className="flex items-center gap-2 focus-visible:outline-white">
           <GraduationCap size={26} aria-hidden />
-          <span className="whitespace-nowrap font-bold tracking-tight">Toán 12</span>
+          <span className="whitespace-nowrap font-bold tracking-tight">{t('Toán 12')}</span>
         </Link>
-        <nav className="hidden h-full lg:flex" aria-label="Điều hướng chính">
+        <nav className="hidden h-full lg:flex" aria-label={t('Điều hướng chính')}>
           {nav.filter((n) => !n.utility).map((n) => (n.items ? <TopGroup key={n.to} group={n} /> : top(n)))}
         </nav>
         <div className="ml-auto flex min-w-0 items-center gap-1">
@@ -194,14 +196,15 @@ export function AppShell({ nav, roleLabel }: { nav: NavItem[]; roleLabel: string
               <n.icon size={20} aria-hidden />
             </NavLink>
           ))}
-          <button type="button" className={TOP_BUTTON} aria-label={dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'} title={dark ? 'Giao diện sáng' : 'Giao diện tối'} onClick={toggle}>
+          <LangButton className={TOP_BUTTON} />
+          <button type="button" className={TOP_BUTTON} aria-label={dark ? t('Chuyển sang giao diện sáng') : t('Chuyển sang giao diện tối')} title={dark ? t('Giao diện sáng') : t('Giao diện tối')} onClick={toggle}>
             {dark ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />}
           </button>
           <button
             type="button"
             className={TOP_BUTTON}
-            aria-label="Đăng xuất"
-            title="Đăng xuất"
+            aria-label={t('Đăng xuất')}
+            title={t('Đăng xuất')}
             onClick={async () => {
               await logout();
               navigate('/login', { replace: true });
@@ -216,7 +219,7 @@ export function AppShell({ nav, roleLabel }: { nav: NavItem[]; roleLabel: string
           <Outlet />
         </Suspense>
       </main>
-      {tabbar && <nav className="no-print fixed inset-x-0 bottom-0 z-40 flex gap-1 border-t border-line bg-surface p-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden" aria-label="Điều hướng chính">
+      {tabbar && <nav className="no-print fixed inset-x-0 bottom-0 z-40 flex gap-1 border-t border-line bg-surface p-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden" aria-label={t('Điều hướng chính')}>
         {nav.filter((n) => !n.more).map((n) =>
           n.items ? (
             <button key={n.to} type="button" aria-haspopup="dialog" onClick={() => setSheet(n)} className={cx(TAB, groupOn(n, pathname) ? 'bg-primary-soft text-primary' : 'text-muted')}>
@@ -235,15 +238,15 @@ export function AppShell({ nav, roleLabel }: { nav: NavItem[]; roleLabel: string
             className={cx(TAB, inMore ? 'bg-primary-soft text-primary' : 'text-muted')}
           >
             <DotsThreeCircle size={24} weight={inMore ? 'fill' : 'regular'} aria-hidden />
-            Thêm
+            {t('Thêm')}
           </button>
         )}
       </nav>}
       <Dialog open={!!sheet} onClose={() => setSheet(null)} title={sheet?.label ?? ''}>
         {sheet && <GroupLinks group={sheet} onPick={() => setSheet(null)} />}
       </Dialog>
-      <Dialog open={more} onClose={() => setMore(false)} title="Mục khác">
-        <nav className="grid gap-1" aria-label="Mục khác" onClick={() => setMore(false)}>
+      <Dialog open={more} onClose={() => setMore(false)} title={t('Mục khác')}>
+        <nav className="grid gap-1" aria-label={t('Mục khác')} onClick={() => setMore(false)}>
           {hidden.map((n) => link(n, false))}
         </nav>
       </Dialog>
