@@ -4,9 +4,9 @@ import { lazy, Suspense, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowsClockwise, Lightning, MagicWand, PaperPlaneTilt, PencilSimple, Trash } from '../../components/icons';
-import { DEFAULT_POINTS, LEVEL_LABELS, TYPE_LABELS, validateExam, type Level, type Question, type QuestionType } from '@toan12/shared';
+import { DEFAULT_POINTS, LEVEL_LABELS, TYPE_LABELS, validateExam, vnDate, type Level, type Question, type QuestionType } from '@toan12/shared';
 import { api } from '../../lib/api';
-import { fmtScore, fromLocalInput } from '../../lib/format';
+import { fmtScore, fmtYmd, fromLocalInput } from '../../lib/format';
 import { useUnsavedGuard } from '../../lib/unsaved';
 import { Button, Card, Chip, EmptyState, Field, FormErrors, LinkButton, Select, TextInput } from '../../components/ui';
 import { FILL_SCROLL, NumberStrip, Page, PanelField } from '../../components/layout';
@@ -43,7 +43,7 @@ export default function QuickAssign() {
 
   const topics = useQuery({ queryKey: ['question-topics'], queryFn: api.questions.topics });
   const info = topics.data?.topics.find((t) => t.topic === topic);
-  const autoTitle = topic ? `${subtopic || topic}, ${new Date().toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}` : '';
+  const autoTitle = topic ? `${subtopic || topic}, ${fmtYmd(vnDate())}` : '';
   const name = title ?? autoTitle;
   const n = (t: QuestionType) => Math.max(0, Math.floor(Number(counts[t]) || 0));
   const wanted = TYPES.reduce((s, t) => s + n(t), 0);
@@ -103,9 +103,10 @@ export default function QuickAssign() {
     <Page
       icon={Lightning}
       title="Ra đề nhanh"
+      stickyActions
       actions={
         <>
-          {blocked && <span className="text-sm text-muted">{blocked}</span>}
+          {blocked && <span className="text-sm text-muted max-lg:basis-full max-lg:text-center max-lg:text-[13px]">{blocked}</span>}
           <Button small variant="secondary" onClick={() => finish.mutate(false)} loading={finish.isPending && !finish.variables} disabled={!items.length || finish.isPending}>
             Chỉ lưu đề
           </Button>
@@ -126,6 +127,7 @@ export default function QuickAssign() {
                 {topics.data?.topics.map((t) => <option key={t.topic} value={t.topic}>{t.topic} ({t.count})</option>)}
               </Select>
             </PanelField>
+            <div className="grid grid-cols-2 gap-2 fit:contents">
             <PanelField label="Dạng bài">
               <Select value={subtopic} onChange={(e) => setSubtopic(e.target.value)} disabled={!info?.subtopics.length}>
                 <option value="">Mọi dạng</option>
@@ -138,12 +140,13 @@ export default function QuickAssign() {
                 {([1, 2, 3, 4] as Level[]).map((l) => <option key={l} value={l}>{LEVEL_LABELS[l]}</option>)}
               </Select>
             </PanelField>
-            <div className="grid gap-1.5" role="group" aria-label="Số câu">
-              <p className="text-xs font-semibold text-muted">Số câu</p>
+            </div>
+            <div className="grid gap-1.5 phone:grid-cols-3 phone:gap-2" role="group" aria-label="Số câu">
+              <p className="text-xs font-semibold text-muted phone:col-span-3">Số câu</p>
               {TYPES.map((t) => (
-                <label key={t} className="flex items-center justify-between gap-2 text-sm">
+                <label key={t} className="flex items-center justify-between gap-2 text-sm phone:grid phone:gap-1">
                   {TYPE_SHORT[t]}
-                  <span className="w-20">
+                  <span className="fit:w-20">
                     <TextInput type="number" min={0} max={50} inputMode="numeric" value={counts[t]} onChange={(e) => setCounts((c) => ({ ...c, [t]: e.target.value }))} className="fit:!min-h-9" />
                   </span>
                 </label>
@@ -164,7 +167,7 @@ export default function QuickAssign() {
           {topics.data && topics.data.topics.length === 0 ? (
             <EmptyState title="Ngân hàng chưa có câu hỏi" hint="Nhập đề có sẵn hoặc soạn vài câu trước, sau đó quay lại đây." action={<LinkButton to="/t/import?mode=exam" variant="primary">Nhập cả đề</LinkButton>} />
           ) : !cur ? (
-            <EmptyState title="Chưa có câu nào" hint="Chọn nội dung ở bên trái rồi bấm Gợi ý. Câu sẽ hiện ở đây để thầy/cô xem, đổi hoặc sửa trước khi giao." />
+            <EmptyState title="Chưa có câu nào" hint="Chọn nội dung đề rồi bấm Gợi ý. Câu sẽ hiện ở đây để thầy/cô xem, đổi hoặc sửa trước khi giao." />
           ) : (
             <>
               <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2">

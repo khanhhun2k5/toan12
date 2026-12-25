@@ -1,5 +1,5 @@
 // Bộ component giao diện cơ bản (theo UI.md: bo góc thẻ 16px, nút/input 12px, chip tròn).
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Link } from 'react-router';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, CircleNotch, Info, Minus, WarningCircle, Tray, type Icon } from './icons';
@@ -109,7 +109,7 @@ export function Field({ label, error, hint, children, className, group }: { labe
 }
 
 const INPUT = 'w-full rounded-xl border border-control bg-surface px-3.5 min-h-11 text-base text-ink fit:min-h-10 fit:text-[15px] placeholder:text-muted transition focus-visible:border-primary disabled:opacity-60';
-export function TextInput({ className, invalid, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
+export function TextInput({ className, invalid, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean; ref?: Ref<HTMLInputElement> }) {
   return <input className={cx(INPUT, invalid && 'border-bad', className)} aria-invalid={invalid || undefined} {...rest} />;
 }
 export function TextArea({ className, invalid, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean }) {
@@ -202,7 +202,7 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={cx('relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition disabled:opacity-50', checked ? 'border-transparent bg-good' : 'border-control bg-control')}
+      className={cx('relative inline-flex h-7 w-12 shrink-0 before:absolute before:-inset-x-1 before:-inset-y-2 items-center rounded-full border transition disabled:opacity-50', checked ? 'border-transparent bg-good' : 'border-control bg-control')}
     >
       <span className={cx('inline-block size-5 rounded-full bg-white shadow transition-transform', checked ? 'translate-x-6' : 'translate-x-1')} />
     </button>
@@ -308,7 +308,7 @@ export function InfoTip({ text }: { text: string }) {
   const id = useId();
   return (
     <span className="relative inline-flex" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
-      <button type="button" aria-label="Cách tính" aria-expanded={open} aria-describedby={open ? id : undefined} onClick={() => setOpen(!open)} onBlur={() => setOpen(false)} className="inline-flex size-7 items-center justify-center rounded-full text-muted hover:bg-primary-soft hover:text-primary -my-1 pointer-coarse:size-11">
+      <button type="button" aria-label="Cách tính" aria-expanded={open} aria-describedby={open ? id : undefined} onClick={() => setOpen(!open)} onBlur={() => setOpen(false)} className="inline-flex size-7 items-center justify-center rounded-full text-muted hover:bg-primary-soft hover:text-primary -my-1 pointer-coarse:-my-3 pointer-coarse:size-11">
         <Info size={18} aria-hidden />
       </button>
       {open && (
@@ -336,9 +336,9 @@ export function Delta({ value, text, goodWhenUp = true }: { value: number; text:
 /** Thẻ số liệu một hàng: icon, nhãn, số lớn, thay đổi; hình nhỏ nằm bên phải */
 export function Stat({ label, value, unit, hint, tone, icon, delta, info, children }: { label: string; value: ReactNode; unit?: string; hint?: string; tone?: 'bad' | 'good' | 'warn'; icon?: Icon; delta?: ReactNode; info?: string; children?: ReactNode }) {
   return (
-    <Card className="flex min-w-0 items-center gap-3 !px-3.5 !py-2.5">
+    <Card className="flex min-w-0 items-center gap-3 !px-3.5 !py-2.5 phone:!px-3 phone:!py-2">
       {icon && (
-        <span className="hidden sm:inline-flex">
+        <span className="hidden sm:inline-flex fit:max-xl:hidden">
           <IconTile icon={icon} tone={tone ?? 'primary'} />
         </span>
       )}
@@ -348,13 +348,13 @@ export function Stat({ label, value, unit, hint, tone, icon, delta, info, childr
           {info && <InfoTip text={info} />}
         </div>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <p className={cx('whitespace-nowrap text-2xl font-bold leading-tight tnum', tone === 'bad' && 'text-bad')}>
+          <p className={cx('whitespace-nowrap text-2xl font-bold leading-tight tnum phone:text-xl', tone === 'bad' && 'text-bad')}>
             {value}
             {unit && <span className="text-base font-semibold text-muted">{unit}</span>}
           </p>
           {delta}
         </div>
-        {hint && <p className="text-xs text-muted fit:truncate short:hidden">{hint}</p>}
+        {hint && <p className="text-xs text-muted phone:leading-snug fit:truncate short:hidden" title={hint}>{hint}</p>}
       </div>
       {children && <div className="hidden w-24 shrink-0 min-[1700px]:block">{children}</div>}
     </Card>

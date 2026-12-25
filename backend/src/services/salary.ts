@@ -1,5 +1,5 @@
 // Lương / học phí theo tháng.
-import { DEFAULT_FEE_PER_SESSION, lastMonths, vnMonth, type SalaryMonth, type SalaryRow } from '@toan12/shared';
+import { DEFAULT_FEE_PER_SESSION, DEFAULT_TEACHING_DAYS, lastMonths, parseTeachingDays, vnMonth, type SalaryMonth, type SalaryRow, type TeachingDay } from '@toan12/shared';
 import { num, rows, strOrNull, type Row } from '../lib/db';
 
 const FEE_KEY = 'fee_per_session';
@@ -30,6 +30,26 @@ export async function setPaymentInfo(db: D1Database, value: string): Promise<voi
   await db
     .prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
     .bind(PAYMENT_KEY, value)
+    .run();
+}
+
+const SCHEDULE_KEY = 'teaching_days';
+
+/** Lịch dạy cố định hằng tuần; chưa lưu thì mặc định Thứ hai và Thứ năm. */
+export async function getTeachingDays(db: D1Database): Promise<TeachingDay[]> {
+  const r = await db.prepare('SELECT value FROM settings WHERE key = ?').bind(SCHEDULE_KEY).first<Row>();
+  if (typeof r?.value !== 'string') return DEFAULT_TEACHING_DAYS;
+  try {
+    return parseTeachingDays(JSON.parse(r.value)) ?? DEFAULT_TEACHING_DAYS;
+  } catch {
+    return DEFAULT_TEACHING_DAYS;
+  }
+}
+
+export async function setTeachingDays(db: D1Database, days: TeachingDay[]): Promise<void> {
+  await db
+    .prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+    .bind(SCHEDULE_KEY, JSON.stringify(days))
     .run();
 }
 

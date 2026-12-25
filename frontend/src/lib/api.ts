@@ -23,6 +23,7 @@ import type {
   SalaryMonth,
   Session,
   SessionInput,
+  TeachingDay,
   StudentAnswer,
   StudentInfo,
   LearningData,
@@ -176,6 +177,8 @@ export interface AppSettings {
   feePerSession: number;
   /** Ngân hàng, số tài khoản, chủ tài khoản: in trên báo cáo học phí */
   paymentInfo: string;
+  /** Lịch dạy cố định hằng tuần */
+  teachingDays: TeachingDay[];
 }
 export interface SheetRef {
   sessionId: string;

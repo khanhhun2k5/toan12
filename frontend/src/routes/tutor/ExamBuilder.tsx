@@ -8,7 +8,7 @@ import { api } from '../../lib/api';
 import { fmtScore } from '../../lib/format';
 import { useDebounced, useNoScroll } from '../../lib/hooks';
 import { useUnsavedGuard } from '../../lib/unsaved';
-import { Async, Button, Card, EmptyState, Field, FormErrors, IconButton, LinkButton, ListSkeleton, PageSkeleton, SectionTitle, Select, TextArea, TextInput, cx } from '../../components/ui';
+import { Async, Button, Card, EmptyState, Field, FormErrors, IconButton, LinkButton, ListSkeleton, PageSkeleton, SectionTitle, Segmented, Select, TextArea, TextInput, cx } from '../../components/ui';
 import { Fit, Page, Pager, PanelField, Slicer, useFitRows } from '../../components/layout';
 import { TYPE_SHORT } from '../../components/QuestionView';
 import { MathText } from '../../components/MathText';
@@ -54,6 +54,8 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
   const [items, setItems] = useState<Item[]>(seedItems);
   const [errors, setErrors] = useState<string[] | null>(null);
   const [assign, setAssign] = useState(!!openAssign);
+  /** Điện thoại: xem đề hoặc ngân hàng, mỗi lần một bên */
+  const [view, setView] = useState<'exam' | 'bank'>(seedItems.length ? 'exam' : 'bank');
   const [editing, setEditing] = useState<Question | null>(null);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [savedId, setSavedId] = useState<string | undefined>(exam?.id);
@@ -171,6 +173,7 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
           </>
         ),
       }}
+      stickyActions
       actions={
           <>
             {savedId && (
@@ -198,8 +201,11 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
       {sheet.target && !exam && <SheetTargetBanner label={sheet.label} />}
       {errors && <FormErrors error={{ errors }} />}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <div className="grid fit:hidden">
+          <Segmented small label="Đang xem" value={view} onChange={setView} options={[{ value: 'exam', label: `Đề (${items.length} câu)` }, { value: 'bank', label: 'Thêm câu' }]} />
+        </div>
         {/* Ngân hàng câu */}
-        <Card className="flex min-w-0 flex-col fit:min-h-0">
+        <Card className={cx('flex min-w-0 flex-col fit:min-h-0', view !== 'bank' && 'phone:hidden')}>
           <SectionTitle icon={Books}>Ngân hàng câu hỏi</SectionTitle>
           <div ref={ref} className="min-w-0 fit:min-h-0 fit:flex-1 fit:overflow-hidden">
             <Async q={bank} skeleton={<ListSkeleton rows={4} className="h-14" />} isEmpty={(d) => d.items.length === 0} empty={<EmptyState title="Không tìm thấy câu nào" hint="Đổi từ khoá hoặc soạn thêm câu mới." />}>
@@ -224,7 +230,7 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
         </Card>
 
         {/* Đề hiện tại */}
-        <Card className="flex min-w-0 flex-col gap-2 fit:min-h-0">
+        <Card className={cx('flex min-w-0 flex-col gap-2 fit:min-h-0', view !== 'exam' && 'phone:hidden')}>
           <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_92px] gap-2 fit:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_92px]">
             <Field label="Tên đề">
               <TextInput value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
@@ -245,7 +251,7 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
             </Button>
           </div>
           {items.length === 0 ? (
-            <EmptyState title="Đề chưa có câu nào" hint="Bấm Thêm ở ngân hàng câu hỏi bên cạnh." />
+            <EmptyState title="Đề chưa có câu nào" hint="Thêm câu từ ngân hàng câu hỏi." />
           ) : (
             <Fit items={items} row={ROW} gap={6} mobile={10} reveal={reveal} unit="câu">
               {(slice, { start }) => (

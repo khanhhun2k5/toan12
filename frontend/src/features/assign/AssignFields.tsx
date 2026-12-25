@@ -1,13 +1,14 @@
 // Các ô dùng chung khi giao bài: chọn học sinh, loại bài, hạn nộp (có nút chọn nhanh), tuỳ chọn, lời nhắn.
 import { useQuery } from '@tanstack/react-query';
-import type { AssignmentKind } from '@toan12/shared';
+import { addDays, vnDate, weekdayOf, type AssignmentKind } from '@toan12/shared';
 import { api } from '../../lib/api';
-import { fromLocalInput, toLocalInput } from '../../lib/format';
+import { fromLocalInput } from '../../lib/format';
 import { EmptyState, ErrorState, Field, InfoTip, LinkButton, ListSkeleton, Segmented, TextInput, cx } from '../../components/ui';
+import { DatePicker } from '../../components/DatePicker';
 
 export interface AssignOptions {
   kind: AssignmentKind;
-  /** Giá trị của ô datetime-local, '' = không hạn */
+  /** YYYY-MM-DDTHH:MM theo giờ Việt Nam, '' = không hạn */
   due: string;
   allowPause: boolean;
   oralReview: boolean;
@@ -17,14 +18,11 @@ export const defaultAssignOptions = (kind: AssignmentKind = 'homework'): AssignO
 
 /** 21:00 của ngày cách hôm nay `days` ngày */
 function evening(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  d.setHours(21, 0, 0, 0);
-  return toLocalInput(d.toISOString());
+  return `${addDays(vnDate(), days)}T21:00`;
 }
 /** Nút chọn nhanh, đều là 21:00 của ngày đó */
 const duePresets = () => {
-  const toSunday = (7 - new Date().getDay()) % 7 || 7;
+  const toSunday = 7 - weekdayOf(vnDate()) || 7;
   return [
     { label: 'Không hạn', value: '' },
     { label: 'Ngày mai', value: evening(1) },
@@ -44,8 +42,8 @@ const pill = (on: boolean) => cx(PILL, on ? 'border-primary bg-primary-soft text
 export function DueField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
     <div className="grid gap-1.5">
-      <Field label="Hạn nộp" error={dueError(value)}>
-        <TextInput type="datetime-local" value={value} onChange={(e) => onChange(e.target.value)} invalid={!!dueError(value)} />
+      <Field label="Hạn nộp" error={dueError(value)} group>
+        <DatePicker label="Hạn nộp" withTime value={value} onChange={onChange} invalid={!!dueError(value)} />
       </Field>
       <div className="flex flex-wrap gap-1" role="group" aria-label="Chọn nhanh hạn nộp lúc 21:00">
         {duePresets().map((p) => (

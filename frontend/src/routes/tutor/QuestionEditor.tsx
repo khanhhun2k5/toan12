@@ -62,6 +62,7 @@ function Editor({ question }: { question?: Question }) {
     <Page
       icon={PencilSimpleLine}
       title={question ? 'Sửa câu hỏi' : 'Soạn câu hỏi mới'}
+      stickyActions
       actions={
         <>
           <Button small variant="secondary" onClick={() => navigate('/t/questions')}>

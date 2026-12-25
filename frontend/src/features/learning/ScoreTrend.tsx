@@ -2,7 +2,7 @@
 import type { PointerEvent } from 'react';
 import { TARGET_SCORE, type LearningAttempt, type Trend } from '@toan12/shared';
 import { ChartBox, EmptyChart, trunc, useTip } from '../../components/charts/common';
-import { fmtDate, fmtDateShort, fmtScore } from '../../lib/format';
+import { fmtDate, fmtScore } from '../../lib/format';
 import { useNoScroll, useSize } from '../../lib/hooks';
 
 const L = 26;
@@ -73,8 +73,8 @@ export function ScoreTrend({ attempts, trend, onOpen }: { attempts: LearningAtte
         </text>
         {attempts.map((a, i) =>
           (n - 1 - i) % every === 0 ? (
-            <text key={a.id} x={x(i)} y={H - 5} textAnchor="middle" className="fill-muted" fontSize={12}>
-              {fmtDateShort(a.date)}
+            <text key={a.id} x={x(i)} y={H - 5} textAnchor={n > 1 && i === n - 1 ? 'end' : x(i) < L + 40 ? 'start' : 'middle'} className="fill-muted" fontSize={12}>
+              {fmtDate(a.date)}
             </text>
           ) : null,
         )}

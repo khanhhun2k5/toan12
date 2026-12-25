@@ -1,7 +1,7 @@
 // Dashboard kết quả học tập, dùng chung cho gia sư, học sinh, phụ huynh.
 // Mạch đọc: đang ở đâu (dải số liệu, xu hướng) -> mất điểm ở đâu (chủ đề, dạng câu) -> làm gì tiếp (trọng tâm).
 // Cả dashboard nằm trong một màn hình; bộ lọc ở dải trái (LearningFilters).
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -28,7 +28,7 @@ import { Async, Card, Delta, EmptyState, IconTile, LinkButton, SectionTitle, Sel
 import { CalendarCheck, CalendarStats, CaretRight, ChartLineUp, CheckCircle, Files, Flag, Grid, House, Lightning, Target, TrendDown, TrendUp, Minus } from '../../components/icons';
 import { Sparkline } from '../../components/charts/Sparkline';
 import { Fit, PanelField, Slicer } from '../../components/layout';
-import { useClearParams, useParamState } from '../../lib/hooks';
+import { useClearParams, useMediaQuery, useNoScroll, useParamState } from '../../lib/hooks';
 import { ScoreTrend, TrendLegend } from './ScoreTrend';
 import { CalendarLegend, StudyCalendar } from './StudyCalendar';
 import { TYPE_SHORT } from '../../components/QuestionView';
@@ -117,6 +117,15 @@ function Board({ data, viewer, resultPath }: { data: LearningData; viewer: Viewe
   const topic = gaps.some((g) => g.label === picked) ? picked : null;
   const focus = focusTopic(gaps);
   const onTopic = (t: string | null) => setTopic(t ?? '');
+  // Máy tính màn hẹp: hai bảng cạnh nhau sẽ chồng chữ, nên hiện một bảng và nút đổi sang bảng kia
+  const fit = useNoScroll();
+  const narrow = !useMediaQuery('(min-width: 1280px)') && fit;
+  const [table, setTable] = useState<'gap' | 'skill'>('gap');
+  const swap = narrow && (
+    <button type="button" onClick={() => setTable(table === 'gap' ? 'skill' : 'gap')} className="inline-flex min-h-7 items-center gap-1 rounded-lg px-1.5 text-sm font-semibold text-primary hover:bg-primary-soft pointer-coarse:-my-2 pointer-coarse:min-h-11">
+      {table === 'gap' ? 'Xem dạng câu' : 'Xem điểm mất'} <CaretRight size={14} aria-hidden />
+    </button>
+  );
 
   return (
     <>
@@ -129,9 +138,9 @@ function Board({ data, viewer, resultPath }: { data: LearningData; viewer: Viewe
             </SectionTitle>
             <ScoreTrend attempts={cur.attempts} trend={trend} onOpen={(id) => navigate(resultPath(id))} />
           </Card>
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:grid-cols-2">
-            <GapCard cur={cur} gaps={gaps} focus={focus} topic={topic} onTopic={onTopic} />
-            <SkillCard facts={topic ? cur.facts.filter((x) => x.topic === topic) : cur.facts} topic={topic} />
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 xl:fit:grid-cols-2">
+            {(!narrow || table === 'gap') && <GapCard cur={cur} gaps={gaps} focus={focus} topic={topic} onTopic={onTopic} action={swap} />}
+            {(!narrow || table === 'skill') && <SkillCard facts={topic ? cur.facts.filter((x) => x.topic === topic) : cur.facts} topic={topic} action={swap} />}
           </div>
         </div>
         <div className="flex min-w-0 flex-col gap-3 fit:min-h-0">
@@ -228,7 +237,7 @@ function FocusCard({ cur, focus, trend, data, viewer, resultPath, onTopic }: { c
               <>
                 <p className="truncate">
                   <span className="text-muted">Yếu nhất: </span>
-                  <button type="button" onClick={() => onTopic(focus.label)} className="font-semibold text-primary hover:underline">
+                  <button type="button" onClick={() => onTopic(focus.label)} className="font-semibold text-primary hover:underline phone:-my-3 phone:py-3">
                     {focus.label}
                   </button>
                 </p>
@@ -260,12 +269,12 @@ function FocusCard({ cur, focus, trend, data, viewer, resultPath, onTopic }: { c
 }
 
 // ---------- 3. Điểm mất theo chủ đề, bấm để xem dạng bài ----------
-function GapCard({ cur, gaps, focus, topic, onTopic }: { cur: LearningSlice; gaps: GapRow[]; focus: GapRow | null; topic: string | null; onTopic: (t: string | null) => void }) {
+function GapCard({ cur, gaps, focus, topic, onTopic, action }: { action?: ReactNode; cur: LearningSlice; gaps: GapRow[]; focus: GapRow | null; topic: string | null; onTopic: (t: string | null) => void }) {
   const rows = topic ? learningGaps(cur.facts, topic) : gaps;
   const max = Math.max(0.01, ...rows.map((r) => r.lostPoints));
   return (
     <Card className={CELL}>
-      <SectionTitle icon={Target} info="Điểm mất là số điểm tối đa trừ số điểm đạt được, cộng qua các bài trong kỳ. Cột cuối là phần trăm điểm đạt được. Mục trên cùng là nơi ôn sẽ lấy lại nhiều điểm nhất.">
+      <SectionTitle icon={Target} info="Điểm mất là số điểm tối đa trừ số điểm đạt được, cộng qua các bài trong kỳ. Cột cuối là phần trăm điểm đạt được. Mục trên cùng là nơi ôn sẽ lấy lại nhiều điểm nhất." action={action}>
         {topic ? 'Điểm mất theo dạng bài' : 'Điểm mất theo chủ đề'}
       </SectionTitle>
       {topic && (
@@ -356,13 +365,13 @@ function SourceCard({ cur, topic, resultPath }: { cur: LearningSlice; topic: str
 }
 
 // ---------- 4. Dạng câu x mức độ ----------
-function SkillCard({ facts, topic }: { facts: LearningFact[]; topic: string | null }) {
+function SkillCard({ facts, topic, action }: { action?: ReactNode; facts: LearningFact[]; topic: string | null }) {
   const cells = skillGrid(facts);
   const solid = cells.filter((c) => c.ratio !== null && c.count >= 3);
   const weakest = solid.length > 1 ? solid.reduce((a, b) => (b.ratio! < a.ratio! ? b : a)) : null;
   return (
     <Card className={CELL}>
-      <SectionTitle icon={Grid} info="Mỗi ô là phần trăm số điểm đạt được. Màu càng đậm là càng chắc. Ô viền cam là chỗ yếu nhất có từ 3 câu trở lên.">
+      <SectionTitle icon={Grid} info="Mỗi ô là phần trăm số điểm đạt được. Màu càng đậm là càng chắc. Ô viền cam là chỗ yếu nhất có từ 3 câu trở lên." action={action}>
         Dạng câu và mức độ{topic && <span className="sr-only">, chủ đề {topic}</span>}
       </SectionTitle>
       <div className="relative fit:min-h-0 fit:flex-1">

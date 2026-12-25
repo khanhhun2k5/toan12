@@ -147,6 +147,6 @@ Có giới hạn thời gian: nộp muộn hơn `started_at + duration + 2 phút
 | GET | `/sessions/:id` | canViewStudent | Một buổi học (có `classSheet`, `homeworkSheet`) |
 | PUT | `/sessions/:id/sheets` | gia sư | `{ classExamId?, homeworkExamId? }` (null = gỡ) |
 | GET | `/salary/report?studentId&month` | gia sư | `FeeReport`: buổi, phiếu + kết quả, bài trong tháng, tổng tiền, điểm TB, thông tin chuyển khoản |
-| GET/PUT | `/settings` | gia sư | thêm `paymentInfo` (≤ 500 ký tự); PUT chỉ đổi trường có trong body |
+| GET/PUT | `/settings` | gia sư | thêm `paymentInfo` (≤ 500 ký tự); PUT chỉ đổi trường có trong body; `teachingDays: { day: 1-7 (1 = Thứ hai), time: 'HH:MM' \| null }[]` là lịch dạy cố định, mặc định Thứ hai và Thứ năm |
 
 Đăng nhập: khoá 15 phút sau 5 lần sai theo cặp (tên đăng nhập, IP); mỗi IP tối đa 30 lần sai / 15 phút trên mọi tài khoản (cả `/auth/setup`).

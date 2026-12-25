@@ -44,8 +44,8 @@ export function Students() {
   const actions = (p: Person) => (
     <div className="flex items-center justify-end gap-0.5">
       {p.role === 'student' && (
-        <LinkButton small className="fit:!min-h-8" to={`/t/students/${p.id}`} aria-label={`Kết quả học tập của ${p.displayName}`}>
-          <ChartLineUp size={16} aria-hidden /> Kết quả
+        <LinkButton small className="phone:!px-0 phone:w-11 phone:border-transparent phone:text-primary fit:!min-h-8" to={`/t/students/${p.id}`} aria-label={`Kết quả học tập của ${p.displayName}`}>
+          <ChartLineUp size={16} aria-hidden /> <span className="hidden fit:inline">Kết quả</span>
         </LinkButton>
       )}
       <IconButton label={`Sửa thông tin ${p.displayName}`} className="!size-9 pointer-coarse:!size-11" onClick={() => setDialog({ mode: 'edit', person: p })}>
@@ -67,7 +67,7 @@ export function Students() {
   return (
     <Page
       icon={UsersThree}
-      title="Học sinh và phụ huynh"
+      title={fit ? 'Học sinh và phụ huynh' : tab === 'student' ? 'Học sinh' : 'Phụ huynh'}
       actions={
         <Button small onClick={() => setDialog({ mode: 'add' })}>
           <Plus size={18} aria-hidden /> Thêm {tab === 'student' ? 'học sinh' : 'phụ huynh'}
@@ -124,16 +124,16 @@ export function Students() {
             <Fit items={list} row={54} head={34} mobile={8} resetKey={tab + text + state} unit="người">
               {(slice) =>
                 !fit ? (
-                  <ul className="grid gap-2.5">
+                  <ul className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
                     {slice.map((p) => (
                       <li key={p.id}>
-                        <Card raised={false} className="grid gap-2 !p-3.5">
-                          <div className="flex items-center gap-3">
+                        <Card raised={false} className="flex items-center gap-1 !py-1.5 !pl-3 !pr-1.5">
+                          <div className="flex min-w-0 flex-1 items-center gap-3">
                             {avatar(p)}
                             <div className="min-w-0 flex-1">
                               <Name p={p} />
                               {links(p) && (
-                                <p className="text-sm text-muted">
+                                <p className="truncate text-xs text-muted">
                                   {p.role === 'student' ? 'Phụ huynh' : 'Con'}: {links(p)}
                                 </p>
                               )}
@@ -226,7 +226,7 @@ function Name({ p }: { p: Person }) {
     <div className="min-w-0 leading-tight">
       <div className="flex min-w-0 items-center gap-2">
         {p.role === 'student' ? (
-          <Link to={`/t/students/${p.id}`} title={p.displayName} className="truncate text-[15px] font-semibold hover:text-primary hover:underline">
+          <Link to={`/t/students/${p.id}`} title={p.displayName} className="truncate text-[15px] font-semibold hover:text-primary hover:underline phone:-my-3 phone:py-3">
             {p.displayName}
           </Link>
         ) : (

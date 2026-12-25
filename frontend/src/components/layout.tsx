@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { CaretLeft, CaretRight, FunnelSimple, SidebarCollapse, SidebarExpand, X, type Icon } from './icons';
 import { Button, IconButton, IconTile, cx, rovingKeys } from './ui';
 import { useNoScroll, useSize } from '../lib/hooks';
+import { Dialog } from './Dialog';
 
 const PANEL_KEY = 'toan12:panel-slim';
 const readSlim = () => {
@@ -23,11 +24,14 @@ export interface PanelProps {
   onClear?: () => void;
   /** Điện thoại: luôn mở (nội dung chính, không phải bộ lọc) */
   open?: boolean;
+  /** false: điện thoại không cần nút lọc vì nội dung này đã có sẵn trong trang */
+  phone?: boolean;
   children: ReactNode;
 }
 
 /** Dải bên trái: bộ lọc hoặc thông tin chọn nhanh. */
-function SidePanel({ title = 'Bộ lọc', icon: I = FunnelSimple, active = 0, onClear, open, children }: PanelProps) {
+function SidePanel({ title = 'Bộ lọc', icon: I = FunnelSimple, active = 0, onClear, open, phone = true, children }: PanelProps) {
+  const fit = useNoScroll();
   const [slim, setSlim] = useState(readSlim);
   const [mobile, setMobile] = useState(false);
   const id = useId();
@@ -40,13 +44,35 @@ function SidePanel({ title = 'Bộ lọc', icon: I = FunnelSimple, active = 0, o
     setSlim(!slim);
   };
   const badge = active > 0 && <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary text-xs font-bold text-on-primary tnum">{active}</span>;
+  // Điện thoại: một nút nhỏ ở góc tiêu đề, bấm mở hộp lọc; không đẩy nội dung xuống
+  if (!fit && !open)
+    return phone ? (
+      <>
+        <IconButton label={active ? `${title}, đang bật ${active}` : title} aria-haspopup="dialog" onClick={() => setMobile(true)} className={cx('no-print !absolute right-4 top-3 border', active ? 'border-primary bg-primary-soft text-primary' : 'border-control bg-surface')}>
+          <I size={20} aria-hidden />
+          {active > 0 && <span className="absolute -right-1.5 -top-1.5">{badge}</span>}
+        </IconButton>
+        <Dialog
+          open={mobile}
+          onClose={() => setMobile(false)}
+          title={title}
+          footer={
+            <>
+              {active > 0 && onClear && (
+                <Button variant="secondary" onClick={onClear}>
+                  Bỏ lọc
+                </Button>
+              )}
+              <Button onClick={() => setMobile(false)}>Xem kết quả</Button>
+            </>
+          }
+        >
+          {children}
+        </Dialog>
+      </>
+    ) : null;
   return (
     <aside aria-label={title} className={cx('no-print min-w-0 [grid-area:panel] fit:flex fit:min-h-0 fit:flex-col fit:border-r fit:border-line fit:bg-surface', slim ? 'fit:w-12' : 'fit:w-58')}>
-      {!open && (
-        <Button variant="secondary" className="w-full fit:hidden" aria-expanded={mobile} aria-controls={id} onClick={() => setMobile(!mobile)}>
-          <I size={20} aria-hidden /> {title} {badge}
-        </Button>
-      )}
       <div className={cx('hidden h-12 shrink-0 items-center gap-2 fit:flex', slim ? 'justify-center' : 'border-b border-line pl-3.5 pr-1.5')}>
         {!slim && (
           <>
@@ -73,40 +99,46 @@ function SidePanel({ title = 'Bộ lọc', icon: I = FunnelSimple, active = 0, o
           <span className="[writing-mode:vertical-rl]">{title}</span>
         </button>
       )}
-      <div id={id} className={cx('content-start gap-3 fit:min-h-0 fit:flex-1 fit:overflow-y-auto fit:p-3.5', open ? 'grid' : mobile ? 'mt-3 grid' : 'hidden', slim ? 'fit:hidden' : 'fit:grid')}>
+      <div id={id} className={cx('content-start gap-3 fit:min-h-0 fit:flex-1 fit:overflow-y-auto fit:p-3.5', open ? 'grid' : 'hidden', slim ? 'fit:hidden' : 'fit:grid')}>
         {children}
-        {active > 0 && onClear && (
-          <Button variant="ghost" small className="fit:hidden" onClick={onClear}>
-            <X size={16} aria-hidden /> Bỏ lọc
-          </Button>
-        )}
       </div>
     </aside>
   );
 }
 
+// Điện thoại: một nút thì nằm cùng dòng tiêu đề; từ hai nút thì thành một hàng nút đều nhau bên dưới
+const ACTIONS = 'phone:order-2 phone:has-[>:nth-child(2)]:order-4 phone:has-[>:nth-child(2)]:w-full phone:has-[>:nth-child(2)]:[&>*]:flex-1 phone:has-[>:nth-child(2)]:[&>*]:!px-1.5 phone:has-[>:nth-child(2)]:[&>*]:whitespace-nowrap phone:has-[>:nth-child(2)]:[&>*]:text-[13px] phone:has-[>:nth-child(3)]:[&_svg]:hidden';
+/** Nút chính của trang soạn / xem từng câu: dính ở đáy màn hình, trong tầm ngón cái */
+const STICKY = 'max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[var(--tabbar)] max-lg:z-30 max-lg:border-t max-lg:border-line max-lg:bg-surface max-lg:px-4 max-lg:py-2 max-lg:[&>button]:flex-1 max-lg:[&>a]:flex-1 max-lg:has-[>:nth-child(3)]:[&_svg]:hidden max-lg:has-[>:nth-child(3)]:[&>*]:whitespace-nowrap';
+
 /** Một trang: dải trái, dòng tiêu đề, nội dung. Trên máy tính cả ba nằm trong một màn hình. */
-export function Page({ title, icon, back, tabs, actions, panel, children }: { title: string; icon?: Icon; back?: { to: string; label: string }; tabs?: ReactNode; actions?: ReactNode; panel?: PanelProps | null; children: ReactNode }) {
+export function Page({ title, icon, back, tabs, actions, stickyActions, panel, children }: { stickyActions?: boolean; title: string; icon?: Icon; back?: { to: string; label: string }; tabs?: ReactNode; actions?: ReactNode; panel?: PanelProps | null; children: ReactNode }) {
   useEffect(() => {
     document.title = `${title} | Toán 12`;
   }, [title]);
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 p-4 [grid-template-areas:'head'_'panel'_'body'] fit:h-full fit:grid-cols-[auto_minmax(0,1fr)] fit:grid-rows-[auto_minmax(0,1fr)] fit:gap-0 fit:p-0 fit:[grid-template-areas:'panel_head'_'panel_body']">
-      <header className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 [grid-area:head] fit:min-h-13 fit:flex-nowrap fit:px-4 fit:pt-2">
-        <div className="flex min-w-0 items-center gap-2.5">
+    <div className={cx("relative grid grid-cols-[minmax(0,1fr)] gap-3 p-4 phone:pt-3 [grid-template-areas:'head'_'panel'_'body'] fit:h-full fit:grid-cols-[auto_minmax(0,1fr)] fit:grid-rows-[auto_minmax(0,1fr)] fit:gap-0 fit:p-0 fit:[grid-template-areas:'panel_head'_'panel_body']", stickyActions && !!actions && 'max-lg:pb-20')}>
+      <header className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 phone:min-h-11 phone:gap-x-2 [grid-area:head] fit:min-h-13 fit:flex-nowrap fit:px-4 fit:pt-2">
+        <div className="flex min-w-0 items-center gap-2.5 phone:flex-1">
           {back ? (
             <Link to={back.to} aria-label={back.label} title={back.label} className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-control bg-surface text-primary hover:bg-primary-soft">
               <CaretLeft size={20} aria-hidden />
             </Link>
           ) : (
-            icon && <IconTile icon={icon} />
+            icon && (
+              <span className="hidden fit:inline-flex">
+                <IconTile icon={icon} />
+              </span>
+            )
           )}
-          <h1 className="min-w-0 text-xl font-bold tracking-tight fit:truncate" title={title}>
+          <h1 className="min-w-0 text-xl font-bold tracking-tight phone:line-clamp-2 phone:text-lg phone:leading-tight fit:truncate" title={title}>
             {title}
           </h1>
         </div>
-        {tabs && <div className="w-full min-w-0 fit:w-auto fit:shrink-0">{tabs}</div>}
-        {actions && <div className="flex flex-wrap items-center gap-2 fit:ml-auto fit:shrink-0 fit:flex-nowrap">{actions}</div>}
+        {/* Chỗ của nút lọc (đặt tuyệt đối ở góc) */}
+        {panel && !panel.open && panel.phone !== false && <span className="order-3 size-11 shrink-0 fit:hidden" aria-hidden />}
+        {tabs && <div className="w-full min-w-0 phone:order-3 fit:w-auto fit:shrink-0">{tabs}</div>}
+        {actions && <div className={cx('flex flex-wrap items-center gap-2 fit:ml-auto fit:shrink-0 fit:flex-nowrap', stickyActions ? STICKY : ACTIONS)}>{actions}</div>}
       </header>
       {panel && <SidePanel {...panel} />}
       <div className="flex min-w-0 flex-col gap-3 [grid-area:body] fit:min-h-0 fit:p-4 fit:pt-2">{children}</div>
@@ -251,7 +283,7 @@ export function NumberStrip({ items, at, onAt, scroll }: { items: NumberItem[]; 
 /** Hai nút câu trước, câu sau */
 export function StepButtons({ at, count, onAt }: { at: number; count: number; onAt: (i: number) => void }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 max-lg:flex-1 max-lg:[&>*]:flex-1">
       <Button small variant="secondary" disabled={at <= 0} onClick={() => onAt(at - 1)}>
         <CaretLeft size={16} aria-hidden /> Câu trước
       </Button>

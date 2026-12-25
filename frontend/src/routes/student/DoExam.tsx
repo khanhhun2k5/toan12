@@ -331,22 +331,22 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
   };
 
   return (
-    <div className="min-h-dvh fit:flex fit:h-dvh fit:flex-col fit:overflow-hidden">
+    <div className="flex min-h-dvh flex-col fit:h-dvh fit:overflow-hidden">
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <a href="/s" aria-label="Thoát về trang chủ (bài được lưu tự động)" className="inline-flex size-10 items-center justify-center rounded-xl hover:bg-primary-soft">
+          <div className="flex min-w-0 items-center gap-2 max-sm:flex-1 max-sm:basis-32">
+            <a href="/s" aria-label="Thoát về trang chủ (bài được lưu tự động)" className="-ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-primary-soft">
               <ArrowLeft size={22} aria-hidden />
             </a>
             <div className="min-w-0">
-              <h1 className="truncate text-lg font-bold">{data.examTitle}</h1>
+              <h1 className="truncate text-lg font-bold max-sm:text-base">{data.examTitle}</h1>
               <p className="text-sm text-muted tnum">
                 {doneCount}/{total} câu
                 <SaveBadge s={save} />
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
             {guard.leaveCount > 0 && (
               <span
                 aria-label={`Đã rời trang ${guard.leaveCount} lần, gia sư xem được`}
@@ -371,7 +371,7 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
             )}
             {data.allowPause && (
               <Button variant="secondary" onClick={() => setAskPause(true)} disabled={submitting} aria-label="Tạm dừng làm bài" className="!px-3">
-                <PauseCircle size={22} aria-hidden /> Tạm dừng
+                <PauseCircle size={22} aria-hidden /> <span className="hidden sm:inline">Tạm dừng</span>
               </Button>
             )}
             <Button onClick={() => setConfirm(true)} loading={submitting}>
@@ -392,15 +392,15 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-3 select-none fit:min-h-0 fit:flex-1 [&_input]:select-text [&_textarea]:select-text">
-        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-primary-soft px-3 py-1.5 text-sm">
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-3 select-none flex-1 fit:min-h-0 [&_input]:select-text [&_textarea]:select-text">
+        <div className="flex shrink-0 items-center gap-x-3 rounded-xl max-sm:text-[13px] max-sm:leading-snug bg-primary-soft px-3 py-1.5 text-sm">
           <ShieldCheck size={20} weight="fill" className="shrink-0 text-primary" aria-hidden />
-          <p className="min-w-0 flex-1 basis-64">
+          <p className="min-w-0 flex-1">
             <span className="font-semibold">Bài làm có giám sát.</span> Mỗi lần em chuyển tab, mở ứng dụng khác hoặc sao chép đề, gia sư đều thấy.
           </p>
           {guard.canFullscreen && !guard.fullscreen && (
-            <Button variant="secondary" small onClick={guard.enterFullscreen}>
-              <ArrowsOut size={18} aria-hidden /> Toàn màn hình
+            <Button variant="secondary" small onClick={guard.enterFullscreen} aria-label="Toàn màn hình" title="Toàn màn hình" className="shrink-0">
+              <ArrowsOut size={18} aria-hidden /> <span className="hidden sm:inline">Toàn màn hình</span>
             </Button>
           )}
         </div>
@@ -417,7 +417,7 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
             </div>
           </Card>
         )}
-        <div className="flex shrink-0 items-center justify-between gap-3">
+        <div className="flex shrink-0 items-center justify-between gap-3 phone:sticky phone:bottom-0 phone:mt-auto phone:-mx-4 phone:-mb-3 phone:border-t phone:border-line phone:bg-surface phone:px-4 phone:pb-[max(0.5rem,env(safe-area-inset-bottom))] phone:pt-2 max-sm:[&>*]:flex-1">
           <Button variant="secondary" disabled={at <= 0} onClick={() => goTo(at - 1)}>
             <CaretLeft size={18} aria-hidden /> Câu trước
           </Button>

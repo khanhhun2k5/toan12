@@ -25,19 +25,19 @@ export function Dialog({ open, onClose, title, children, footer, wide }: { open:
       }}
       aria-label={title}
       className={cx(
-        'm-auto max-h-[92dvh] w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50',
+        'm-auto max-h-[92dvh] w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/50 max-sm:mb-0 max-sm:w-full max-sm:!max-w-none max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0',
         wide ? 'max-w-3xl' : 'max-w-lg',
       )}
     >
       <div className="flex max-h-[92dvh] flex-col">
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 max-sm:px-4 max-sm:py-2">
           <h2 className="text-lg font-semibold">{title}</h2>
           <IconButton label="Đóng" onClick={onClose}>
             <X size={20} aria-hidden />
           </IconButton>
         </div>
-        <div className="grid gap-4 overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+        <div className="grid gap-4 overflow-y-auto overscroll-contain px-5 py-4 max-sm:px-4">{children}</div>
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3 max-sm:px-4 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:[&>*]:flex-1">{footer}</div>}
       </div>
     </dialog>
   );

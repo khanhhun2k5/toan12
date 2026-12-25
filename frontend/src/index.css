@@ -9,6 +9,12 @@
     @slot;
   }
 }
+/* Ngược lại với fit: điện thoại, máy tính bảng, cửa sổ nhỏ */
+@custom-variant phone {
+  @media (max-width: 1023.98px), (max-height: 539.98px) {
+    @slot;
+  }
+}
 /* Màn hình thấp (laptop phóng to 150%): bỏ bớt dòng phụ */
 @custom-variant short {
   @media (min-width: 1024px) and (max-height: 640px) {
@@ -41,6 +47,13 @@
   --nav-active: #2a4686;
   --hero-a: #1a4fb8;
   --hero-b: #14264f;
+  /* Màu nhận diện từng học sinh trên lịch (Okabe-Ito, phân biệt được khi mù màu); tên luôn đi kèm */
+  --who-1: #1f7fd0;
+  --who-2: #d97706;
+  --who-3: #0b8f72;
+  --who-4: #b8518f;
+  --who-5: #6d5bd0;
+  --who-6: #7a7f8c;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -129,6 +142,8 @@ html {
 }
 body {
   margin: 0;
+  /* Điện thoại xoay ngang: chừa phần tai thỏ */
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   min-height: 100dvh;
   font-variant-numeric: tabular-nums;
 }

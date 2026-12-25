@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileArrowUp, FilePlus, PaperPlaneTilt, PencilSimple, Presentation, Printer, Trash, Files } from '../../components/icons';
+import { DotsThreeCircle, FileArrowUp, FilePlus, PaperPlaneTilt, PencilSimple, Presentation, Printer, Trash, Files } from '../../components/icons';
 import { matchesSearch, type ExamSummary } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fmtDate, fmtScore } from '../../lib/format';
-import { Async, Button, Card, EmptyState, IconButton, LinkButton, ListSkeleton, TextInput } from '../../components/ui';
-import { ConfirmDialog } from '../../components/Dialog';
+import { Async, Button, Card, EmptyState, IconButton, LinkButton, ListSkeleton, TextInput, cx } from '../../components/ui';
+import { ConfirmDialog, Dialog } from '../../components/Dialog';
 import { Fit, Page, PanelField, Slicer } from '../../components/layout';
 import { useNoScroll } from '../../lib/hooks';
 import { useToast } from '../../components/Toast';
@@ -97,17 +97,17 @@ export function Exams() {
               <Fit items={list} row={46} head={34} mobile={8} resetKey={text + time + sort} unit="đề">
                 {(slice) =>
                   !fit ? (
-                    <ul className="grid gap-2.5">
+                    <ul className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
                       {slice.map((e) => (
                         <li key={e.id}>
-                          <Card raised={false} className="grid gap-2 !p-3.5">
-                            <Link to={`/t/exams/${e.id}`} className="font-semibold hover:text-primary hover:underline">
-                              {e.title}
+                          <Card raised={false} className="flex items-center gap-1.5 !py-1.5 !pl-3.5 !pr-1.5">
+                            <Link to={`/t/exams/${e.id}`} className="block min-w-0 flex-1 py-1">
+                              <span className="block truncate font-semibold">{e.title}</span>
+                              <span className="block truncate text-[13px] text-muted tnum">
+                                {e.questionCount} câu, {fmtScore(e.maxScore)} điểm{e.durationMin ? `, ${e.durationMin} phút` : ''}
+                              </span>
                             </Link>
-                            <p className="text-sm text-muted tnum">
-                              {e.questionCount} câu, {fmtScore(e.maxScore)} điểm, {e.durationMin ? `${e.durationMin} phút` : 'không giới hạn'}
-                            </p>
-                            <ExamActions e={e} onAssign={setAssign} onDelete={setDel} />
+                            <PhoneActions e={e} onAssign={setAssign} onDelete={setDel} />
                           </Card>
                         </li>
                       ))}
@@ -164,6 +164,45 @@ export function Exams() {
         message={`Đề "${del?.title ?? ''}" sẽ bị ẩn. Các bài đã giao và đã làm vẫn được giữ nguyên.`}
       />
     </Page>
+  );
+}
+
+/** Điện thoại: giữ nút hay dùng nhất, các việc còn lại nằm trong hộp có tên rõ ràng */
+function PhoneActions({ e, onAssign, onDelete }: { e: ExamSummary; onAssign: (e: ExamSummary) => void; onDelete: (e: ExamSummary) => void }) {
+  const [open, setOpen] = useState(false);
+  const row = 'flex min-h-12 w-full items-center gap-3 rounded-xl px-2 font-medium hover:bg-primary-soft';
+  return (
+    <>
+      <Button small onClick={() => onAssign(e)} aria-label={`Giao bài ${e.title}`}>
+        <PaperPlaneTilt size={16} aria-hidden /> Giao
+      </Button>
+      <IconButton label={`Việc khác với ${e.title}`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <DotsThreeCircle size={22} aria-hidden />
+      </IconButton>
+      <Dialog open={open} onClose={() => setOpen(false)} title={e.title}>
+        <div className="grid">
+          <Link to={`/t/exams/${e.id}`} className={row}>
+            <PencilSimple size={20} className="text-primary" aria-hidden /> Sửa đề
+          </Link>
+          <Link to={`/t/present/${e.id}`} className={row}>
+            <Presentation size={20} className="text-primary" aria-hidden /> Trình chiếu
+          </Link>
+          <Link to={`/t/print/${e.id}`} className={row}>
+            <Printer size={20} className="text-primary" aria-hidden /> In hoặc lưu PDF
+          </Link>
+          <button
+            type="button"
+            className={cx(row, 'text-bad')}
+            onClick={() => {
+              setOpen(false);
+              onDelete(e);
+            }}
+          >
+            <Trash size={20} aria-hidden /> Xoá đề
+          </button>
+        </div>
+      </Dialog>
+    </>
   );
 }
 

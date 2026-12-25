@@ -6,7 +6,7 @@ import { formatVnd, monthLabel } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { Page, PanelField } from '../../components/layout';
 import { SessionMonth } from '../../components/SessionMonth';
-import { StudentSessions, useMonthParam } from '../../components/StudentSessions';
+import { PhoneMonthFilter, StudentSessions, useMonthParam } from '../../components/StudentSessions';
 import { Async, Card, EmptyState, IconTile, ListSkeleton, ScoreRing, Select, Skeleton, Stat, Tabs } from '../../components/ui';
 import { LearningDashboard } from '../../features/learning/LearningDashboard';
 import { StudentPanel, usePanelState } from '../../features/learning/StudentPanel';
@@ -134,6 +134,8 @@ function Fees({ studentId }: { studentId: string }) {
   const q = useQuery({ queryKey: ['salary-student', studentId, month], queryFn: () => api.salary.student(studentId, month) });
   const sessions = useQuery({ queryKey: ['sessions', { studentId, month }], queryFn: () => api.sessions.list({ studentId, month }) });
   return (
+    <>
+    <PhoneMonthFilter />
     <Async q={q} skeleton={<ListSkeleton rows={1} className="h-36" />}>
       {(s) => {
         const row = s.rows.find((r) => r.studentId === studentId);
@@ -143,7 +145,7 @@ function Fees({ studentId }: { studentId: string }) {
             month={month}
             sessions={sessions.data?.sessions ?? []}
             stats={
-              <div className="grid shrink-0 gap-3 sm:grid-cols-3">
+              <div className="grid shrink-0 grid-cols-2 gap-3 max-sm:[&>:first-child]:col-span-2 sm:grid-cols-3">
                 <Stat icon={Wallet} label={`Học phí ${monthLabel(s.month).toLowerCase()}`} value={formatVnd(row.amount)} />
                 <Stat icon={CalendarCheck} label="Số buổi tính tiền" value={row.sessions} hint={`${formatVnd(s.feePerSession)} mỗi buổi`} />
                 <Stat icon={row.paid ? CheckCircle : Hourglass} tone={row.paid ? 'good' : 'warn'} label="Trạng thái" value={<span className="text-lg">{row.paid ? 'Đã thanh toán' : 'Chưa thanh toán'}</span>} />
@@ -153,5 +155,6 @@ function Fees({ studentId }: { studentId: string }) {
         );
       }}
     </Async>
+    </>
   );
 }

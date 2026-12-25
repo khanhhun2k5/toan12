@@ -234,6 +234,7 @@ export default function ImportPage() {
     <Page
       icon={FileArrowUp}
       title={mode === 'exam' ? 'Nhập cả đề từ LaTeX' : 'Nhập câu hỏi từ LaTeX'}
+      stickyActions
       actions={
         <>
           {parsed && allTikz.size > 0 && (

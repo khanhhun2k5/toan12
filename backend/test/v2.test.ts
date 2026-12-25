@@ -128,6 +128,11 @@ describe('báo cáo học phí', () => {
     expect((await tutor.put('/api/settings', { paymentInfo: 'Ngân hàng X, STK 0123456789' })).json).toMatchObject({ paymentInfo: 'Ngân hàng X, STK 0123456789', feePerSession: 200000 });
     expect((await tutor.put('/api/settings', { paymentInfo: 'x'.repeat(501) })).status).toBe(400);
     expect((await tutor.put('/api/settings', {})).status).toBe(400);
+    // Lịch dạy cố định: mặc định Thứ hai, Thứ năm; đổi được, sai thì từ chối
+    expect((await tutor.get('/api/settings')).json.teachingDays).toEqual([{ day: 1, time: null }, { day: 4, time: null }]);
+    expect((await tutor.put('/api/settings', { teachingDays: [{ day: 9, time: null }] })).status).toBe(400);
+    expect((await tutor.put('/api/settings', { teachingDays: [{ day: 6, time: '08:00' }, { day: 2, time: '19:30' }] })).json.teachingDays).toEqual([{ day: 2, time: '19:30' }, { day: 6, time: '08:00' }]);
+    expect((await tutor.get('/api/settings')).json.teachingDays).toHaveLength(2);
 
     // HS A làm phiếu bài tập được giao online
     const asg = (await tutor.post('/api/assignments', { examId: ids.sheet, studentIds: [ids.hocsinha], kind: 'homework', dueAt: null })).json.assignments[0];

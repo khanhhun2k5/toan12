@@ -60,10 +60,10 @@ async function seed() {
   const user = async (role, username, displayName, extra = {}) => (await tutor('POST', '/users', { role, username, password: PASSWORD, displayName, ...extra })).user.id;
 
   const students = [
-    { username: 'hoaian', name: 'Nguyễn Hoài An', skill: 0.2, gain: 2.0, tests: 24, late: 0.12, skip: 0.04, weak: 'Xác suất' },
-    { username: 'quocbinh', name: 'Trần Quốc Bình', skill: 1.5, gain: -2.2, tests: 17, late: 0.2, skip: 0.22, weak: 'Tích phân' },
-    { username: 'minhchi', name: 'Lê Minh Chi', skill: 2.3, gain: 0.5, tests: 20, late: 0.03, skip: 0, weak: 'Mặt cầu' },
-    { username: 'tiendung', name: 'Phạm Tiến Dũng', skill: 0.4, gain: 0, tests: 2, late: 0, skip: 0, weak: 'Hàm số' },
+    { username: 'hoaian', name: 'Nguyễn Hoài An', skill: 0.2, gain: 2.0, tests: 24, late: 0.12, skip: 0.04, weak: 'Xác suất', days: { 1: '17:30', 4: '17:30' } },
+    { username: 'quocbinh', name: 'Trần Quốc Bình', skill: 1.5, gain: -2.2, tests: 17, late: 0.2, skip: 0.22, weak: 'Tích phân', days: { 4: '15:30' } },
+    { username: 'minhchi', name: 'Lê Minh Chi', skill: 2.3, gain: 0.5, tests: 20, late: 0.03, skip: 0, weak: 'Mặt cầu', days: { 1: '19:15', 4: '19:15' } },
+    { username: 'tiendung', name: 'Phạm Tiến Dũng', skill: 0.4, gain: 0, tests: 2, late: 0, skip: 0, weak: 'Hàm số', days: { 1: '15:30' } },
   ];
   for (const st of students) st.id = await user('student', st.username, st.name, { school: 'THPT Mẫu' });
   await user('parent', 'phuhuynh', 'Phụ huynh em An', { childIds: [students[0].id] });
@@ -110,13 +110,13 @@ async function seed() {
       const minutes = Math.round(24 + rnd() * 22);
       fix.push(db.prepare('UPDATE attempts SET started_at = ?, submitted_at = ?, duration_sec = ? WHERE id = ?').bind(iso(at - minutes * 60_000), iso(at), minutes * 60, attemptId));
     }
-    // Buổi học: hai buổi mỗi tuần, thỉnh thoảng nghỉ
+    // Buổi học theo lịch cố định Thứ hai và Thứ năm, thỉnh thoảng nghỉ
     for (let d = Math.min(span, 280); d >= 1; d--) {
       const date = new Date(now - d * DAY + 7 * 3_600_000);
-      const slot = (students.indexOf(st) + 1) % 7;
-      if (![slot, (slot + 3) % 7].includes(date.getUTCDay()) || rnd() < 0.14) continue;
+      const day = date.getUTCDay();
+      if (!st.days[day] || rnd() < 0.14) continue;
       const topic = topics[Math.floor(rnd() * topics.length)];
-      await tutor('POST', '/sessions', { studentId: st.id, date: date.toISOString().slice(0, 10), startTime: '19:00', durationMin: 90, topic, content: 'Ôn lý thuyết và chữa bài về nhà.', tutorNote: rnd() < 0.5 ? 'Em làm bài tập trung, cần trình bày rõ hơn.' : '', rating: 3 + Math.floor(rnd() * 3), status: 'done' });
+      await tutor('POST', '/sessions', { studentId: st.id, date: date.toISOString().slice(0, 10), startTime: st.days[day], durationMin: 90, topic, content: 'Ôn lý thuyết và chữa bài về nhà.', tutorNote: rnd() < 0.5 ? 'Em làm bài tập trung, cần trình bày rõ hơn.' : '', rating: 3 + Math.floor(rnd() * 3), status: 'done' });
     }
   }
   // Bài đang chờ làm

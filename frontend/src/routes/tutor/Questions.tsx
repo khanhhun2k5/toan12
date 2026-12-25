@@ -204,19 +204,30 @@ export function Questions() {
               }
             >
               {(d) => (
-                <ul className={cx('grid gap-2.5 fit:gap-0', list.isPlaceholderData && 'opacity-60')}>
+                <ul className={cx('grid grid-cols-[minmax(0,1fr)] gap-2.5 fit:gap-0', list.isPlaceholderData && 'opacity-60')}>
                   {d.items.map((q) => {
                     const box = <input type="checkbox" checked={picked.has(q.id)} onChange={() => toggle(q)} aria-label="Chọn câu này" className="size-6 shrink-0 accent-[var(--primary)]" />;
                     if (!fit)
                       return (
                         <li key={q.id}>
-                          <Card raised={false} className={cx('flex gap-3 !p-3.5', picked.has(q.id) && 'border-primary')}>
+                          <Card raised={false} className={cx('flex gap-3 !p-3', picked.has(q.id) && 'border-primary')}>
                             {box}
                             <div className="min-w-0 flex-1">
-                              <Tags q={q} />
-                              <MathText source={q.content} figures={q.figures} clamp={3} lazy />
-                              <UsageLine usedIn={q.usedIn} />
-                              <Tools q={q} onDelete={setDel} />
+                              <p className="truncate text-[13px] text-muted">
+                                <b className="font-semibold text-primary">{TYPE_SHORT[q.type]}</b>, {[LEVEL_LABELS[q.level], q.subtopic || q.topic].filter(Boolean).join(', ')}
+                              </p>
+                              <MathText source={q.content} figures={q.figures} clamp={2} lazy />
+                              <div className="flex items-center justify-between gap-2">
+                                <span className={cx('text-[13px]', q.usedIn?.length ? 'text-muted' : 'text-good')}>{q.usedIn?.length ? `Đã dùng trong ${q.usedIn.length} đề` : 'Chưa dùng'}</span>
+                                <span className="-mb-1.5 -mr-1.5 flex">
+                                  <Link to={`/t/questions/${q.id}`} aria-label="Sửa câu hỏi" className="inline-flex size-11 items-center justify-center rounded-xl text-primary">
+                                    <PencilSimple size={18} aria-hidden />
+                                  </Link>
+                                  <IconButton label="Xoá câu hỏi" onClick={() => setDel(q)}>
+                                    <Trash size={18} aria-hidden />
+                                  </IconButton>
+                                </span>
+                              </div>
                             </div>
                           </Card>
                         </li>

@@ -26,16 +26,24 @@ const PrintExam = lazy(() => import('./PrintExam'));
 const QuickAssign = lazy(() => import('./QuickAssign'));
 const FeeReport = lazy(() => import('./FeeReport'));
 
+// Năm mục chính theo việc hay làm; bốn trang về đề và bài nằm chung nhóm Bài tập; Cài đặt là icon ở góc phải.
 const NAV: NavItem[] = [
   { to: '/t', label: 'Trang chủ', icon: House, end: true, prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['overview'], queryFn: api.stats.overview }) },
-  { to: '/t/quick', label: 'Ra đề nhanh', icon: Lightning },
-  { to: '/t/questions', label: 'Câu hỏi', icon: Books, more: true },
-  { to: '/t/exams', label: 'Đề', icon: Files, more: true, prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['exams', ''], queryFn: () => api.exams.list() }) },
-  { to: '/t/homework', label: 'Bài đã giao', icon: ClipboardText },
   { to: '/t/sessions', label: 'Buổi học', icon: CalendarCheck },
-  { to: '/t/students', label: 'Học sinh', icon: UsersThree, more: true, prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['users'], queryFn: () => api.users.list() }) },
+  {
+    to: 'bai-tap',
+    label: 'Bài tập',
+    icon: ClipboardText,
+    items: [
+      { to: '/t/quick', label: 'Ra đề nhanh', icon: Lightning, hint: 'Chọn chủ đề, tạo đề và giao luôn' },
+      { to: '/t/homework', label: 'Bài đã giao', icon: ClipboardText, hint: 'Ai đã nộp, ai quá hạn, xem điểm', also: ['/t/result'] },
+      { to: '/t/exams', label: 'Đề', icon: Files, hint: 'Các đề và phiếu đã soạn', prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['exams', ''], queryFn: () => api.exams.list() }) },
+      { to: '/t/questions', label: 'Câu hỏi', icon: Books, hint: 'Ngân hàng câu, soạn và nhập', also: ['/t/import'] },
+    ],
+  },
+  { to: '/t/students', label: 'Học sinh', icon: UsersThree, prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['users'], queryFn: () => api.users.list() }) },
   { to: '/t/salary', label: 'Lương', icon: Wallet, more: true },
-  { to: '/t/settings', label: 'Cài đặt', icon: GearSix, more: true },
+  { to: '/t/settings', label: 'Cài đặt', icon: GearSix, more: true, utility: true },
 ];
 
 export default function TutorApp() {

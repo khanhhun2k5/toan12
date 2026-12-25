@@ -6,7 +6,7 @@ import { formatVnd, monthLabel, vnMonth, type SalaryMonth, type SalaryRow } from
 import { api } from '../../lib/api';
 import { useClearParams, useCopy, useNoScroll, useParamState } from '../../lib/hooks';
 import { Async, Button, Card, EmptyState, IconButton, Skeleton, Switch, SectionTitle, Stat } from '../../components/ui';
-import { MonthPicker } from '../../components/MonthPicker';
+import { MonthPicker, PhoneMonth } from '../../components/MonthPicker';
 import { Fit, Page, Slicer } from '../../components/layout';
 import { IncomeBars, IncomeLegend } from '../../components/charts/IncomeBars';
 import { useToast } from '../../components/Toast';
@@ -56,7 +56,9 @@ export function Salary() {
         onClear: clear,
         children: (
           <>
-            <MonthPicker month={month} onChange={setMonth} />
+            <div className="hidden fit:block">
+              <MonthPicker month={month} onChange={setMonth} />
+            </div>
             <Slicer
               label="Thanh toán"
               value={paid}
@@ -71,6 +73,7 @@ export function Salary() {
         ),
       }}
     >
+      <PhoneMonth month={month} onChange={setMonth} />
       <Async q={q} skeleton={<div className="grid gap-3 sm:grid-cols-3" role="status" aria-label="Đang tải"><Skeleton className="h-20" /><Skeleton className="h-20" /><Skeleton className="h-20" /></div>}>
         {(s) => {
           const list = s.rows.filter((r) => !paid || r.paid === (paid === 'paid'));
@@ -82,7 +85,7 @@ export function Salary() {
           );
           return (
             <>
-              <div className="grid shrink-0 gap-3 sm:grid-cols-3">
+              <div className="grid shrink-0 grid-cols-2 gap-3 max-sm:[&>:first-child]:col-span-2 sm:grid-cols-3">
                 <Stat icon={Wallet} label={`Thu nhập ${monthLabel(s.month).toLowerCase()}`} value={formatVnd(s.totalAmount)} hint={`${s.totalSessions} buổi, ${formatVnd(s.feePerSession)} mỗi buổi`} />
                 <Stat icon={CheckCircle} label="Đã thu" value={formatVnd(s.paidAmount)} hint={`${s.totalAmount ? Math.round((s.paidAmount / s.totalAmount) * 100) : 0}% thu nhập trong tháng`} />
                 <Stat icon={Hourglass} label="Còn phải thu" value={formatVnd(s.totalAmount - s.paidAmount)} hint={`${s.rows.filter((r) => !r.paid && r.amount > 0).length} học sinh chưa thanh toán`} />
@@ -98,7 +101,7 @@ export function Salary() {
                         !fit ? (
                           <ul>
                             {slice.map((r) => (
-                              <li key={r.studentId} className="grid gap-2 border-t border-line py-3">
+                              <li key={r.studentId} className="grid gap-1 border-t border-line py-2.5">
                                 <div className="flex items-start justify-between gap-3">
                                   <div className="min-w-0">
                                     <p className="font-semibold">{r.studentName}</p>
@@ -108,7 +111,7 @@ export function Salary() {
                                   </div>
                                   <p className="shrink-0 text-lg font-bold tnum">{formatVnd(r.amount)}</p>
                                 </div>
-                                <div className="flex flex-wrap items-center gap-2">
+                                <div className="flex items-center gap-2">
                                   {toggle(r)} <span className="mr-auto text-sm">Đã thu</span>
                                   {report(r)}
                                   <CopyMessage text={feeMessage(s.month, s.feePerSession, r)} />
@@ -141,7 +144,7 @@ export function Salary() {
                                   <td>
                                     <div className="flex items-center justify-end gap-1">
                                       {report(r)}
-                                      <CopyMessage icon text={feeMessage(s.month, s.feePerSession, r)} />
+                                      <CopyMessage text={feeMessage(s.month, s.feePerSession, r)} />
                                     </div>
                                   </td>
                                 </tr>
@@ -171,18 +174,12 @@ export function Salary() {
   );
 }
 
-function CopyMessage({ text, icon }: { text: string; icon?: boolean }) {
+function CopyMessage({ text }: { text: string }) {
   const { copied, copy } = useCopy();
   const I = copied ? Check : Copy;
-  if (icon)
-    return (
-      <IconButton label={copied ? 'Đã chép tin nhắn' : 'Sao chép tin nhắn báo học phí'} className="!size-9" onClick={() => void copy(text)}>
-        <I size={18} aria-hidden />
-      </IconButton>
-    );
   return (
-    <Button small variant="secondary" onClick={() => void copy(text)} aria-label="Sao chép tin nhắn báo học phí">
-      <I size={16} aria-hidden /> {copied ? 'Đã chép' : 'Sao chép tin nhắn'}
-    </Button>
+    <IconButton label={copied ? 'Đã chép tin nhắn' : 'Sao chép tin nhắn báo học phí'} className="!size-9 pointer-coarse:!size-11" onClick={() => void copy(text)}>
+      <I size={18} className={copied ? 'text-good' : undefined} aria-hidden />
+    </IconButton>
   );
 }

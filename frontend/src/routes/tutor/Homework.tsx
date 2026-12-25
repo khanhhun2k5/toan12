@@ -6,7 +6,7 @@ import { CalendarBlank, Lightning, PauseCircle, ShieldWarning, Trash, ClipboardT
 import type { Assignment } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fmtDateTime, fromLocalInput, toLocalInput } from '../../lib/format';
-import { Async, Button, Card, Chip, EmptyState, FormErrors, IconButton, LinkButton, ListSkeleton, ScoreRing, Select, cx } from '../../components/ui';
+import { Async, Button, Card, Chip, EmptyState, FormErrors, IconButton, IconTile, LinkButton, ListSkeleton, ScoreRing, Select, cx } from '../../components/ui';
 import { ConfirmDialog, Dialog } from '../../components/Dialog';
 import { CheckRow, DueField, dueError } from '../../features/assign/AssignFields';
 import { StatusChip } from '../../components/badges';
@@ -78,23 +78,23 @@ export function Homework() {
               <Fit items={list} row={46} head={34} mobile={8} resetKey={studentId + filters.kind + filters.status} unit="bài">
                 {(slice) =>
                   !fit ? (
-                    <ul className="grid gap-2.5">
+                    <ul className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
                       {slice.map((a) => (
                         <li key={a.id}>
-                          <Card raised={false} className="grid gap-2 !p-3.5">
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="min-w-0">
-                                <p className="font-semibold">{a.studentName}</p>
-                                <p className="break-words">{a.examTitle}</p>
-                              </div>
-                              {a.score10 !== null && <ScoreRing score={a.score10} />}
+                          <Card raised={false} className="flex items-center gap-3 !px-3 !py-2">
+                            {a.score10 !== null ? <ScoreRing score={a.score10} size={44} /> : <IconTile icon={ClipboardText} tone={a.status === 'overdue' ? 'bad' : 'primary'} />}
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate font-semibold">{a.studentName}</p>
+                              <p className="truncate text-sm">{a.examTitle}</p>
+                              <p className={cx('truncate text-[13px] tnum', a.status === 'overdue' ? 'text-bad' : 'text-muted')}>{a.dueAt ? 'Hạn ' + fmtDateTime(a.dueAt) : 'Không có hạn'}</p>
+                              {(a.status !== 'submitted' || a.integrityCount > 0) && (
+                                <div className="mt-0.5 flex flex-wrap gap-1">
+                                  <StatusCell a={a} />
+                                </div>
+                              )}
                             </div>
-                            <p className={cx('text-sm tnum', a.status === 'overdue' ? 'text-bad' : 'text-muted')}>{a.dueAt ? 'Hạn ' + fmtDateTime(a.dueAt) : 'Không có hạn'}</p>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <StatusCell a={a} />
-                              <div className="ml-auto flex items-center gap-1">
-                                <RowActions a={a} onEdit={setEdit} onDelete={setDel} />
-                              </div>
+                            <div className="flex shrink-0 items-center">
+                              <RowActions a={a} onEdit={setEdit} onDelete={setDel} />
                             </div>
                           </Card>
                         </li>
@@ -106,8 +106,8 @@ export function Homework() {
                         <tr className="h-[34px]">
                           <th className="w-[16%] font-medium">Học sinh</th>
                           <th className="font-medium">Đề</th>
-                          <th className="w-32 font-medium">Giao lúc</th>
-                          <th className="w-32 font-medium">Hạn</th>
+                          <th className="w-34 font-medium">Giao lúc</th>
+                          <th className="w-34 font-medium">Hạn</th>
                           <th className="w-[20%] font-medium">Trạng thái</th>
                           <th className="w-14 font-medium">Điểm</th>
                           <th className="w-28 font-medium">

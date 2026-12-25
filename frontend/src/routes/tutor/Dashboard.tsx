@@ -5,7 +5,7 @@ import { formatVnd, studentAlerts, type Alert, type Assignment, type ClassRow } 
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { dueText, firstName, fmtDateTime, fmtPct, fmtScore, greeting } from '../../lib/format';
-import { useClearParams, useParamState, useSize } from '../../lib/hooks';
+import { useClearParams, useNoScroll, useParamState, useSize } from '../../lib/hooks';
 import { Async, Card, Chip, EmptyState, LinkButton, ScoreRing, SectionTitle, Select, Skeleton, Stat, cx } from '../../components/ui';
 import { Fit, Page, PanelField, Slicer } from '../../components/layout';
 import { IncomeBars, IncomeLegend } from '../../components/charts/IncomeBars';
@@ -158,7 +158,9 @@ function Rows({ list, empty, to, lead, sub }: { list: Assignment[]; empty: strin
 function StudentsAndIncome({ rows, total }: { rows: { r: ClassRow; alerts: Alert[] }[]; total: number }) {
   const { ref, height } = useSize<HTMLDivElement>();
   const need = 28 + 34 + 26 + Math.max(1, rows.length) * ROW;
-  const room = height - need - 12 >= 130;
+  const fit = useNoScroll();
+  // Điện thoại không giới hạn chiều cao: luôn đủ chỗ, thẻ cao theo nội dung
+  const room = !fit || height - need - 12 >= 130;
   const hist = useQuery({ queryKey: ['salary-history'], queryFn: () => api.salary.history(12) });
   return (
     <div ref={ref} className="flex min-w-0 flex-col gap-3 fit:min-h-0">
@@ -173,7 +175,7 @@ function StudentsAndIncome({ rows, total }: { rows: { r: ClassRow; alerts: Alert
             <EmptyState icon={<UsersThree size={34} aria-hidden />} title="Chưa có học sinh" hint="Tạo tài khoản học sinh để bắt đầu." action={<LinkButton to="/t/students" variant="primary">Thêm học sinh</LinkButton>} />
           )
         ) : (
-          <div className={cx('flex min-w-0 flex-col', !room && 'fit:min-h-0 fit:flex-1')} style={room ? { height: 26 + rows.length * ROW } : undefined}>
+          <div className={cx('flex min-w-0 flex-col', !room && 'fit:min-h-0 fit:flex-1')} style={fit && room ? { height: 26 + rows.length * ROW } : undefined}>
             <Fit items={rows} row={ROW} head={26} unit="học sinh">
               {(slice) => (
                 <>
@@ -218,8 +220,8 @@ function StudentRow({ r, alerts }: { r: ClassRow; alerts: Alert[] }) {
   const TopicI = topicIcon(r.weakTopic?.topic ?? '');
   const review = r.weakTopic && r.weakTopic.ratio < 0.8 ? r.weakTopic : null;
   return (
-    <li className={cx('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-t border-line py-2.5 fit:h-[50px] fit:py-0', 'fit:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_126px_minmax(0,1fr)_auto]')}>
-      <Link to={`/t/students/${r.studentId}`} title={r.studentName} className="truncate font-semibold hover:text-primary hover:underline">
+    <li className={cx('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-line py-2 fit:h-[50px] fit:py-0', 'fit:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_126px_minmax(0,1fr)_auto]')}>
+      <Link to={`/t/students/${r.studentId}`} title={r.studentName} className="truncate font-semibold hover:text-primary hover:underline phone:-my-2.5 phone:py-2.5">
         {r.studentName}
       </Link>
       <div className="order-3 col-span-2 flex flex-wrap gap-1 fit:order-none fit:col-span-1 fit:gap-0.5">

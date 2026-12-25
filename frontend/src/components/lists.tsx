@@ -1,13 +1,13 @@
 // Danh sách dùng chung giữa các vai trò: bài về nhà của một học sinh, nhật ký buổi học.
 import { useQuery } from '@tanstack/react-query';
-import { Clock, Eye, House, ListChecks, Presentation, Printer, Star } from './icons';
-import { STATUS_LABELS, type Assignment, type AssignmentStatus, type Session } from '@toan12/shared';
+import { Eye, House, ListChecks, Presentation, Printer, Star } from './icons';
+import { STATUS_LABELS, type Assignment, type AssignmentStatus } from '@toan12/shared';
 import { api } from '../lib/api';
-import { dueText, fmtDateTime, fmtYmd } from '../lib/format';
+import { dueText, fmtDateTime } from '../lib/format';
 import { useClearParams, useParamState } from '../lib/hooks';
 import { StatusChip, StatusIcon } from './badges';
 import { Fit, Slicer } from './layout';
-import { Async, Card, Chip, EmptyState, LinkButton, IconTile, ListSkeleton, ScoreRing, cx } from './ui';
+import { Async, Card, EmptyState, LinkButton, IconTile, ListSkeleton, ScoreRing } from './ui';
 
 export function Stars({ value }: { value: number | null }) {
   if (!value) return null;
@@ -23,25 +23,33 @@ export function Stars({ value }: { value: number | null }) {
 /** Đường dẫn xem bài làm theo vai trò */
 export function AssignmentRow({ a, viewTo, printTo, showStudent }: { a: Assignment; viewTo?: string | null; printTo?: string; showStudent?: boolean }) {
   return (
-    <Card raised={false} className="flex flex-wrap items-center gap-3 !p-3 fit:h-15 fit:flex-nowrap fit:!py-0">
+    <Card raised={false} className="relative flex items-center gap-3 !px-3 !py-2 fit:h-15 fit:!py-0">
       {a.score10 !== null ? <ScoreRing score={a.score10} size={44} /> : <IconTile icon={a.kind === 'homework' ? House : Presentation} tone={a.status === 'overdue' ? 'bad' : 'primary'} />}
-      <div className="min-w-0 flex-1 basis-40 fit:basis-0">
+      <div className="min-w-0 flex-1">
         <p className="truncate font-semibold" title={a.examTitle}>{a.examTitle}</p>
-        <p className="text-sm text-muted fit:truncate fit:text-[13px]">
+        <p className="truncate text-[13px] text-muted">
           {showStudent && <>{a.studentName}, </>}
           {a.kind === 'homework' ? 'Bài về nhà' : 'Trên lớp'}, {a.status === 'submitted' || a.status === 'late' ? 'nộp ' + fmtDateTime(a.submittedAt) : dueText(a.dueAt)}
         </p>
+        {/* Đã nộp đúng hạn thì vòng điểm nói đủ, khỏi thêm nhãn */}
+        {a.status !== 'submitted' && (
+          <span className="mt-0.5 block fit:hidden">
+            <StatusChip status={a.status} />
+          </span>
+        )}
       </div>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 fit:shrink-0 fit:flex-nowrap">
-        <StatusChip status={a.status} />
+      <div className="flex shrink-0 items-center gap-2">
+        <span className="hidden fit:inline-flex">
+          <StatusChip status={a.status} />
+        </span>
         {printTo && (
-          <LinkButton to={printTo} small aria-label={`In đề ${a.examTitle}`}>
-            <Printer size={18} aria-hidden /> In đề
+          <LinkButton to={printTo} small className="relative z-10" aria-label={`In đề ${a.examTitle}`}>
+            <Printer size={18} aria-hidden /> <span className="hidden fit:inline">In đề</span>
           </LinkButton>
         )}
         {viewTo && (
-          <LinkButton to={viewTo} small aria-label={`Xem bài ${a.examTitle}`}>
-            <Eye size={18} aria-hidden /> Xem bài
+          <LinkButton to={viewTo} small className="phone:border-transparent phone:text-primary phone:after:absolute phone:after:inset-0" aria-label={`Xem bài ${a.examTitle}`}>
+            <Eye size={18} aria-hidden /> <span className="hidden fit:inline">Xem bài</span>
           </LinkButton>
         )}
       </div>
@@ -106,37 +114,5 @@ export function StudentAssignments({ studentId, resultPath, printPath }: { stude
         );
       }}
     </Async>
-  );
-}
-
-export function SessionCard({ s, showStudent, actions, footer }: { s: Session; showStudent?: boolean; actions?: React.ReactNode; footer?: React.ReactNode }) {
-  return (
-    <Card raised={false} className={cx('flex gap-3.5 !p-3.5', s.status === 'cancelled' && 'opacity-70')}>
-      <div className="w-14 shrink-0 self-start overflow-hidden rounded-xl border border-line text-center" aria-hidden>
-        <p className="bg-primary py-0.5 text-xs font-semibold text-on-primary">Th {Number(s.date.slice(5, 7))}</p>
-        <p className="py-1 text-xl font-bold tnum">{Number(s.date.slice(8, 10))}</p>
-      </div>
-      <div className="grid min-w-0 flex-1 gap-1.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-semibold">
-          {fmtYmd(s.date)}
-          {s.startTime ? `, ${s.startTime}` : ''}
-          {showStudent && <span className="font-normal text-muted">, {s.studentName}</span>}
-        </p>
-        <div className="flex items-center gap-2">
-          {s.status === 'cancelled' && <Chip tone="bad">Đã huỷ</Chip>}
-          <Stars value={s.rating} />
-          {actions}
-        </div>
-      </div>
-      {s.topic && <p className="font-medium text-primary">{s.topic}</p>}
-      {s.content && <p className="leading-relaxed">{s.content}</p>}
-      {s.tutorNote && <p className="leading-relaxed text-muted">Nhận xét: {s.tutorNote}</p>}
-      <p className="flex items-center gap-1.5 text-sm text-muted">
-        <Clock size={16} aria-hidden /> {s.durationMin} phút
-      </p>
-      {footer}
-      </div>
-    </Card>
   );
 }

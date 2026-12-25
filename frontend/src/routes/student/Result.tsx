@@ -89,6 +89,7 @@ function ResultBody({ r, backTo, backLabel, celebrate }: { r: AttemptResult; bac
     <Page
       title={r.examTitle}
       back={{ to: backTo, label: backLabel }}
+      stickyActions
       actions={shownItems.length > 1 && <StepButtons at={pos} count={shownItems.length} onAt={setAt} />}
       panel={{
         title: 'Bài làm',

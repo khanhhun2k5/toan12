@@ -1,15 +1,14 @@
 // Định dạng ngày giờ, điểm, thời gian theo giờ Việt Nam.
 const TZ = 'Asia/Ho_Chi_Minh';
 
-const dtf = new Intl.DateTimeFormat('vi-VN', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+const tf = new Intl.DateTimeFormat('vi-VN', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const df = new Intl.DateTimeFormat('vi-VN', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric' });
-const dfShort = new Intl.DateTimeFormat('vi-VN', { timeZone: TZ, day: '2-digit', month: '2-digit' });
-const dfLong = new Intl.DateTimeFormat('vi-VN', { timeZone: TZ, weekday: 'long', day: '2-digit', month: '2-digit' });
+const dfLong = new Intl.DateTimeFormat('vi-VN', { timeZone: TZ, weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
 
-export const fmtDateTime = (iso: string | null | undefined) => (iso ? dtf.format(new Date(iso)) : '');
+/** Mọi mốc thời gian đều viết: ngày/tháng/năm giờ:phút (24 giờ), vd 25/12/2026 19:30 */
+export const fmtDateTime = (iso: string | null | undefined) => (iso ? `${df.format(new Date(iso))} ${tf.format(new Date(iso))}` : '');
 export const fmtDate = (iso: string | null | undefined) => (iso ? df.format(new Date(iso)) : '');
-export const fmtDateShort = (iso: string | null | undefined) => (iso ? dfShort.format(new Date(iso)).replace('-', '/') : '');
-/** Ngày YYYY-MM-DD -> "Thứ ba, 25/11" */
+/** Ngày YYYY-MM-DD -> "Thứ Ba, 25/11/2026" */
 export const fmtDayLong = (ymd: string) => dfLong.format(new Date(ymd + 'T12:00:00+07:00'));
 /** Ngày YYYY-MM-DD -> dd/MM/yyyy */
 export const fmtYmd = (ymd: string) => ymd.split('-').reverse().join('/');
@@ -50,16 +49,14 @@ export function firstName(name: string): string {
   return parts[parts.length - 1] ?? name;
 }
 
-/** ISO UTC -> giá trị cho input datetime-local (giờ máy người dùng) */
+/** ISO UTC -> giá trị của ô chọn ngày giờ "YYYY-MM-DDTHH:MM", theo giờ Việt Nam */
 export function toLocalInput(iso: string | null): string {
   if (!iso) return '';
-  const d = new Date(iso);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  return new Date(Date.parse(iso) + 7 * 3_600_000).toISOString().slice(0, 16);
 }
 export function fromLocalInput(v: string): string | null {
   if (!v) return null;
-  const d = new Date(v);
+  const d = new Date(v + ':00+07:00');
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 

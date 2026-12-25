@@ -3,8 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { ChartLineUp, CheckCircle, Clock, Fire, Heart, House, ListChecks, Medal, Notebook, PlayCircle, Star } from '../../components/icons';
 import type { Assignment } from '@toan12/shared';
 import { api } from '../../lib/api';
+import { useNoScroll } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
-import { dueText, firstName, fmtDateShort, fmtScore, greeting } from '../../lib/format';
+import { dueText, firstName, fmtDate, fmtScore, greeting } from '../../lib/format';
 import { Async, Card, Chip, EmptyState, IconTile, LinkButton, ListSkeleton, SectionTitle, Stat, cx } from '../../components/ui';
 import { StatusChip } from '../../components/badges';
 import { LearningDashboard, LearningFilters, useLearningFilters } from '../../features/learning/LearningDashboard';
@@ -22,14 +23,14 @@ function TodoCard({ a, roomy }: { a: Assignment; roomy?: boolean }) {
   const soon = ms !== null && ms > 0 && ms < 24 * 3600 * 1000;
   const note = [a.oralReview && 'Đầu buổi sau, em sẽ giải thích cách làm một câu trong bài.', a.note && `Lời nhắn: ${a.note}`].filter(Boolean).join(' ');
   return (
-    <Card raised={false} className={cx('flex flex-wrap items-center gap-3 !p-3 fit:flex-nowrap fit:!py-0', roomy ? 'fit:h-19' : 'fit:h-15', soon && 'border-warn')}>
+    <Card raised={false} className={cx('flex items-center gap-3 !px-3 !py-2.5 fit:!py-0', roomy ? 'fit:h-19' : 'fit:h-15', soon && 'border-warn')}>
       <IconTile icon={Notebook} tone={a.status === 'overdue' ? 'bad' : soon ? 'warn' : 'primary'} />
-      <div className="min-w-0 flex-1 basis-40 leading-snug fit:basis-0">
+      <div className="min-w-0 flex-1 leading-snug">
         <p className="truncate font-semibold" title={a.examTitle}>
           {a.examTitle}
         </p>
         <p className={cx('flex items-center gap-1.5 text-[13px]', soon ? 'font-semibold text-warn' : a.status === 'overdue' ? 'text-bad' : 'text-muted')}>
-          <Clock size={15} className="shrink-0" aria-hidden /> <span className="truncate">{dueText(a.dueAt)}</span>
+          <Clock size={15} className="shrink-0" aria-hidden /> <span className="fit:truncate">{dueText(a.dueAt)}</span>
         </p>
         {roomy && note && (
           <p className="text-[13px] text-muted fit:truncate" title={note}>
@@ -37,10 +38,11 @@ function TodoCard({ a, roomy }: { a: Assignment; roomy?: boolean }) {
           </p>
         )}
       </div>
-      <div className="flex items-center gap-2 fit:shrink-0">
-        {a.paused ? <Chip>Đang tạm dừng</Chip> : <StatusChip status={a.status} />}
+      <div className="flex shrink-0 items-center gap-2 phone:flex-col phone:items-end phone:gap-1">
+        {/* Điện thoại: màu hạn nộp và chữ trên nút đã nói trạng thái */}
+        <span className={cx(!a.paused && a.status !== 'overdue' && 'hidden fit:inline-flex')}>{a.paused ? <Chip>Tạm dừng</Chip> : <StatusChip status={a.status} />}</span>
         <LinkButton small to={`/s/do/${a.id}`} variant="primary" aria-label={`${a.status === 'in_progress' ? 'Làm tiếp' : 'Làm bài'} ${a.examTitle}`}>
-          <PlayCircle size={18} weight="fill" aria-hidden /> {a.status === 'in_progress' ? 'Làm tiếp' : 'Làm bài'}
+          <PlayCircle size={18} weight="fill" className="hidden fit:block" aria-hidden /> {a.status === 'in_progress' ? 'Làm tiếp' : 'Làm bài'}
         </LinkButton>
       </div>
     </Card>
@@ -48,6 +50,7 @@ function TodoCard({ a, roomy }: { a: Assignment; roomy?: boolean }) {
 }
 
 export function StudentHome() {
+  const fit = useNoScroll();
   const { user } = useAuth();
   const id = user!.id;
   const as = useMine();
@@ -60,7 +63,8 @@ export function StudentHome() {
     <Page
       icon={House}
       title={`${greeting()}, ${firstName(user!.displayName)}`}
-      actions={
+      // Điện thoại đã có hai mục này ở thanh dưới
+      actions={fit && (
         <>
           <LinkButton small to="/s/stats">
             <ChartLineUp size={18} aria-hidden /> Kết quả học tập
@@ -69,11 +73,11 @@ export function StudentHome() {
             <ListChecks size={18} aria-hidden /> Tất cả bài tập
           </LinkButton>
         </>
-      }
+      )}
     >
       <div className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat icon={ListChecks} label="Bài cần làm" value={as.data ? todo.length : '...'} hint={as.data && !todo.length ? 'Em đã làm hết bài rồi' : todo[0]?.dueAt ? dueText(todo[0].dueAt) : undefined} />
-        <Stat icon={CheckCircle} label="Điểm bài gần nhất" value={last ? fmtScore(last.score10) : 'Chưa có'} unit={last ? '/10' : undefined} hint={last ? `Nộp ngày ${fmtDateShort(last.submittedAt)}` : undefined} />
+        <Stat icon={CheckCircle} label="Điểm bài gần nhất" value={last ? fmtScore(last.score10) : 'Chưa có'} unit={last ? '/10' : undefined} hint={last ? `Nộp ngày ${fmtDate(last.submittedAt)}` : undefined} />
         <Stat icon={Fire} label="Chuỗi nộp đúng hạn" value={p?.streak ?? '...'} unit=" bài" hint={p && !p.streak ? 'Nộp đúng hạn để bắt đầu chuỗi' : undefined} />
         <Stat icon={Star} label="Cấp độ" value={p?.level ?? '...'} hint={p ? `${p.xp} XP, còn ${p.xpToNext} XP lên cấp` : undefined} />
       </div>

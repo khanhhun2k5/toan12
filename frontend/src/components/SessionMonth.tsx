@@ -1,121 +1,111 @@
-// Buổi học theo tháng: lịch cả tháng bên trái, chi tiết buổi đang chọn bên phải. Điện thoại dùng danh sách thẻ.
-import { useMemo, useState, type ReactNode } from 'react';
-import type { Session } from '@toan12/shared';
-import { vnDate } from '@toan12/shared';
-import { firstName, fmtDayLong } from '../lib/format';
-import { useNoScroll } from '../lib/hooks';
-import { CalendarBlank, CalendarCheck, Clock, Star, UsersThree, XCircle } from './icons';
-import { SessionCard, Stars } from './lists';
-import { FILL_SCROLL, Fit } from './layout';
-import { Card, Chip, EmptyState, Stat, cx } from './ui';
+// Buổi học theo tháng: lịch cả tháng bên trái, chi tiết ngày đang chọn bên phải. Điện thoại dùng danh sách thẻ.
+// Cột của thứ có dạy rộng hơn; ngày nghỉ chỉ còn con số để mắt không phải đọc ô trống.
+import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { WEEKDAYS_SHORT, planOf, nearestTeachingDate, teachingOn, vnDate, weekdayOf, weeksOf, type Session, type TeachingDay } from '@toan12/shared';
+import { firstName, fmtDayLong, fmtYmd } from '../lib/format';
+import { useNoScroll, useSize } from '../lib/hooks';
+import { CalendarBlank, CalendarCheck, CalendarStats, Clock, Plus, Star, WarningCircle, XCircle } from './icons';
+import { Stars } from './lists';
+import { FILL_SCROLL } from './layout';
+import { Button, Card, Chip, EmptyState, Stat, cx } from './ui';
 
-const DAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-
-/** Các tuần của tháng, bắt đầu từ Thứ hai; ô ngoài tháng là null */
-function weeksOf(month: string): (string | null)[][] {
-  const [y, m] = month.split('-').map(Number) as [number, number];
-  const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
-  const cells: (string | null)[] = [...Array<null>(lead).fill(null), ...Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)];
-  while (cells.length % 7) cells.push(null);
-  return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
+/** Lịch cố định của gia sư: ngày sắp dạy, ngày đã qua mà chưa ghi. Phụ huynh và học sinh không có phần này. */
+export interface SessionPlan {
+  days: TeachingDay[];
+  /** Ngày đã có buổi học (kể cả buổi đang bị bộ lọc ẩn) */
+  busy: ReadonlySet<string>;
+  onAdd: (date: string, cancelled?: boolean) => void;
 }
 
-export function SessionMonth({ month, sessions, showStudent, actions, footer, empty, stats }: { stats?: ReactNode; month: string; sessions: Session[]; showStudent?: boolean; actions?: (s: Session) => ReactNode; footer?: (s: Session) => ReactNode; empty?: ReactNode }) {
+const LINE = 22; // chiều cao một buổi viết một dòng
+const LINE2 = 42; // hai dòng: tên và giờ, chủ đề
+
+interface Props {
+  month: string;
+  sessions: Session[];
+  showStudent?: boolean;
+  actions?: (s: Session) => ReactNode;
+  footer?: (s: Session) => ReactNode;
+  empty?: ReactNode;
+  stats?: ReactNode;
+  plan?: SessionPlan;
+  /** Màu của từng học sinh (trùng với chấm màu trong bộ lọc) */
+  colorOf?: (studentId: string) => string;
+}
+
+export function SessionMonth({ month, sessions, showStudent, actions, footer, empty, stats, plan, colorOf = () => 'var(--primary)' }: Props) {
   const fit = useNoScroll();
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<{ date: string; id?: string } | null>(null);
   const today = vnDate();
   const sorted = useMemo(() => [...sessions].sort((a, b) => (a.date + (a.startTime ?? '')).localeCompare(b.date + (b.startTime ?? ''))), [sessions]);
+  const weeks = weeksOf(month);
   const latest = [...sorted].reverse().find((s) => s.date <= today) ?? sorted[0];
-  const cur = sorted.find((s) => s.id === picked) ?? latest;
-  const done = sorted.filter((s) => s.status === 'done');
-  const rated = done.filter((s) => s.rating);
-  const hours = done.reduce((n, s) => n + s.durationMin, 0) / 60;
-  const mood = rated.length ? rated.reduce((n, s) => n + s.rating!, 0) / rated.length : null;
-  const vi = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
-  const sameDay = cur ? sorted.filter((s) => s.date === cur.date) : [];
+  // Đổi tháng thì ngày đang chọn không còn trên lịch: quay về buổi gần nhất của tháng đó
+  const at = picked?.date.startsWith(month) ? picked.date : (latest?.date ?? null);
+  const sameDay = sorted.filter((s) => s.date === at);
+  const cur = sameDay.find((s) => s.id === picked?.id) ?? sameDay[0];
+  const state = (d: string) => (plan ? planOf(plan.days, plan.busy, d, today) : null);
+  const missing = weeks.flat().filter((d): d is string => !!d && state(d) === 'missing');
+  const noSessions = empty ?? <EmptyState icon={<CalendarBlank size={34} aria-hidden />} title="Tháng này chưa có buổi học" hint="Chọn tháng khác để xem." />;
 
   return (
     <>
-      {stats ?? <div className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat icon={CalendarCheck} label="Buổi đã học" value={done.length} />
-        <Stat icon={Clock} label="Tổng thời gian" value={vi(hours)} unit=" giờ" />
-        <Stat icon={Star} label="Tinh thần trung bình" value={mood === null ? 'Chưa có' : vi(mood)} unit={mood === null ? undefined : '/5'} />
-        {showStudent ? <Stat icon={UsersThree} label="Học sinh đã học" value={new Set(done.map((s) => s.studentId)).size} /> : <Stat icon={XCircle} label="Buổi đã huỷ" value={sorted.length - done.length} />}
-      </div>}
+      {stats ?? <MonthStats sorted={sorted} plan={plan} missing={missing.length} today={today} />}
       {!fit ? (
-        sorted.length === 0 ? (
-          (empty ?? <EmptyState icon={<CalendarBlank size={34} aria-hidden />} title="Tháng này chưa có buổi học" hint="Chọn tháng khác để xem." />)
-        ) : (
-          <Fit items={[...sorted].reverse()} row={0} mobile={6} resetKey={month} unit="buổi">
-            {(slice) => (
-              <div className="grid gap-2.5">
-                {slice.map((s) => (
-                  <SessionCard key={s.id} s={s} showStudent={showStudent} actions={actions?.(s)} footer={footer?.(s)} />
-                ))}
-              </div>
-            )}
-          </Fit>
-        )
+        <>
+          <PhoneGrid weeks={weeks} sorted={sorted} plan={plan} state={state} at={at} today={today} colorOf={colorOf} onPick={(date) => setPicked({ date })} />
+          {sameDay.length > 0 ? (
+            <section className="grid gap-2" aria-live="polite">
+              <h2 className="font-semibold">{fmtDayLong(at!)}</h2>
+              {sameDay.map((s) => (
+                <Card key={s.id} raised={false} className="grid gap-2 !p-3">
+                  <div className="flex min-w-0 items-center gap-2">
+                    {showStudent && <Dot color={colorOf(s.studentId)} />}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">{showStudent ? s.studentName : s.topic || 'Buổi học'}</p>
+                      <p className="text-[13px] text-muted tnum">{[s.startTime, `${s.durationMin} phút`].filter(Boolean).join(', ')}</p>
+                    </div>
+                    {s.status === 'cancelled' ? <Chip tone="bad">Đã huỷ</Chip> : <Stars value={s.rating} />}
+                    {actions && <span className="-my-2 -mr-2 flex shrink-0">{actions(s)}</span>}
+                  </div>
+                  {showStudent && <Part label="Chủ đề">{s.topic}</Part>}
+                  <Part label="Nội dung đã dạy">{s.content}</Part>
+                  <Part label="Nhận xét">{s.tutorNote}</Part>
+                  {footer?.(s)}
+                </Card>
+              ))}
+            </section>
+          ) : plan && at ? (
+            <EmptyDay date={at} state={state(at)} today={today} plan={plan} hidden={plan.busy.has(at)} />
+          ) : (
+            noSessions
+          )}
+        </>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)] gap-3">
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)] gap-3">
           <Card className="flex min-h-0 flex-col !p-2.5">
-            <div className="grid grid-cols-7 pb-1 text-center text-xs font-semibold text-muted" aria-hidden>
-              {DAYS.map((d) => (
-                <span key={d}>{d}</span>
-              ))}
-            </div>
-            <div className="grid min-h-0 flex-1 auto-rows-fr gap-1">
-              {weeksOf(month).map((w, i) => (
-                <div key={i} className="grid min-h-0 grid-cols-7 gap-1">
-                  {w.map((d, j) => {
-                    if (!d) return <span key={j} />;
-                    const list = sorted.filter((s) => s.date === d);
-                    const on = cur?.date === d;
-                    return (
-                      <button
-                        key={d}
-                        type="button"
-                        disabled={!list.length}
-                        aria-pressed={on}
-                        aria-label={`${fmtDayLong(d)}, ${list.length} buổi học`}
-                        onClick={() => setPicked(list[0]!.id)}
-                        className={cx('flex min-h-0 min-w-0 flex-col items-stretch gap-0.5 overflow-hidden rounded-lg border p-1 text-left text-xs', on ? 'border-primary bg-primary-soft' : list.length ? 'border-line hover:border-primary' : 'border-transparent bg-bg text-muted')}
-                      >
-                        <span className={cx('shrink-0 font-semibold tnum', d === today && 'text-primary underline underline-offset-2')}>{Number(d.slice(8))}</span>
-                        {list.slice(0, list.length > 2 ? 1 : 2).map((s) => (
-                          <span key={s.id} className={cx('flex shrink-0 items-center gap-1 truncate rounded px-1 leading-[18px]', s.status === 'cancelled' ? 'bg-bad-soft text-bad line-through' : 'bg-primary text-on-primary')}>
-                            {showStudent && s.startTime && <span className="tnum">{s.startTime}</span>}
-                            <span className="truncate">{showStudent ? firstName(s.studentName) : s.topic}</span>
-                          </span>
-                        ))}
-                        {list.length > 2 && <span className="shrink-0 px-1 font-semibold text-primary">và {list.length - 1} buổi</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
+            <MonthGrid weeks={weeks} sorted={sorted} plan={plan} state={state} at={at} curId={cur?.id} today={today} showStudent={showStudent} colorOf={colorOf} onPick={(date, id) => setPicked({ date, id })} />
           </Card>
           {cur ? (
             <Card className="flex min-h-0 flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-semibold first-letter:uppercase">{fmtDayLong(cur.date)}</h2>
+                <h2 className="font-semibold">{fmtDayLong(cur.date)}</h2>
                 <div className="flex shrink-0">{actions?.(cur)}</div>
               </div>
               {sameDay.length > 1 && (
                 <div className="flex flex-wrap gap-1.5" role="group" aria-label="Các buổi trong ngày">
                   {sameDay.map((s) => (
-                    <button key={s.id} type="button" aria-pressed={s.id === cur.id} onClick={() => setPicked(s.id)} className={cx('min-h-8 rounded-lg border px-2.5 text-[13px] font-medium', s.id === cur.id ? 'border-primary bg-primary-soft text-primary' : 'border-control hover:bg-primary-soft')}>
-                      {s.startTime} {s.studentName}
+                    <button key={s.id} type="button" aria-pressed={s.id === cur.id} title={s.studentName} onClick={() => setPicked({ date: s.date, id: s.id })} className={cx('inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[13px] font-medium', s.id === cur.id ? 'border-primary bg-primary-soft text-primary' : 'border-control hover:bg-primary-soft')}>
+                      <Dot color={colorOf(s.studentId)} />
+                      {showStudent ? firstName(s.studentName) : s.topic} {s.startTime}
                     </button>
                   ))}
                 </div>
               )}
               <div className={cx(FILL_SCROLL, 'grid content-start gap-2.5')}>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   {showStudent && <span className="font-semibold">{cur.studentName}</span>}
-                  <span className="inline-flex items-center gap-1 text-muted">
+                  <span className="inline-flex items-center gap-1 text-sm text-muted">
                     <Clock size={16} aria-hidden /> {cur.startTime ? `${cur.startTime}, ` : ''}
                     {cur.durationMin} phút
                   </span>
@@ -128,12 +118,208 @@ export function SessionMonth({ month, sessions, showStudent, actions, footer, em
                 {footer?.(cur)}
               </div>
             </Card>
+          ) : plan && at ? (
+            <EmptyDay date={at} state={state(at)} today={today} plan={plan} hidden={plan.busy.has(at)} />
           ) : (
-            <div>{empty ?? <EmptyState icon={<CalendarBlank size={34} aria-hidden />} title="Tháng này chưa có buổi học" hint="Chọn tháng khác để xem." />}</div>
+            <div>{noSessions}</div>
           )}
         </div>
       )}
     </>
+  );
+}
+
+const Dot = ({ color }: { color: string }) => <span className="size-2.5 shrink-0 rounded-full" style={{ background: color }} aria-hidden />;
+
+function MonthStats({ sorted, plan, missing, today }: { sorted: Session[]; plan?: SessionPlan; missing: number; today: string }) {
+  const done = sorted.filter((s) => s.status === 'done');
+  const rated = done.filter((s) => s.rating);
+  const hours = done.reduce((n, s) => n + s.durationMin, 0) / 60;
+  const mood = rated.length ? rated.reduce((n, s) => n + s.rating!, 0) / rated.length : null;
+  const vi = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+  const cancelled = sorted.length - done.length;
+  const next = plan && nearestTeachingDate(plan.days, today);
+  return (
+    // Điện thoại: lịch lên trước, số liệu xuống cuối trang
+    <div className="grid shrink-0 grid-cols-2 gap-3 phone:order-last lg:grid-cols-4">
+      <Stat icon={CalendarCheck} label={plan ? `Đã học ${vi(hours)} giờ` : 'Buổi đã học'} value={done.length} unit={plan ? ' buổi' : undefined} />
+      {plan ? (
+        <>
+          <Stat icon={CalendarStats} label={next ? ['Buổi tới:', WEEKDAYS_SHORT[weekdayOf(next) - 1], teachingOn(plan.days, next)?.time].filter(Boolean).join(' ') : 'Buổi tới'} value={<span className="text-base min-[1200px]:text-2xl">{!next ? 'Chưa đặt lịch' : next === today ? 'Hôm nay' : fmtYmd(next)}</span>} />
+          <Stat icon={WarningCircle} tone={missing ? 'warn' : undefined} label="Buổi chưa ghi" value={missing} info="Ngày trong lịch cố định đã qua mà chưa có buổi học nào, tính trong 14 ngày gần đây của tháng đang xem." />
+        </>
+      ) : (
+        <Stat icon={Clock} label="Tổng thời gian" value={vi(hours)} unit=" giờ" />
+      )}
+      <Stat icon={Star} label="Tinh thần trung bình" value={mood === null ? 'Chưa có' : vi(mood)} unit={mood === null ? undefined : '/5'} />
+      {!plan && <Stat icon={XCircle} label="Buổi đã huỷ" value={cancelled} />}
+    </div>
+  );
+}
+
+function MonthGrid({ weeks, sorted, plan, state, at, curId, today, showStudent, colorOf, onPick }: { weeks: (string | null)[][]; sorted: Session[]; plan?: SessionPlan; state: (d: string) => 'missing' | 'planned' | null; at: string | null; curId?: string; today: string; showStudent?: boolean; colorOf: (id: string) => string; onPick: (date: string, id?: string) => void }) {
+  const { ref, width, height } = useSize<HTMLDivElement>();
+  const byDate = new Map<string, Session[]>();
+  for (const s of sorted) byDate.set(s.date, [...(byDate.get(s.date) ?? []), s]);
+  const fixed = new Set(plan?.days.map((d) => d.day));
+  const used = new Set(sorted.map((s) => weekdayOf(s.date)));
+  // Thứ cố định rộng nhất, thứ có buổi dạy bù rộng vừa, thứ nghỉ hẹp
+  const weight = WEEKDAYS_SHORT.map((_, i) => (fixed.has(i + 1) ? 3 : used.has(i + 1) ? 2.4 : 1));
+  const total = weight.reduce((a, b) => a + b, 0);
+  const columns = { gridTemplateColumns: weight.map((w) => `minmax(0, ${w}fr)`).join(' ') };
+  const rowH = height / weeks.length - 7;
+  const most = Math.max(1, ...[...byDate.values()].map((l) => l.length));
+  const two = rowH >= most * LINE2;
+  const room = Math.max(1, Math.floor(rowH / (two ? LINE2 : LINE)));
+  return (
+    <>
+      <div className="grid pb-1.5 text-center text-sm" style={columns} aria-hidden>
+        {WEEKDAYS_SHORT.map((d, i) => (
+          <span key={d} className={fixed.has(i + 1) ? 'font-bold text-primary' : 'font-medium text-muted'}>
+            {d}
+          </span>
+        ))}
+      </div>
+      <div ref={ref} className="grid min-h-0 flex-1 auto-rows-fr overflow-hidden rounded-xl border border-line">
+        {weeks.map((w, i) => (
+          <div key={i} className={cx('grid min-h-0', i > 0 && 'border-t border-line')} style={columns}>
+            {w.map((d, j) => {
+              const edge = j > 0 && 'border-l border-line';
+              if (!d) return <span key={j} className={cx('bg-bg', edge)} />;
+              const list = byDate.get(d) ?? [];
+              const st = state(d);
+              const wide = (width * weight[j]!) / total >= 128;
+              const fits = list.length > room ? room - 1 : list.length;
+              const time = plan && teachingOn(plan.days, d)?.time;
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  disabled={!plan && !list.length}
+                  aria-pressed={at === d}
+                  aria-current={d === today ? 'date' : undefined}
+                  aria-label={`${fmtDayLong(d)}, ${list.length ? `${list.length} buổi học: ${list.map((s) => (showStudent ? s.studentName : s.topic)).join(', ')}` : st === 'missing' ? 'chưa ghi buổi học' : st === 'planned' ? 'lịch dạy' : 'không có buổi học'}`}
+                  onClick={(e: MouseEvent<HTMLElement>) => onPick(d, (e.target as HTMLElement).closest<HTMLElement>('[data-id]')?.dataset.id)}
+                  className={cx(
+                    'flex min-h-0 min-w-0 items-start gap-1 overflow-hidden p-1 text-left text-[13px] -outline-offset-2 transition-colors',
+                    edge,
+                    at === d ? 'bg-primary-soft inset-ring-2 inset-ring-primary' : 'enabled:hover:bg-primary-soft/60',
+                  )}
+                >
+                  <span className={cx('inline-flex size-6 shrink-0 items-center justify-center rounded-full text-[13px] tnum', d === today ? 'bg-primary font-bold text-on-primary' : list.length || st ? 'font-semibold' : 'text-muted')}>{Number(d.slice(8))}</span>
+                  <span className="grid min-w-0 flex-1 content-start gap-0.5">
+                    {list.slice(0, fits).map((s) => (
+                      <Entry key={s.id} s={s} two={two} wide={wide} on={at === d && curId === s.id} name={showStudent ? firstName(s.studentName) : s.topic || 'Buổi học'} color={colorOf(s.studentId)} sub={showStudent ? s.topic : ''} />
+                    ))}
+                    {list.length > fits && <span className="truncate px-1 text-xs font-semibold leading-[22px] text-primary">{fits ? `+${list.length - fits} buổi` : `${list.length} buổi`}</span>}
+                    {st && (
+                      <span className={cx('truncate rounded-md border border-dashed px-1.5 text-xs font-medium leading-5', st === 'missing' ? 'border-warn bg-warn-soft text-warn' : 'border-control text-muted')}>
+                        {st === 'missing' ? 'Chưa ghi' : wide || !time ? `Lịch dạy${time ? ` ${time}` : ''}` : time}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** Lịch thu gọn cho điện thoại: mỗi buổi một chấm màu, bấm vào ngày để xem chi tiết bên dưới */
+function PhoneGrid({ weeks, sorted, plan, state, at, today, colorOf, onPick }: { weeks: (string | null)[][]; sorted: Session[]; plan?: SessionPlan; state: (d: string) => 'missing' | 'planned' | null; at: string | null; today: string; colorOf: (id: string) => string; onPick: (date: string) => void }) {
+  const fixed = new Set(plan?.days.map((d) => d.day));
+  return (
+    <Card className="!p-2">
+      <div className="grid grid-cols-7 pb-1 text-center text-[13px]" aria-hidden>
+        {WEEKDAYS_SHORT.map((d, i) => (
+          <span key={d} className={fixed.has(i + 1) ? 'font-bold text-primary' : 'font-medium text-muted'}>
+            {d}
+          </span>
+        ))}
+      </div>
+      <div className="grid grid-cols-7 gap-0.5">
+        {weeks.flat().map((d, i) => {
+          if (!d) return <span key={i} />;
+          const list = sorted.filter((s) => s.date === d);
+          const st = state(d);
+          return (
+            <button
+              key={d}
+              type="button"
+              disabled={!plan && !list.length}
+              aria-pressed={at === d}
+              aria-current={d === today ? 'date' : undefined}
+              aria-label={`${fmtDayLong(d)}, ${list.length ? `${list.length} buổi học` : st === 'missing' ? 'chưa ghi buổi học' : st === 'planned' ? 'lịch dạy' : 'không có buổi học'}`}
+              onClick={() => onPick(d)}
+              className={cx('flex h-12 flex-col items-center gap-1 rounded-lg pt-1', at === d && 'bg-primary-soft inset-ring-2 inset-ring-primary', st === 'missing' && at !== d && 'bg-warn-soft')}
+            >
+              <span className={cx('inline-flex size-6 items-center justify-center rounded-full text-sm tnum', d === today ? 'bg-primary font-bold text-on-primary' : st === 'missing' ? 'font-bold text-warn' : list.length || st ? 'font-semibold' : 'text-muted')}>{Number(d.slice(8))}</span>
+              <span className="flex h-2 items-center gap-0.5">
+                {list.slice(0, 4).map((s) => (
+                  <span key={s.id} className="size-2 rounded-full" style={s.status === 'cancelled' ? { boxShadow: 'inset 0 0 0 1.5px var(--control)' } : { background: colorOf(s.studentId) }} />
+                ))}
+                {st === 'missing' && <WarningCircle size={14} weight="fill" className="text-warn" aria-hidden />}
+                {st === 'planned' && <span className="h-1 w-4 rounded-full bg-control" />}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {plan && (
+        <ul className="flex flex-wrap justify-center gap-x-4 pt-1.5 text-xs text-muted">
+          <li className="inline-flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-primary" aria-hidden /> Buổi học
+          </li>
+          <li className="inline-flex items-center gap-1.5">
+            <span className="h-1 w-4 rounded-full bg-control" aria-hidden /> Lịch dạy
+          </li>
+          <li className="inline-flex items-center gap-1.5">
+            <WarningCircle size={14} weight="fill" className="text-warn" aria-hidden /> Chưa ghi
+          </li>
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/** Một buổi trên lịch: vạch màu của học sinh, tên đậm, giờ nhạt. Nền chỉ tô ở buổi đang xem. */
+function Entry({ s, name, sub, two, wide, on, color }: { s: Session; name: string; sub: string; two: boolean; wide: boolean; on: boolean; color: string }) {
+  const off = s.status === 'cancelled';
+  return (
+    <span data-id={s.id} title={[s.startTime, s.studentName, s.topic, off && 'đã huỷ'].filter(Boolean).join(', ')} className={cx('block min-w-0 border-l-4 pl-1.5 leading-[18px]', two ? 'py-0.5' : 'py-px', on && 'rounded-r-md bg-surface')} style={{ borderLeftColor: off ? 'var(--control)' : color }}>
+      <span className="flex min-w-0 items-baseline justify-between gap-1">
+        <span className={cx('truncate', off ? 'text-muted line-through' : 'font-semibold')}>{name}</span>
+        {wide && s.startTime && <span className="shrink-0 pr-1 text-xs text-muted tnum">{off ? 'huỷ' : s.startTime}</span>}
+      </span>
+      {two && sub && <span className="block truncate text-xs text-muted">{sub}</span>}
+    </span>
+  );
+}
+
+/** Ngày không có buổi nào: nói rõ vì sao trống và làm gì tiếp */
+function EmptyDay({ date, state, today, plan, hidden }: { date: string; state: 'missing' | 'planned' | null; today: string; plan: SessionPlan; hidden: boolean }) {
+  const time = teachingOn(plan.days, date)?.time;
+  const text = hidden ? 'Buổi học ngày này đang bị bộ lọc ẩn' : state === 'missing' ? 'Ngày dạy này chưa ghi buổi học' : state === 'planned' ? `Lịch dạy cố định${time ? `, ${time}` : ''}` : 'Không có buổi học';
+  return (
+    <Card className="flex min-h-0 flex-col gap-3">
+      <h2 className="font-semibold">{fmtDayLong(date)}</h2>
+      <p className={cx('text-sm', state === 'missing' ? 'font-medium text-warn' : 'text-muted')}>{text}</p>
+      <div className="flex flex-wrap gap-2">
+        {date <= today && (
+          <Button small onClick={() => plan.onAdd(date)}>
+            <Plus size={18} aria-hidden /> Ghi buổi học
+          </Button>
+        )}
+        {state && (
+          <Button small variant="secondary" onClick={() => plan.onAdd(date, true)}>
+            <XCircle size={18} aria-hidden /> Báo huỷ buổi
+          </Button>
+        )}
+      </div>
+    </Card>
   );
 }
 

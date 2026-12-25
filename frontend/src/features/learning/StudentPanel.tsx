@@ -3,12 +3,12 @@ import { AssignmentFilters, useAssignmentFilters, useStudentAssignments } from '
 import { MonthFilter } from '../../components/StudentSessions';
 import { LearningFilters, useLearningFilters } from './LearningDashboard';
 
-export function usePanelState(tab: string): { active: number; onClear: () => void } {
+export function usePanelState(tab: string): { active: number; onClear: () => void; phone?: boolean } {
   const learning = useLearningFilters();
   const list = useAssignmentFilters();
   if (tab === 'overview') return { active: learning.active, onClear: learning.clear };
   if (tab === 'homework') return { active: list.active, onClear: list.clear };
-  return { active: 0, onClear: learning.clear };
+  return { active: 0, onClear: learning.clear, phone: false };
 }
 
 export function StudentPanel({ tab, studentId }: { tab: string; studentId: string }) {

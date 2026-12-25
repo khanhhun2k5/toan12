@@ -1,11 +1,11 @@
 // /api/salary (+ /api/settings) — kết toán học phí theo tháng.
 import { Hono } from 'hono';
-import { isMonth, vnMonth } from '@toan12/shared';
+import { isMonth, parseTeachingDays, vnMonth } from '@toan12/shared';
 import type { AppEnv } from '../env';
 import { badRequest, notFound, readJson, str } from '../lib/http';
 import { nowIso } from '../lib/db';
 import { assertCanViewStudent, requireAuth, requireRole } from '../middleware/auth';
-import { MAX_PAYMENT_INFO, buildSalaryMonth, getFee, getPaymentInfo, salaryHistory, setFee, setPaymentInfo } from '../services/salary';
+import { MAX_PAYMENT_INFO, buildSalaryMonth, getFee, getPaymentInfo, getTeachingDays, salaryHistory, setFee, setPaymentInfo, setTeachingDays } from '../services/salary';
 import { buildFeeReport } from '../services/feeReport';
 
 export const salaryRoutes = new Hono<AppEnv>();
@@ -69,14 +69,17 @@ salaryRoutes.get('/report', requireRole('tutor'), async (c) => {
   return c.json(report);
 });
 
-const settingsBody = async (db: D1Database) => ({ feePerSession: await getFee(db), paymentInfo: await getPaymentInfo(db) });
+const settingsBody = async (db: D1Database) => ({ feePerSession: await getFee(db), paymentInfo: await getPaymentInfo(db), teachingDays: await getTeachingDays(db) });
 
 settingsRoutes.get('/', async (c) => c.json(await settingsBody(c.env.DB)));
 
 // Chỉ cập nhật trường có trong body.
 settingsRoutes.put('/', async (c) => {
   const body = await readJson(c);
-  if (!('feePerSession' in body) && !('paymentInfo' in body)) throw badRequest('Không có thông tin nào để lưu.');
+  if (!('feePerSession' in body) && !('paymentInfo' in body) && !('teachingDays' in body)) throw badRequest('Không có thông tin nào để lưu.');
+  // Kiểm tra lịch trước khi ghi bất cứ trường nào
+  const days = 'teachingDays' in body ? parseTeachingDays(body.teachingDays) : undefined;
+  if (days === null) throw badRequest('Lịch dạy cố định không hợp lệ.');
   if ('feePerSession' in body) {
     const fee = body.feePerSession;
     if (typeof fee !== 'number' || !Number.isInteger(fee) || fee < 0 || fee > 100_000_000) {
@@ -90,5 +93,6 @@ settingsRoutes.put('/', async (c) => {
     }
     await setPaymentInfo(c.env.DB, body.paymentInfo.trim());
   }
+  if (days) await setTeachingDays(c.env.DB, days);
   return c.json(await settingsBody(c.env.DB));
 });

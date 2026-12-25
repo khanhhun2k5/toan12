@@ -2,17 +2,22 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { PencilSimple, Plus, Star, Trash, CalendarCheck } from '../../components/icons';
-import { validateSession, vnDate, vnMonth, type Session, type SessionInput } from '@toan12/shared';
+import { GearSix, PencilSimple, Plus, Star, Trash, CalendarCheck } from '../../components/icons';
+import { nearestTeachingDate, teachingOn, validateSession, vnDate, vnMonth, type TeachingDay, type Session, type SessionInput } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { useClearParams, useParamState } from '../../lib/hooks';
 import { Async, Button, EmptyState, ErrorState, Field, FormErrors, IconButton, ListSkeleton, Segmented, Select, TextArea, TextInput, cx } from '../../components/ui';
 import { ConfirmDialog, Dialog } from '../../components/Dialog';
-import { MonthPicker } from '../../components/MonthPicker';
+import { MonthPicker, PhoneMonth } from '../../components/MonthPicker';
 import { Page, Slicer } from '../../components/layout';
 import { SessionMonth } from '../../components/SessionMonth';
+import { DatePicker, TimeSelect } from '../../components/DatePicker';
+import { ScheduleForm, scheduleText, useSettings } from '../../features/schedule';
 import { useToast } from '../../components/Toast';
 import { SessionSheets } from './SessionSheets';
+
+type FormState = { edit: Session | null; preset?: Partial<SessionInput> };
+const COLORS = 6;
 
 export function Sessions() {
   const qc = useQueryClient();
@@ -22,7 +27,8 @@ export function Sessions() {
   const [student, setStudent] = useParamState('hs');
   const [status, setStatus] = useParamState('tt');
   const clear = useClearParams('hs', 'tt');
-  const [form, setForm] = useState<{ edit: Session | null } | null>(null);
+  const [form, setForm] = useState<FormState | null>(null);
+  const [editPlan, setEditPlan] = useState(false);
   const [del, setDel] = useState<Session | null>(null);
 
   // /t/sessions?new=1 mở sẵn form (lối tắt ở trang Tổng quan)
@@ -35,6 +41,13 @@ export function Sessions() {
 
   const q = useQuery({ queryKey: ['sessions', { studentId: '', month }], queryFn: () => api.sessions.list({ month }) });
   const all = q.data?.sessions ?? [];
+  const settings = useSettings();
+  const days = settings.data?.teachingDays;
+  // Màu theo danh sách mọi học sinh nên không đổi khi sang tháng khác
+  const students = useQuery({ queryKey: ['students'], queryFn: api.users.students });
+  const order = (students.data ?? []).map((s) => s.id).sort();
+  const colorOf = (id: string) => `var(--who-${(Math.max(0, order.indexOf(id)) % COLORS) + 1})`;
+  const add = (date: string, cancelled?: boolean) => setForm({ edit: null, preset: { date, startTime: (days && teachingOn(days, date)?.time) ?? null, status: cancelled ? 'cancelled' : 'done' } });
   const names = [...new Map(all.map((s) => [s.studentId, s.studentName]))];
   const remove = useMutation({
     mutationFn: (id: string) => api.sessions.remove(id),
@@ -62,12 +75,21 @@ export function Sessions() {
         onClear: clear,
         children: (
           <>
-            <MonthPicker month={month} onChange={setMonth} />
+            <div className="hidden fit:block">
+              <MonthPicker month={month} onChange={setMonth} />
+            </div>
+            <div className="grid gap-1">
+              <p className="text-xs font-semibold text-muted">Lịch cố định</p>
+              <Button variant="secondary" small className="!min-h-9 !justify-between !px-2 !text-[13px] pointer-coarse:!min-h-11" aria-label={`Đổi lịch dạy cố định, đang là ${scheduleText(days ?? [])}`} onClick={() => setEditPlan(true)}>
+                <span className="truncate">{days ? scheduleText(days) : '...'}</span>
+                <GearSix size={16} className="shrink-0 text-primary" aria-hidden />
+              </Button>
+            </div>
             <Slicer
               label="Học sinh"
               value={student}
               onChange={setStudent}
-              options={[{ value: '', label: 'Tất cả', count: all.length }, ...names.map(([id, name]) => ({ value: id, label: name, count: all.filter((s) => s.studentId === id).length }))]}
+              options={[{ value: '', label: 'Tất cả', count: all.length }, ...names.map(([id, name]) => ({ value: id, label: name, icon: <span className="size-2.5 shrink-0 rounded-full" style={{ background: colorOf(id) }} aria-hidden />, count: all.filter((s) => s.studentId === id).length }))]}
             />
             <Slicer
               label="Trạng thái"
@@ -83,20 +105,23 @@ export function Sessions() {
         ),
       }}
     >
+      <PhoneMonth month={month} onChange={setMonth} />
       <Async q={q} skeleton={<ListSkeleton rows={4} className="h-24" />}>
         {() => (
           <SessionMonth
             month={month}
             sessions={all.filter((s) => (!student || s.studentId === student) && (!status || s.status === status))}
             showStudent
+            colorOf={colorOf}
+            plan={days && { days, busy: new Set(all.map((s) => s.date)), onAdd: add }}
             empty={<EmptyState title="Tháng này chưa có buổi học" hint="Ghi buổi học sau mỗi buổi dạy để tính lương và báo phụ huynh." action={<Button onClick={() => setForm({ edit: null })}>Ghi buổi học</Button>} />}
             footer={(s) => <SessionSheets key={s.id} s={s} />}
             actions={(s) => (
               <>
-                <IconButton label="Sửa buổi học" className="!size-9" onClick={() => setForm({ edit: s })}>
+                <IconButton label="Sửa buổi học" className="!size-9 pointer-coarse:!size-11" onClick={() => setForm({ edit: s })}>
                   <PencilSimple size={18} aria-hidden />
                 </IconButton>
-                <IconButton label="Xoá buổi học" className="!size-9" onClick={() => setDel(s)}>
+                <IconButton label="Xoá buổi học" className="!size-9 pointer-coarse:!size-11" onClick={() => setDel(s)}>
                   <Trash size={18} aria-hidden />
                 </IconButton>
               </>
@@ -104,7 +129,10 @@ export function Sessions() {
           />
         )}
       </Async>
-      <SessionForm state={form} onClose={() => setForm(null)} />
+      <SessionForm state={form} days={days ?? []} onClose={() => setForm(null)} />
+      <Dialog open={editPlan} onClose={() => setEditPlan(false)} title="Lịch dạy cố định">
+        <ScheduleForm onSaved={() => setEditPlan(false)} />
+      </Dialog>
       <ConfirmDialog
         open={!!del}
         onClose={() => setDel(null)}
@@ -119,22 +147,25 @@ export function Sessions() {
   );
 }
 
-function blank(): SessionInput {
-  return { studentId: '', date: vnDate(), startTime: null, durationMin: 90, topic: '', content: '', tutorNote: '', rating: null, status: 'done' };
+/** Mặc định là ngày dạy gần nhất theo lịch cố định (hôm nay nếu hôm nay có dạy) */
+function blank(days: TeachingDay[]): SessionInput {
+  const date = nearestTeachingDate(days, vnDate(), -1) ?? vnDate();
+  return { studentId: '', date, startTime: teachingOn(days, date)?.time ?? null, durationMin: 90, topic: '', content: '', tutorNote: '', rating: null, status: 'done' };
 }
 
-function SessionForm({ state, onClose }: { state: { edit: Session | null } | null; onClose: () => void }) {
+function SessionForm({ state, days, onClose }: { state: FormState | null; days: TeachingDay[]; onClose: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   const students = useQuery({ queryKey: ['students'], queryFn: api.users.students, enabled: !!state });
-  const [f, setF] = useState<SessionInput>(blank());
+  const [f, setF] = useState<SessionInput>(() => blank(days));
   const [errors, setErrors] = useState<string[] | null>(null);
 
   useEffect(() => {
     if (!state) return;
     setErrors(null);
-    setF(state.edit ? { ...state.edit } : blank());
-  }, [state]);
+    setF(state.edit ? { ...state.edit } : { ...blank(days), ...state.preset });
+    // Lịch cố định tải xong sau khi mở form thì điền lại ngày mặc định
+  }, [state, days.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = useMutation({
     mutationFn: (v: SessionInput) => (state?.edit ? api.sessions.update(state.edit.id, v) : api.sessions.create(v)),
@@ -189,11 +220,11 @@ function SessionForm({ state, onClose }: { state: { edit: Session | null } | nul
             </Select>
           )}
         </Field>
-        <Field label="Ngày học">
-          <TextInput type="date" value={f.date} onChange={(e) => set('date', e.target.value)} />
+        <Field label="Ngày học" group>
+          <DatePicker label="Ngày học" value={f.date} onChange={(v) => set('date', v)} />
         </Field>
-        <Field label="Giờ bắt đầu">
-          <TextInput type="time" value={f.startTime ?? ''} onChange={(e) => set('startTime', e.target.value || null)} />
+        <Field label="Giờ bắt đầu" group>
+          <TimeSelect optional label="Giờ bắt đầu" value={f.startTime ?? ''} onChange={(v) => set('startTime', v || null)} />
         </Field>
         <Field label="Thời lượng (phút)">
           <TextInput type="number" min={15} max={600} step={15} value={f.durationMin} onChange={(e) => set('durationMin', Number(e.target.value))} />

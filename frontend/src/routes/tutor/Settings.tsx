@@ -6,6 +6,7 @@ import { api } from '../../lib/api';
 import { downloadText } from '../../lib/hooks';
 import { Async, Button, Card, Field, FormErrors, Skeleton, TextInput, TextArea } from '../../components/ui';
 import { Page } from '../../components/layout';
+import { ScheduleForm } from '../../features/schedule';
 import { useToast } from '../../components/Toast';
 
 export function Settings() {
@@ -14,9 +15,15 @@ export function Settings() {
       <div className="grid items-start gap-3 lg:grid-cols-3">
         <div className="grid gap-3">
           <FeeCard />
+          <PaymentInfoCard />
+        </div>
+        <div className="grid gap-3">
+          <Card>
+            <h2 className="mb-2 font-semibold">Lịch dạy cố định</h2>
+            <ScheduleForm />
+          </Card>
           <ExportCard />
         </div>
-        <PaymentInfoCard />
         <PasswordCard />
       </div>
     </Page>
@@ -52,14 +59,14 @@ function FeeCard() {
             }}
           >
             <Field label="Số tiền (đồng)" hint="Áp dụng cho các buổi ghi từ giờ. Buổi đã ghi giữ nguyên giá cũ.">
-              <TextInput type="number" min={0} step={1000} inputMode="numeric" value={fee ?? ''} onChange={(e) => setFee(e.target.value)} className="max-w-60" />
+              <span className="flex gap-2">
+                <TextInput type="number" min={0} step={1000} inputMode="numeric" value={fee ?? ''} onChange={(e) => setFee(e.target.value)} className="min-w-0 flex-1" />
+                <Button type="submit" small loading={save.isPending} disabled={!valid} className="shrink-0">
+                  Lưu đơn giá
+                </Button>
+              </span>
             </Field>
             <FormErrors error={save.error} />
-            <div>
-              <Button type="submit" loading={save.isPending} disabled={!valid}>
-                Lưu đơn giá
-              </Button>
-            </div>
           </form>
         )}
       </Async>
@@ -95,7 +102,7 @@ function PaymentInfoCard() {
             }}
           >
             <Field label="In ở cuối báo cáo học phí gửi phụ huynh" hint="Ví dụ: tên ngân hàng, số tài khoản, chủ tài khoản. Tối đa 500 ký tự.">
-              <TextArea rows={3} maxLength={500} value={info ?? ''} onChange={(e) => setInfo(e.target.value)} />
+              <TextArea rows={2} maxLength={500} value={info ?? ''} onChange={(e) => setInfo(e.target.value)} />
             </Field>
             <FormErrors error={save.error} />
             <div>
@@ -183,7 +190,7 @@ function ExportCard() {
   return (
     <Card>
       <h2 className="mb-1 font-semibold">Sao lưu câu hỏi</h2>
-      <p className="mb-2.5 text-sm text-muted">Tải toàn bộ câu hỏi về máy dưới dạng file ex_test (.tex). Hình TikZ được giữ nguyên mã gốc.</p>
+      <p className="mb-2.5 text-sm text-muted">Tải mọi câu hỏi về máy (ex_test, giữ mã TikZ).</p>
       <Button variant="secondary" onClick={() => void run()} loading={busy}>
         <DownloadSimple size={20} aria-hidden /> Xuất câu hỏi
       </Button>

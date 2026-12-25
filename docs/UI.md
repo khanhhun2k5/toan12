@@ -46,8 +46,20 @@ Token `nav`, `hero`, `focus` (thanh menu trên, khung hình trang đăng nhập,
 
 **Nguyên tắc: không phải cuộn trang.** Từ 1024px rộng và 540px cao trở lên (biến thể `fit:` trong `index.css`, hook `useNoScroll`), mọi thứ của một trang nằm trong một màn hình. Nhỏ hơn thì xếp dọc như điện thoại và danh sách vẫn chia trang.
 
+**Điện thoại** (biến thể `phone:`, ngược với `fit:`):
+
+- Đầu trang một dòng: tiêu đề, một nút chính, nút lọc 44px ở góc. Từ hai nút trở lên thành một hàng nút đều nhau.
+- Bộ lọc mở trong hộp trượt từ đáy (`SidePanel` dùng `Dialog`), có số bộ lọc đang bật. `panel.phone: false` khi trang đã có sẵn nội dung đó.
+- Trang soạn và trang xem từng câu dùng `stickyActions`: nút chính dính ở đáy, ngay trên thanh dưới (`--tabbar`).
+- Lịch buổi học thu gọn: mỗi buổi một chấm màu theo học sinh, bấm ngày để xem chi tiết. Tháng chọn ngay trong trang (`PhoneMonth`).
+- Danh sách: mỗi mục một thẻ một hàng; việc ít dùng (in, trình chiếu, xoá đề) nằm trong hộp mở từ nút ba chấm.
+- Hộp thoại dưới 640px trượt lên từ đáy, nút chia đều bề ngang, chừa vùng an toàn của máy.
+- Thanh dưới ẩn khi vai trò chỉ có một mục (phụ huynh).
+
 - `AppShell`: menu nằm ngang ở **trên cùng** (nền xanh đậm), có nút sáng/tối và đăng xuất. Điện thoại dùng thanh tab dưới.
-  - Gia sư: Trang chủ, Ra đề nhanh, Câu hỏi, Đề, Bài đã giao, Buổi học, Học sinh, Lương, Cài đặt.
+  - Gia sư: Trang chủ, Buổi học, Bài tập (nhóm xổ xuống: Ra đề nhanh, Bài đã giao, Đề, Câu hỏi), Học sinh, Lương; Cài đặt là icon góc phải. Điện thoại: 4 mục đầu và Thêm.
+- Ngày giờ luôn viết `dd/MM/yyyy HH:mm` (24 giờ, giờ Việt Nam) qua `lib/format.ts`. Chọn ngày bằng `DatePicker`, chọn giờ bằng `TimeSelect` (tuần bắt đầu từ T2); không dùng `<input type="date|time|datetime-local">`.
+- Lịch buổi học (`SessionMonth`): cột của thứ có dạy rộng hơn, mỗi học sinh một màu kèm tên, ngày trong lịch cố định hiện "Lịch dạy" hoặc "Chưa ghi" (14 ngày gần đây).
   - Học sinh: Trang chủ, Bài tập, Kết quả.
   - Phụ huynh: Con của tôi (nếu 1 con thì vào thẳng trang của con).
 - `Page` (`components/layout.tsx`): dải **bên trái** chứa bộ lọc (`Slicer`, `PanelField`), thu nhỏ / mở rộng được và nhớ lựa chọn; tiêu đề, tab, nút hành động trên một dòng; phần còn lại là nội dung.

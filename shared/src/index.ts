@@ -7,3 +7,4 @@ export * from './money';
 export * from './validate';
 export * from './search';
 export * from './analytics';
+export * from './schedule';
