@@ -164,6 +164,17 @@ body {
     linear-gradient(115deg, var(--hero-a), var(--hero-b));
 }
 
+/* Đồ thị ở trang đăng nhập: vẽ một lần khi mở trang */
+.draw-curve {
+  stroke-dasharray: 1;
+  animation: draw-curve 1.1s ease-out both;
+}
+@keyframes draw-curve {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
 /* Bộ khung xương (skeleton) */
 .skeleton {
   background: linear-gradient(90deg, var(--line) 25%, color-mix(in srgb, var(--line) 50%, var(--surface)) 50%, var(--line) 75%);

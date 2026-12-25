@@ -114,7 +114,8 @@ Quy ước số: mục tiêu 8 điểm; chủ đề dưới 3 câu không kết 
 ## 6. Trang
 
 ### Chung
-- `/login`: bố cục chia đôi (desktop): trái là form (tên đăng nhập, mật khẩu, nút "Đăng nhập"), phải là hình đồ thị SVG vẽ tại chỗ (không tải ảnh ngoài). Mobile chỉ form.
+- `/login` (`features/auth/AuthLayout.tsx`): chia đôi trên máy tính. Trái: logo, nút sáng/tối, form, chỉ dẫn khi quên mật khẩu. Phải: câu hỏi mẫu vẽ tại chỗ (không tải ảnh ngoài) và việc của từng vai trò. Điện thoại: thanh trên cùng màu với ứng dụng, chỉ có form.
+  Ô nhập dùng `AuthInput`: icon ở đầu, nút hiện / ẩn mật khẩu, báo Caps Lock. Đăng nhập sai thì bôi đen mật khẩu để gõ lại.
 - `/setup`: tạo tài khoản gia sư lần đầu (mã thiết lập, tên đăng nhập, mật khẩu, tên hiển thị). Nếu `needsSetup=false` → chuyển `/login`.
 - `/` → chuyển theo vai trò: `/t`, `/s`, `/p`.
 
