@@ -1,19 +1,19 @@
 // Bộ component giao diện cơ bản (theo UI.md: bo góc thẻ 16px, nút/input 12px, chip tròn).
-import { useEffect, useRef, type ButtonHTMLAttributes, type KeyboardEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type KeyboardEvent, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Link } from 'react-router';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { CaretLeft, CaretRight, CircleNotch, WarningCircle, Tray } from '@phosphor-icons/react';
+import { ArrowDown, ArrowUp, CircleNotch, Info, Minus, WarningCircle, Tray, type Icon } from './icons';
 
 export function cx(...a: (string | false | null | undefined)[]): string {
   return a.filter(Boolean).join(' ');
 }
 
-export const CARD_SHADOW = 'shadow-[0_1px_2px_rgb(15_27_51/0.06),0_8px_24px_-12px_rgb(31_95_214/0.18)]';
+export const CARD_SHADOW = 'shadow-[0_1px_2px_rgb(15_27_51/0.08),0_10px_28px_-12px_rgb(20_38_79/0.28)]';
 
 // ---------- Thẻ ----------
 export function Card({ className, children, raised = true, ...rest }: { className?: string; children: ReactNode; raised?: boolean } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cx('rounded-2xl border border-line bg-surface p-4 md:p-5', raised && CARD_SHADOW, className)} {...rest}>
+    <div className={cx('rounded-2xl border border-line bg-surface p-4 fit:p-3.5', raised && CARD_SHADOW, className)} {...rest}>
       {children}
     </div>
   );
@@ -89,7 +89,7 @@ export function IconButton({ label, className, children, ...rest }: { label: str
 export function Field({ label, error, hint, children, className, group }: { label: string; error?: string | null; hint?: string; children: ReactNode; className?: string; group?: boolean }) {
   const body = (
     <>
-      <span className="mb-1.5 block text-sm font-medium text-ink">{label}</span>
+      <span className="mb-1.5 block text-sm font-medium text-ink fit:mb-1">{label}</span>
       {children}
       {hint && !error && <span className="mt-1 block text-sm text-muted">{hint}</span>}
       {error && (
@@ -108,7 +108,7 @@ export function Field({ label, error, hint, children, className, group }: { labe
   );
 }
 
-const INPUT = 'w-full rounded-xl border border-control bg-surface px-3.5 min-h-11 text-base text-ink placeholder:text-muted transition focus-visible:border-primary disabled:opacity-60';
+const INPUT = 'w-full rounded-xl border border-control bg-surface px-3.5 min-h-11 text-base text-ink fit:min-h-10 fit:text-[15px] placeholder:text-muted transition focus-visible:border-primary disabled:opacity-60';
 export function TextInput({ className, invalid, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean }) {
   return <input className={cx(INPUT, invalid && 'border-bad', className)} aria-invalid={invalid || undefined} {...rest} />;
 }
@@ -124,7 +124,7 @@ export function Select({ className, children, ...rest }: SelectHTMLAttributes<HT
 }
 
 /** Mũi tên / Home / End trong nhóm radio hoặc tab: chuyển focus và chọn luôn (mẫu WAI-ARIA). */
-function rovingKeys(e: KeyboardEvent<HTMLElement>, count: number, current: number, pick: (i: number) => void) {
+export function rovingKeys(e: KeyboardEvent<HTMLElement>, count: number, current: number, pick: (i: number) => void) {
   const step: Record<string, number> = { ArrowRight: current + 1, ArrowDown: current + 1, ArrowLeft: current - 1, ArrowUp: current - 1, Home: 0, End: count - 1 };
   const to = step[e.key];
   if (to === undefined || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -171,7 +171,7 @@ export function FilterChip({ active, onClick, children }: { active: boolean; onC
       aria-pressed={active}
       onClick={onClick}
       className={cx(
-        'min-h-10 rounded-full border px-3.5 pointer-coarse:min-h-11 text-sm font-medium transition active:scale-[0.98]',
+        'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 pointer-coarse:min-h-11 text-sm font-medium transition active:scale-[0.98]',
         active ? 'border-primary bg-primary-soft text-primary' : 'border-control bg-surface text-muted hover:text-ink',
       )}
     >
@@ -189,7 +189,7 @@ export function Chip({ tone = 'muted', children, className }: { tone?: 'muted' |
     warn: 'bg-warn-soft text-warn border-transparent',
     reward: 'bg-reward/20 text-ink border-transparent',
   };
-  return <span className={cx('inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold', tones[tone], className)}>{children}</span>;
+  return <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold', tones[tone], className)}>{children}</span>;
 }
 
 /** Công tắc bật/tắt */
@@ -224,7 +224,7 @@ export function ListSkeleton({ rows = 4, className = 'h-20' }: { rows?: number; 
 }
 export function PageSkeleton() {
   return (
-    <div className="grid gap-4" role="status" aria-label="Đang tải">
+    <div className="grid grid-cols-1 gap-4 p-4" role="status" aria-label="Đang tải">
       <Skeleton className="h-9 w-64" />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
@@ -238,8 +238,8 @@ export function PageSkeleton() {
 
 export function EmptyState({ icon, title, hint, action }: { icon?: ReactNode; title: string; hint?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line px-6 py-10 text-center">
-      <div className="text-muted">{icon ?? <Tray size={40} aria-hidden />}</div>
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line px-6 py-10 text-center fit:py-6">
+      <div className="flex size-16 items-center justify-center rounded-2xl bg-primary-soft text-primary">{icon ?? <Tray size={34} aria-hidden />}</div>
       <p className="text-lg font-semibold">{title}</p>
       {hint && <p className="max-w-md text-muted">{hint}</p>}
       {action}
@@ -269,36 +269,121 @@ export function Async<T>({ q, skeleton, isEmpty, empty, children }: { q: UseQuer
   return <>{children(q.data)}</>;
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
-  useEffect(() => {
-    document.title = `${title} | Toán 12`;
-  }, [title]);
+type Tone = 'primary' | 'good' | 'bad' | 'warn' | 'reward' | 'muted';
+const TILE: Record<Tone, string> = {
+  primary: 'bg-primary-soft text-primary',
+  good: 'bg-good-soft text-good',
+  bad: 'bg-bad-soft text-bad',
+  warn: 'bg-warn-soft text-warn',
+  reward: 'bg-reward/25 text-warn',
+  muted: 'bg-bg text-muted',
+};
+/** Icon trong ô màu nhạt: dấu hiệu nhận mục trước khi đọc chữ */
+export function IconTile({ icon: I, tone = 'primary', large }: { icon: Icon; tone?: Tone; large?: boolean }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{title}</h1>
-        {subtitle && <p className="mt-1 text-muted">{subtitle}</p>}
+    <span className={cx('inline-flex shrink-0 items-center justify-center rounded-xl', large ? 'size-12' : 'size-10', TILE[tone])}>
+      <I size={large ? 28 : 22} aria-hidden />
+    </span>
+  );
+}
+
+export function SectionTitle({ icon: I, children, id, info, action }: { icon: Icon; children: ReactNode; id?: string; info?: string; action?: ReactNode }) {
+  return (
+    <div className="mb-3 flex min-h-7 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 fit:mb-1.5">
+      <div className="flex items-center gap-2">
+        <I size={20} className="text-primary" aria-hidden />
+        <h2 id={id} className="text-base font-semibold">
+          {children}
+        </h2>
+        {info && <InfoTip text={info} />}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {action}
     </div>
   );
 }
 
-export function Stat({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: string; tone?: 'bad' | 'good' | 'warn' }) {
+/** Nút (i): bấm để xem cách tính. Đóng bằng Esc hoặc bấm ra ngoài. */
+export function InfoTip({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
   return (
-    <Card className="!p-4">
-      <p className="text-sm text-muted">{label}</p>
-      <p className={cx('mt-1 text-2xl font-bold tnum', tone === 'bad' && 'text-bad', tone === 'good' && 'text-good', tone === 'warn' && 'text-warn')}>{value}</p>
-      {hint && <p className="mt-0.5 text-sm text-muted">{hint}</p>}
+    <span className="relative inline-flex" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+      <button type="button" aria-label="Cách tính" aria-expanded={open} aria-describedby={open ? id : undefined} onClick={() => setOpen(!open)} onBlur={() => setOpen(false)} className="inline-flex size-7 items-center justify-center rounded-full text-muted hover:bg-primary-soft hover:text-primary -my-1 pointer-coarse:size-11">
+        <Info size={18} aria-hidden />
+      </button>
+      {open && (
+        <span id={id} role="tooltip" className="absolute left-1/2 top-full z-30 mt-1 w-64 max-w-[70vw] -translate-x-1/2 rounded-xl border border-line bg-surface p-3 text-left text-sm font-normal leading-relaxed text-ink shadow-lg">
+          {text}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Mức thay đổi so với kỳ trước: mũi tên + số, không chỉ dựa vào màu */
+export function Delta({ value, text, goodWhenUp = true }: { value: number; text: string; goodWhenUp?: boolean }) {
+  const flat = value === 0;
+  const I = flat ? Minus : value > 0 ? ArrowUp : ArrowDown;
+  return (
+    <span className={cx('inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-sm font-semibold tnum', flat ? 'bg-bg text-muted' : value > 0 === goodWhenUp ? 'bg-good-soft text-good' : 'bg-bad-soft text-bad')}>
+      <I size={15} weight="bold" aria-hidden />
+      <span className="sr-only">{flat ? 'Không đổi' : value > 0 ? 'Tăng' : 'Giảm'}</span>
+      {text}
+    </span>
+  );
+}
+
+/** Thẻ số liệu một hàng: icon, nhãn, số lớn, thay đổi; hình nhỏ nằm bên phải */
+export function Stat({ label, value, unit, hint, tone, icon, delta, info, children }: { label: string; value: ReactNode; unit?: string; hint?: string; tone?: 'bad' | 'good' | 'warn'; icon?: Icon; delta?: ReactNode; info?: string; children?: ReactNode }) {
+  return (
+    <Card className="flex min-w-0 items-center gap-3 !px-3.5 !py-2.5">
+      {icon && (
+        <span className="hidden sm:inline-flex">
+          <IconTile icon={icon} tone={tone ?? 'primary'} />
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1">
+          <p className="text-[13px] font-medium leading-tight text-muted fit:truncate">{label}</p>
+          {info && <InfoTip text={info} />}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <p className={cx('whitespace-nowrap text-2xl font-bold leading-tight tnum', tone === 'bad' && 'text-bad')}>
+            {value}
+            {unit && <span className="text-base font-semibold text-muted">{unit}</span>}
+          </p>
+          {delta}
+        </div>
+        {hint && <p className="text-xs text-muted fit:truncate short:hidden">{hint}</p>}
+      </div>
+      {children && <div className="hidden w-24 shrink-0 min-[1700px]:block">{children}</div>}
     </Card>
   );
 }
 
+/** Vòng điểm nhỏ: cung tròn theo thang 10, số ở giữa */
+export function ScoreRing({ score, size = 48 }: { score: number; size?: number }) {
+  const c = 2 * Math.PI * 20;
+  const tone = score >= 8 ? 'text-good' : score < 5 ? 'text-bad' : 'text-primary';
+  const label = score.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+  return (
+    <span role="img" aria-label={`${label} điểm`} className={cx('relative inline-flex shrink-0 items-center justify-center', tone)} style={{ width: size, height: size }}>
+      <svg viewBox="0 0 48 48" className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle cx="24" cy="24" r="20" fill="none" className="stroke-line" strokeWidth="4" />
+        <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${(score / 10) * c} ${c}`} />
+      </svg>
+      <span className="text-sm font-bold text-ink tnum" aria-hidden>
+        {label}
+      </span>
+    </span>
+  );
+}
+
 /** Danh sách tab */
-export function Tabs<T extends string>({ value, onChange, tabs, label }: { value: T; onChange: (v: T) => void; tabs: readonly { value: T; label: string }[]; label?: string }) {
+export function Tabs<T extends string>({ value, onChange, tabs, label }: { value: T; onChange: (v: T) => void; tabs: readonly { value: T; label: string; icon?: Icon }[]; label?: string }) {
   const at = tabs.findIndex((t) => t.value === value);
   return (
-    <div role="tablist" aria-label={label} onKeyDown={(e) => rovingKeys(e, tabs.length, at, (i) => onChange(tabs[i]!.value))} className="mb-4 flex overflow-x-auto border-b border-line sm:gap-1">
+    <div role="tablist" aria-label={label} onKeyDown={(e) => rovingKeys(e, tabs.length, at, (i) => onChange(tabs[i]!.value))} className="flex overflow-x-auto border-b border-line fit:border-0">
       {tabs.map((t) => (
         <button
           key={t.value}
@@ -308,32 +393,17 @@ export function Tabs<T extends string>({ value, onChange, tabs, label }: { value
           tabIndex={t.value === value ? 0 : -1}
           onClick={() => onChange(t.value)}
           className={cx(
-            '-mb-px min-h-11 flex-1 whitespace-nowrap border-b-2 px-1.5 text-sm font-semibold transition sm:flex-none sm:px-4 sm:text-base',
+            '-mb-px min-h-11 flex-1 whitespace-nowrap border-b-2 px-1.5 text-sm font-semibold transition sm:flex-none sm:px-3.5 fit:mb-0 fit:min-h-10',
             t.value === value ? 'border-primary text-primary' : 'border-transparent text-muted hover:text-ink',
           )}
         >
-          {t.label}
+          <span className="inline-flex flex-col items-center justify-center gap-0.5 sm:flex-row sm:gap-2">
+            {t.icon && <t.icon size={20} aria-hidden />}
+            {t.label}
+          </span>
         </button>
       ))}
     </div>
-  );
-}
-
-export function Pagination({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (p: number) => void }) {
-  const pages = Math.max(1, Math.ceil(total / pageSize));
-  if (pages <= 1) return null;
-  return (
-    <nav aria-label="Phân trang" className="mt-4 flex items-center justify-center gap-3">
-      <Button variant="secondary" small disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Trang trước">
-        <CaretLeft size={16} aria-hidden />
-      </Button>
-      <span className="text-sm text-muted tnum">
-        Trang {page} / {pages}
-      </span>
-      <Button variant="secondary" small disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="Trang sau">
-        <CaretRight size={16} aria-hidden />
-      </Button>
-    </nav>
   );
 }
 

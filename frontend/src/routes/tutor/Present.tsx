@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, CornersOut, Eye, EyeSlash, Lightbulb, Pause, Play, Timer, X } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowRight, CornersOut, Eye, EyeSlash, Lightbulb, Pause, Play, Timer, X } from '../../components/icons';
 import { api } from '../../lib/api';
 import { fmtClock } from '../../lib/format';
 import { usePrefersReducedMotion } from '../../lib/hooks';

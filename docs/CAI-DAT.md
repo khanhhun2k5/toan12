@@ -14,6 +14,8 @@ npm run dev:web      # http://localhost:5173 (proxy /api sang 8787)
 
 Mở `http://localhost:5173/setup`, nhập `SETUP_TOKEN` để tạo tài khoản gia sư. Gia sư tạo tài khoản học sinh, phụ huynh trong mục **Học sinh**.
 
+**Xem thử với dữ liệu mẫu:** `npm run demo`, mở http://localhost:8788. Tài khoản `giasu`, `hoaian`, `quocbinh`, `minhchi`, `tiendung`, `phuhuynh`, mật khẩu `matkhau123`. Dữ liệu mẫu nằm ở database riêng (`backend/.wrangler/demo`), không đụng dữ liệu thật. Tạo lại từ đầu: `npm run demo -- --reset`.
+
 Kiểm tra: `npm test`, `npm run typecheck`, `npm run build`.
 
 ## Đưa lên Cloudflare (miễn phí)
@@ -31,6 +33,8 @@ npm run deploy                         # build frontend, áp migration, deploy W
 ```
 
 Sao lưu: D1 tự giữ lịch sử 7 ngày (`wrangler d1 time-travel`); nên xuất câu hỏi ra file `.tex` trong **Cài đặt** mỗi tháng.
+
+`wrangler d1 export` không chạy được với database này vì có bảng tìm kiếm FTS5 (`questions_fts`). Muốn sao lưu đầy đủ: đọc từng bảng bằng `wrangler d1 execute --remote --json`, bỏ các bảng `questions_fts*`, khi khôi phục thì chạy lại `INSERT INTO questions_fts(questions_fts) VALUES('rebuild')`.
 
 ## Bật AI sinh câu hỏi (Google Gemini, tuỳ chọn)
 

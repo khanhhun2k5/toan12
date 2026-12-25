@@ -1,35 +1,46 @@
-// Trang chủ, danh sách bài tập, thống kê của học sinh.
-import { Link } from 'react-router';
+// Trang chủ, danh sách bài tập, thống kê của học sinh. Mỗi trang gọn trong một màn hình.
 import { useQuery } from '@tanstack/react-query';
-import { Clock, PlayCircle } from '@phosphor-icons/react';
+import { ChartLineUp, CheckCircle, Clock, Fire, Heart, House, ListChecks, Medal, Notebook, PlayCircle, Star } from '../../components/icons';
 import type { Assignment } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
-import { dueText, firstName, greeting } from '../../lib/format';
-import { Async, Card, Chip, EmptyState, LinkButton, ListSkeleton, PageHeader, cx } from '../../components/ui';
+import { dueText, firstName, fmtDateShort, fmtScore, greeting } from '../../lib/format';
+import { Async, Card, Chip, EmptyState, IconTile, LinkButton, ListSkeleton, SectionTitle, Stat, cx } from '../../components/ui';
 import { StatusChip } from '../../components/badges';
-import { BadgesCard, Charts, PraisesCard, ProgressCard } from '../../components/StudentInsights';
-import { AssignmentRow } from '../../components/lists';
+import { LearningDashboard, LearningFilters, useLearningFilters } from '../../features/learning/LearningDashboard';
+import { Fit, Page } from '../../components/layout';
+import { BadgeGrid, PraiseList } from '../../components/Rewards';
+import { AssignmentFilters, AssignmentRow, useAssignmentFilters } from '../../components/lists';
 
 const TODO = new Set(['pending', 'in_progress', 'overdue']);
+const useMine = () => useQuery({ queryKey: ['assignments', {}], queryFn: () => api.assignments.list() });
+const byDue = (x: Assignment, y: Assignment) => (x.dueAt ? Date.parse(x.dueAt) : Infinity) - (y.dueAt ? Date.parse(y.dueAt) : Infinity);
 
-function TodoCard({ a }: { a: Assignment }) {
+/** roomy: có thêm dòng lời nhắn của thầy/cô (trang chủ) */
+function TodoCard({ a, roomy }: { a: Assignment; roomy?: boolean }) {
   const ms = a.dueAt ? Date.parse(a.dueAt) - Date.now() : null;
   const soon = ms !== null && ms > 0 && ms < 24 * 3600 * 1000;
+  const note = [a.oralReview && 'Đầu buổi sau, em sẽ giải thích cách làm một câu trong bài.', a.note && `Lời nhắn: ${a.note}`].filter(Boolean).join(' ');
   return (
-    <Card raised={false} className={cx('flex flex-wrap items-center justify-between gap-3 !p-3.5', soon && 'border-warn')}>
-      <div className="min-w-0">
-        <p className="truncate text-lg font-semibold">{a.examTitle}</p>
-        <p className={cx('flex items-center gap-1.5 text-sm', soon ? 'font-semibold text-warn' : a.status === 'overdue' ? 'text-bad' : 'text-muted')}>
-          <Clock size={16} aria-hidden /> {dueText(a.dueAt)}
+    <Card raised={false} className={cx('flex flex-wrap items-center gap-3 !p-3 fit:flex-nowrap fit:!py-0', roomy ? 'fit:h-19' : 'fit:h-15', soon && 'border-warn')}>
+      <IconTile icon={Notebook} tone={a.status === 'overdue' ? 'bad' : soon ? 'warn' : 'primary'} />
+      <div className="min-w-0 flex-1 basis-40 leading-snug fit:basis-0">
+        <p className="truncate font-semibold" title={a.examTitle}>
+          {a.examTitle}
         </p>
-        {a.oralReview && <p className="mt-1 text-sm font-medium">Đầu buổi sau, em sẽ giải thích cách làm một câu trong bài.</p>}
-        {a.note && <p className="mt-1 text-sm text-muted">Lời nhắn: {a.note}</p>}
+        <p className={cx('flex items-center gap-1.5 text-[13px]', soon ? 'font-semibold text-warn' : a.status === 'overdue' ? 'text-bad' : 'text-muted')}>
+          <Clock size={15} className="shrink-0" aria-hidden /> <span className="truncate">{dueText(a.dueAt)}</span>
+        </p>
+        {roomy && note && (
+          <p className="text-[13px] text-muted fit:truncate" title={note}>
+            {note}
+          </p>
+        )}
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 fit:shrink-0">
         {a.paused ? <Chip>Đang tạm dừng</Chip> : <StatusChip status={a.status} />}
-        <LinkButton to={`/s/do/${a.id}`} variant="primary">
-          <PlayCircle size={20} weight="fill" aria-hidden /> {a.status === 'in_progress' ? 'Làm tiếp' : 'Làm bài'}
+        <LinkButton small to={`/s/do/${a.id}`} variant="primary" aria-label={`${a.status === 'in_progress' ? 'Làm tiếp' : 'Làm bài'} ${a.examTitle}`}>
+          <PlayCircle size={18} weight="fill" aria-hidden /> {a.status === 'in_progress' ? 'Làm tiếp' : 'Làm bài'}
         </LinkButton>
       </div>
     </Card>
@@ -39,92 +50,108 @@ function TodoCard({ a }: { a: Assignment }) {
 export function StudentHome() {
   const { user } = useAuth();
   const id = user!.id;
-  const as = useQuery({ queryKey: ['assignments', {}], queryFn: () => api.assignments.list() });
+  const as = useMine();
+  const pr = useQuery({ queryKey: ['progress', id], queryFn: () => api.progress(id) });
+  const list = as.data?.assignments ?? [];
+  const todo = list.filter((a) => TODO.has(a.status)).sort(byDue);
+  const last = list.filter((a) => a.score10 !== null && a.submittedAt).sort((a, b) => b.submittedAt!.localeCompare(a.submittedAt!))[0];
+  const p = pr.data;
   return (
-    <div className="grid gap-5">
-      <PageHeader title={`${greeting()}, ${firstName(user!.displayName)}`} subtitle="Hôm nay mình làm gì nhỉ?" />
-      <ProgressCard studentId={id} />
-      <section aria-labelledby="todo">
-        <h2 id="todo" className="mb-3 text-lg font-semibold">
-          Bài cần làm
-        </h2>
-        <Async
-          q={as}
-          skeleton={<ListSkeleton rows={2} className="h-20" />}
-          isEmpty={(d) => !d.assignments.some((a) => TODO.has(a.status))}
-          empty={<EmptyState title="Em đã làm hết bài rồi" hint="Khi thầy/cô giao bài mới, bài sẽ hiện ở đây." />}
-        >
-          {(d) => (
-            <div className="grid gap-2.5">
-              {d.assignments
-                .filter((a) => TODO.has(a.status))
-                .sort((x, y) => (x.dueAt ? Date.parse(x.dueAt) : Infinity) - (y.dueAt ? Date.parse(y.dueAt) : Infinity))
-                .map((a) => (
-                  <TodoCard key={a.id} a={a} />
-                ))}
-            </div>
-          )}
-        </Async>
-      </section>
-      <PraisesCardLatest studentId={id} />
-      <BadgesCard studentId={id} />
-    </div>
+    <Page
+      icon={House}
+      title={`${greeting()}, ${firstName(user!.displayName)}`}
+      actions={
+        <>
+          <LinkButton small to="/s/stats">
+            <ChartLineUp size={18} aria-hidden /> Kết quả học tập
+          </LinkButton>
+          <LinkButton small to="/s/assignments">
+            <ListChecks size={18} aria-hidden /> Tất cả bài tập
+          </LinkButton>
+        </>
+      }
+    >
+      <div className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat icon={ListChecks} label="Bài cần làm" value={as.data ? todo.length : '...'} hint={as.data && !todo.length ? 'Em đã làm hết bài rồi' : todo[0]?.dueAt ? dueText(todo[0].dueAt) : undefined} />
+        <Stat icon={CheckCircle} label="Điểm bài gần nhất" value={last ? fmtScore(last.score10) : 'Chưa có'} unit={last ? '/10' : undefined} hint={last ? `Nộp ngày ${fmtDateShort(last.submittedAt)}` : undefined} />
+        <Stat icon={Fire} label="Chuỗi nộp đúng hạn" value={p?.streak ?? '...'} unit=" bài" hint={p && !p.streak ? 'Nộp đúng hạn để bắt đầu chuỗi' : undefined} />
+        <Stat icon={Star} label="Cấp độ" value={p?.level ?? '...'} hint={p ? `${p.xp} XP, còn ${p.xpToNext} XP lên cấp` : undefined} />
+      </div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,1fr)_360px]">
+        <Card className="flex min-w-0 flex-col fit:min-h-0">
+          <SectionTitle icon={ListChecks}>Bài cần làm</SectionTitle>
+          <Async
+            q={as}
+            skeleton={<ListSkeleton rows={2} className="h-16" />}
+            isEmpty={() => !todo.length}
+            empty={<EmptyState icon={<CheckCircle size={34} aria-hidden />} title="Em đã làm hết bài rồi" hint="Khi thầy/cô giao bài mới, bài sẽ hiện ở đây." />}
+          >
+            {() => (
+              <Fit items={todo} row={76} gap={8} mobile={6} unit="bài">
+                {(slice) => (
+                  <div className="grid gap-2">
+                    {slice.map((a) => (
+                      <TodoCard key={a.id} a={a} roomy />
+                    ))}
+                  </div>
+                )}
+              </Fit>
+            )}
+          </Async>
+        </Card>
+        <div className="flex min-w-0 flex-col gap-3 fit:min-h-0">
+          <Async q={pr} skeleton={<ListSkeleton rows={2} className="h-32" />}>
+            {(d) => (
+              <>
+                <Card className="shrink-0">
+                  <SectionTitle icon={Medal}>{`Huy hiệu (${d.badges.length})`}</SectionTitle>
+                  <BadgeGrid earned={d.badges} compact />
+                </Card>
+                <Card className="flex min-w-0 flex-col fit:min-h-0 fit:flex-1">
+                  <SectionTitle icon={Heart}>Lời khen của thầy/cô</SectionTitle>
+                  <PraiseList praises={d.praises} />
+                </Card>
+              </>
+            )}
+          </Async>
+        </div>
+      </div>
+    </Page>
   );
 }
 
-function PraisesCardLatest({ studentId }: { studentId: string }) {
-  return <PraisesCard studentId={studentId} title="Lời khen mới nhất của thầy/cô" />;
-}
-
 export function Assignments() {
-  const q = useQuery({ queryKey: ['assignments', {}], queryFn: () => api.assignments.list() });
+  const q = useMine();
+  const f = useAssignmentFilters();
   return (
-    <div>
-      <PageHeader title="Bài tập" subtitle="Tất cả bài thầy/cô đã giao." />
-      <Async q={q} skeleton={<ListSkeleton rows={4} className="h-16" />} isEmpty={(d) => d.assignments.length === 0} empty={<EmptyState title="Chưa có bài nào" hint="Khi thầy/cô giao bài, bài sẽ hiện ở đây." />}>
-        {(d) => (
-          <div className="grid gap-2.5">
-            {d.assignments.map((a) =>
-              TODO.has(a.status) ? (
-                <TodoCard key={a.id} a={a} />
-              ) : (
-                <AssignmentRow key={a.id} a={a} viewTo={a.attemptId ? `/s/result/${a.attemptId}` : null} />
-              ),
-            )}
-          </div>
-        )}
+    <Page icon={ListChecks} title="Bài tập" panel={{ active: f.active, onClear: f.clear, children: <AssignmentFilters list={q.data?.assignments ?? []} /> }}>
+      <Async q={q} skeleton={<ListSkeleton rows={5} className="h-14" />} isEmpty={(d) => d.assignments.length === 0} empty={<EmptyState title="Chưa có bài nào" hint="Khi thầy/cô giao bài, bài sẽ hiện ở đây." />}>
+        {(d) => {
+          const list = f.apply(d.assignments);
+          if (!list.length) return <EmptyState title="Không có bài nào khớp bộ lọc" hint="Chọn trạng thái hoặc loại bài khác." />;
+          const sorted = [...list.filter((a) => TODO.has(a.status)).sort(byDue), ...list.filter((a) => !TODO.has(a.status))];
+          return (
+            <Fit items={sorted} row={60} gap={8} minCol={520} resetKey={f.kind + f.status} unit="bài">
+              {(slice, { cols }) => (
+                <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+                  {slice.map((a) => (TODO.has(a.status) ? <TodoCard key={a.id} a={a} /> : <AssignmentRow key={a.id} a={a} viewTo={a.attemptId ? `/s/result/${a.attemptId}` : null} />))}
+                </div>
+              )}
+            </Fit>
+          );
+        }}
       </Async>
-    </div>
+    </Page>
   );
 }
 
 export function StudentStatsPage() {
   const { user } = useAuth();
   const id = user!.id;
-  const q = useQuery({ queryKey: ['assignments', {}], queryFn: () => api.assignments.list() });
+  const f = useLearningFilters();
   return (
-    <div className="grid gap-5">
-      <PageHeader title="Thống kê của em" subtitle="Điểm, dạng câu và chủ đề cần ôn." />
-      <Charts studentId={id} />
-      <section aria-labelledby="hist">
-        <h2 id="hist" className="mb-3 text-lg font-semibold">
-          Lịch sử bài
-        </h2>
-        <Async q={q} skeleton={<ListSkeleton rows={3} className="h-16" />} isEmpty={(d) => !d.assignments.some((a) => a.attemptId)} empty={<EmptyState title="Chưa có bài nào được nộp" hint="Nộp bài đầu tiên để bắt đầu lịch sử." />}>
-          {(d) => (
-            <div className="grid gap-2.5">
-              {d.assignments
-                .filter((a) => a.attemptId && (a.status === 'submitted' || a.status === 'late'))
-                .map((a) => (
-                  <AssignmentRow key={a.id} a={a} viewTo={`/s/result/${a.attemptId}`} />
-                ))}
-            </div>
-          )}
-        </Async>
-      </section>
-      <p className="text-sm text-muted">
-        <Chip>Mẹo</Chip> Xem biểu đồ chủ đề để biết nên ôn phần nào trước. <Link to="/s/assignments" className="font-semibold text-primary hover:underline">Về danh sách bài tập</Link>
-      </p>
-    </div>
+    <Page icon={ChartLineUp} title="Kết quả học tập" panel={{ active: f.active, onClear: f.clear, children: <LearningFilters studentId={id} /> }}>
+      <LearningDashboard studentId={id} viewer="student" resultPath={(a) => `/s/result/${a}`} />
+    </Page>
   );
 }

@@ -1,31 +1,33 @@
-// Theo dõi bài đã giao (về nhà và trên lớp): lọc theo học sinh / trạng thái / loại, thanh tổng hợp bấm để lọc.
+// Theo dõi bài đã giao (về nhà và trên lớp): bộ lọc ở dải trái, bảng tự chia trang cho vừa màn hình.
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarBlank, PauseCircle, ShieldWarning, Trash } from '@phosphor-icons/react';
-import { STATUS_LABELS, type Assignment, type AssignmentKind, type AssignmentStatus } from '@toan12/shared';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CalendarBlank, Lightning, PauseCircle, ShieldWarning, Trash, ClipboardText } from '../../components/icons';
+import type { Assignment } from '@toan12/shared';
 import { api } from '../../lib/api';
-import { fmtDateTime, fmtScore, fromLocalInput, toLocalInput } from '../../lib/format';
-import { Async, Button, Card, Chip, EmptyState, FilterChip, FormErrors, IconButton, LinkButton, ListSkeleton, PageHeader, Select, cx } from '../../components/ui';
+import { fmtDateTime, fromLocalInput, toLocalInput } from '../../lib/format';
+import { Async, Button, Card, Chip, EmptyState, FormErrors, IconButton, LinkButton, ListSkeleton, ScoreRing, Select, cx } from '../../components/ui';
 import { ConfirmDialog, Dialog } from '../../components/Dialog';
 import { CheckRow, DueField, dueError } from '../../features/assign/AssignFields';
 import { StatusChip } from '../../components/badges';
+import { Fit, Page, PanelField } from '../../components/layout';
+import { AssignmentFilters, useAssignmentFilters } from '../../components/lists';
+import { useClearParams, useNoScroll, useParamState } from '../../lib/hooks';
 import { useToast } from '../../components/Toast';
-
-const STATUSES: AssignmentStatus[] = ['pending', 'in_progress', 'submitted', 'late', 'overdue'];
 
 export function Homework() {
   const qc = useQueryClient();
   const toast = useToast();
-  const [studentId, setStudentId] = useState('');
-  const [kind, setKind] = useState<AssignmentKind | ''>('');
-  const [status, setStatus] = useState<AssignmentStatus | ''>('');
+  const [studentId, setStudentId] = useParamState('hs');
+  const filters = useAssignmentFilters();
+  const clear = useClearParams('hs', 'loai', 'tt');
   const [del, setDel] = useState<Assignment | null>(null);
   const [edit, setEdit] = useState<Assignment | null>(null);
 
+  const fit = useNoScroll();
   const students = useQuery({ queryKey: ['students'], queryFn: api.users.students });
-  // Tải theo học sinh + loại, lọc trạng thái ở client để thanh tổng hợp luôn đủ số liệu
-  const q = useQuery({ queryKey: ['assignments', { studentId, kind }], queryFn: () => api.assignments.list({ studentId, kind }) });
+  // Tải theo học sinh, lọc loại và trạng thái ở client để số lượng trong bộ lọc luôn đủ
+  const q = useQuery({ queryKey: ['assignments', { studentId, kind: '' }], queryFn: () => api.assignments.list({ studentId, kind: '' }), placeholderData: keepPreviousData });
 
   const remove = useMutation({
     mutationFn: (id: string) => api.assignments.remove(id),
@@ -39,113 +41,110 @@ export function Homework() {
   });
 
   return (
-    <div>
-      <PageHeader title="Bài đã giao" subtitle="Bài về nhà và bài trên lớp của từng học sinh." actions={<LinkButton to="/t/quick" variant="primary">Ra đề nhanh</LinkButton>} />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2">
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium">Học sinh</span>
-          <Select value={studentId} onChange={(e) => setStudentId(e.target.value)}>
-            <option value="">Tất cả học sinh</option>
-            {students.data?.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.displayName}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium">Loại</span>
-          <Select value={kind} onChange={(e) => setKind(e.target.value as AssignmentKind | '')}>
-            <option value="">Tất cả</option>
-            <option value="homework">Bài về nhà</option>
-            <option value="classwork">Làm trên lớp</option>
-          </Select>
-        </label>
-      </div>
-
-      <Async q={q} skeleton={<ListSkeleton rows={5} className="h-14" />} isEmpty={(d) => d.assignments.length === 0} empty={<EmptyState title="Chưa có bài nào được giao" hint="Ra đề nhanh từ ngân hàng câu hỏi, hoặc vào mục Đề và bấm Giao bài." />}>
-        {(d) => {
-          const count = (s: AssignmentStatus) => d.assignments.filter((a) => a.status === s).length;
-          const list = status ? d.assignments.filter((a) => a.status === status) : d.assignments;
-          return (
-            <>
-              <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Lọc theo trạng thái">
-                <FilterChip active={status === ''} onClick={() => setStatus('')}>
-                  Tất cả ({d.assignments.length})
-                </FilterChip>
-                {STATUSES.map((s) => (
-                  <FilterChip key={s} active={status === s} onClick={() => setStatus(status === s ? '' : s)}>
-                    {STATUS_LABELS[s]} ({count(s)})
-                  </FilterChip>
+    <Page
+      icon={ClipboardText}
+      title="Bài đã giao"
+      actions={
+        <LinkButton small to="/t/quick" variant="primary">
+          <Lightning size={18} aria-hidden /> Ra đề nhanh
+        </LinkButton>
+      }
+      panel={{
+        active: filters.active + Number(!!studentId),
+        onClear: clear,
+        children: (
+          <>
+            <PanelField label="Học sinh">
+              <Select value={studentId} onChange={(e) => setStudentId(e.target.value)}>
+                <option value="">Tất cả học sinh</option>
+                {students.data?.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.displayName}
+                  </option>
                 ))}
-              </div>
-              {list.length === 0 ? (
-                <EmptyState title="Không có bài nào ở trạng thái này" hint="Chọn trạng thái khác để xem." />
-              ) : (
-                <>
-                <ul className="grid gap-2.5 md:hidden">
-                  {list.map((a) => (
-                    <li key={a.id}>
-                      <Card raised={false} className="grid gap-2 !p-3.5">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="font-semibold">{a.studentName}</p>
-                            <p className="break-words">{a.examTitle}</p>
-                          </div>
-                          {a.score10 !== null && <span className="text-xl font-bold tnum">{fmtScore(a.score10)}</span>}
-                        </div>
-                        <p className={cx('text-sm tnum', a.status === 'overdue' ? 'text-bad' : 'text-muted')}>{a.dueAt ? 'Hạn ' + fmtDateTime(a.dueAt) : 'Không có hạn'}</p>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <StatusCell a={a} />
-                          <div className="ml-auto flex items-center gap-1">
-                            <RowActions a={a} onEdit={setEdit} onDelete={setDel} />
-                          </div>
-                        </div>
-                      </Card>
-                    </li>
-                  ))}
-                </ul>
-                <Card className="hidden overflow-x-auto !p-0 md:block">
-                  <table className="w-full min-w-[760px] text-left">
-                    <thead className="border-b border-line text-sm text-muted">
-                      <tr>
-                        <th className="px-4 py-3 font-medium">Học sinh</th>
-                        <th className="px-4 py-3 font-medium">Đề</th>
-                        <th className="px-4 py-3 font-medium">Giao lúc</th>
-                        <th className="px-4 py-3 font-medium">Hạn</th>
-                        <th className="px-4 py-3 font-medium">Trạng thái</th>
-                        <th className="px-4 py-3 text-right font-medium">Điểm</th>
-                        <th className="px-4 py-3 font-medium">
-                          <span className="sr-only">Thao tác</span>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {list.map((a) => (
-                        <tr key={a.id} className="border-b border-line last:border-0">
-                          <td className="px-4 py-3 font-medium">{a.studentName}</td>
-                          <td className="max-w-56 truncate px-4 py-3">{a.examTitle}</td>
-                          <td className="px-4 py-3 text-sm text-muted tnum">{fmtDateTime(a.assignedAt)}</td>
-                          <td className={cx('px-4 py-3 text-sm tnum', a.status === 'overdue' ? 'text-bad' : 'text-muted')}>{a.dueAt ? fmtDateTime(a.dueAt) : 'Không có hạn'}</td>
-                          <td className="px-4 py-3">
+              </Select>
+            </PanelField>
+            <AssignmentFilters list={q.data?.assignments ?? []} />
+          </>
+        ),
+      }}
+    >
+      <Async q={q} skeleton={<ListSkeleton rows={7} className="h-11" />} isEmpty={(d) => d.assignments.length === 0} empty={<EmptyState title="Chưa có bài nào được giao" hint="Ra đề nhanh từ ngân hàng câu hỏi, hoặc vào mục Đề và bấm Giao bài." />}>
+        {(d) => {
+          const list = filters.apply(d.assignments);
+          if (!list.length) return <EmptyState title="Không có bài nào khớp bộ lọc" hint="Chọn trạng thái hoặc loại bài khác." />;
+          return (
+            <Card className="flex min-w-0 flex-col !border-0 !bg-transparent !p-0 !shadow-none fit:min-h-0 fit:flex-1 fit:!border fit:!bg-surface fit:!px-3 fit:!py-1.5" raised={false}>
+              <Fit items={list} row={46} head={34} mobile={8} resetKey={studentId + filters.kind + filters.status} unit="bài">
+                {(slice) =>
+                  !fit ? (
+                    <ul className="grid gap-2.5">
+                      {slice.map((a) => (
+                        <li key={a.id}>
+                          <Card raised={false} className="grid gap-2 !p-3.5">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <p className="font-semibold">{a.studentName}</p>
+                                <p className="break-words">{a.examTitle}</p>
+                              </div>
+                              {a.score10 !== null && <ScoreRing score={a.score10} />}
+                            </div>
+                            <p className={cx('text-sm tnum', a.status === 'overdue' ? 'text-bad' : 'text-muted')}>{a.dueAt ? 'Hạn ' + fmtDateTime(a.dueAt) : 'Không có hạn'}</p>
                             <div className="flex flex-wrap items-center gap-1.5">
                               <StatusCell a={a} />
+                              <div className="ml-auto flex items-center gap-1">
+                                <RowActions a={a} onEdit={setEdit} onDelete={setDel} />
+                              </div>
                             </div>
-                          </td>
-                          <td className="px-4 py-3 text-right font-bold tnum">{a.score10 === null ? '' : fmtScore(a.score10)}</td>
-                          <td className="px-4 py-3">
-                            <div className="flex items-center justify-end gap-2">
-                              <RowActions a={a} onEdit={setEdit} onDelete={setDel} />
-                            </div>
-                          </td>
-                        </tr>
+                          </Card>
+                        </li>
                       ))}
-                    </tbody>
-                  </table>
-                </Card>
-                </>
-              )}
-            </>
+                    </ul>
+                  ) : (
+                    <table className="w-full table-fixed text-left text-sm">
+                      <thead className="text-xs text-muted">
+                        <tr className="h-[34px]">
+                          <th className="w-[16%] font-medium">Học sinh</th>
+                          <th className="font-medium">Đề</th>
+                          <th className="w-32 font-medium">Giao lúc</th>
+                          <th className="w-32 font-medium">Hạn</th>
+                          <th className="w-[20%] font-medium">Trạng thái</th>
+                          <th className="w-14 font-medium">Điểm</th>
+                          <th className="w-28 font-medium">
+                            <span className="sr-only">Thao tác</span>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {slice.map((a) => (
+                          <tr key={a.id} className="h-[46px] border-t border-line">
+                            <td className="truncate pr-2 font-medium" title={a.studentName}>
+                              {a.studentName}
+                            </td>
+                            <td className="truncate pr-2" title={a.examTitle}>
+                              {a.examTitle}
+                            </td>
+                            <td className="truncate text-[13px] text-muted tnum">{fmtDateTime(a.assignedAt)}</td>
+                            <td className={cx('truncate text-[13px] tnum', a.status === 'overdue' ? 'text-bad' : 'text-muted')}>{a.dueAt ? fmtDateTime(a.dueAt) : 'Không có hạn'}</td>
+                            <td>
+                              <div className="flex max-h-[42px] flex-wrap items-center gap-1 overflow-hidden">
+                                <StatusCell a={a} />
+                              </div>
+                            </td>
+                            <td>{a.score10 !== null && <ScoreRing score={a.score10} size={38} />}</td>
+                            <td>
+                              <div className="flex items-center justify-end">
+                                <RowActions a={a} onEdit={setEdit} onDelete={setDel} />
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )
+                }
+              </Fit>
+            </Card>
           );
         }}
       </Async>
@@ -160,7 +159,7 @@ export function Homework() {
         confirmLabel="Xoá"
         message={`Bài "${del?.examTitle ?? ''}" của ${del?.studentName ?? ''} sẽ bị ẩn khỏi danh sách.`}
       />
-    </div>
+    </Page>
   );
 }
 

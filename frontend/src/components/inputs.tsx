@@ -1,6 +1,6 @@
 // Ô trả lời của học sinh: trắc nghiệm, đúng/sai, trả lời ngắn (4 ô).
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Backspace, CheckCircle, Circle } from '@phosphor-icons/react';
+import { Backspace, CheckCircle, Circle } from './icons';
 import type { Choice, FigureMap } from '@toan12/shared';
 import { MathText } from './MathText';
 import { OPTION_LABELS, TF_LABELS } from './QuestionView';

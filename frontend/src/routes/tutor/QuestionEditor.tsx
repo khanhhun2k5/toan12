@@ -1,14 +1,16 @@
-// Trang soạn / sửa một câu hỏi: form bên trái, xem trước như học sinh thấy bên phải.
+// Trang soạn / sửa một câu hỏi: phân loại ở dải trái, form ở giữa, xem trước như học sinh thấy bên phải.
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Question, QuestionInput } from '@toan12/shared';
+import { PencilSimpleLine, Tag } from '../../components/icons';
 import { api } from '../../lib/api';
 import { useUnsavedGuard } from '../../lib/unsaved';
-import { Async, Button, FormErrors, PageHeader, PageSkeleton } from '../../components/ui';
+import { Async, Button, Card, FormErrors, PageSkeleton } from '../../components/ui';
+import { Page } from '../../components/layout';
 import { ConfirmDialog } from '../../components/Dialog';
 import { useToast } from '../../components/Toast';
-import { QuestionForm, QuestionPreview, useQuestionForm } from '../../features/question-editor/QuestionForm';
+import { QuestionForm, QuestionMeta, QuestionPreview, useQuestionForm } from '../../features/question-editor/QuestionForm';
 
 export default function QuestionEditor() {
   const { id } = useParams();
@@ -45,7 +47,6 @@ function Editor({ question }: { question?: Question }) {
     const v = form.validate();
     if (!v.ok) {
       setErrors(v.errors);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     if (!force && form.missingFigures) {
@@ -58,30 +59,27 @@ function Editor({ question }: { question?: Question }) {
   };
 
   return (
-    <div>
-      <PageHeader
-        title={question ? 'Sửa câu hỏi' : 'Soạn câu hỏi mới'}
-        actions={
-          <>
-            <Button variant="secondary" onClick={() => navigate('/t/questions')}>
-              Huỷ
-            </Button>
-            <Button onClick={() => submit()} loading={save.isPending}>
-              Lưu câu hỏi
-            </Button>
-          </>
-        }
-      />
-      {errors && (
-        <div className="mb-4">
-          <FormErrors error={{ errors }} />
-        </div>
-      )}
-      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
-        <QuestionForm form={form} />
-        <div className="min-w-0 lg:sticky lg:top-20">
-          <QuestionPreview form={form} />
-        </div>
+    <Page
+      icon={PencilSimpleLine}
+      title={question ? 'Sửa câu hỏi' : 'Soạn câu hỏi mới'}
+      actions={
+        <>
+          <Button small variant="secondary" onClick={() => navigate('/t/questions')}>
+            Huỷ
+          </Button>
+          <Button small onClick={() => submit()} loading={save.isPending}>
+            Lưu câu hỏi
+          </Button>
+        </>
+      }
+      panel={{ title: 'Phân loại', icon: Tag, open: true, children: <QuestionMeta form={form} /> }}
+    >
+      {errors && <FormErrors error={{ errors }} />}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <Card className="flex min-w-0 flex-col fit:min-h-0">
+          <QuestionForm form={form} />
+        </Card>
+        <QuestionPreview form={form} />
       </div>
       <ConfirmDialog
         open={warnFigs}
@@ -94,6 +92,6 @@ function Editor({ question }: { question?: Question }) {
         message={`Có ${form.missingFigures} hình TikZ chưa được render. Học sinh sẽ chỉ thấy khung "Hình chưa được render". Thầy/cô có muốn lưu luôn không?`}
       />
       {guard.dialog}
-    </div>
+    </Page>
   );
 }

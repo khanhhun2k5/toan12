@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 import { Route, Routes } from 'react-router';
-import { ChartLineUp, House, ListChecks } from '@phosphor-icons/react';
+import { ChartLineUp, House, ListChecks } from '../../components/icons';
 import { AppShell, type NavItem } from '../../components/AppShell';
 import { PageSkeleton } from '../../components/ui';
 import { RequireRole } from '../../lib/auth';
@@ -14,7 +14,7 @@ const Result = lazy(() => import('./Result'));
 const NAV: NavItem[] = [
   { to: '/s', label: 'Trang chủ', icon: House, end: true },
   { to: '/s/assignments', label: 'Bài tập', icon: ListChecks, prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['assignments', {}], queryFn: () => api.assignments.list() }) },
-  { to: '/s/stats', label: 'Thống kê', icon: ChartLineUp },
+  { to: '/s/stats', label: 'Kết quả', icon: ChartLineUp },
 ];
 
 export default function StudentApp() {

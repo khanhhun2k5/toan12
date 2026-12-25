@@ -601,23 +601,21 @@ describe('khích lệ + thống kê', () => {
     expect(r.status).toBe(200);
     const s = r.json;
     expect(s).toMatchObject({ studentId: ids.hs1, studentName: 'Học sinh A' });
-    expect(s.timeline).toHaveLength(2);
-    expect(s.timeline.map((t: { score10: number }) => t.score10)).toEqual([7.14, 0]);
-    expect(s.timeline[0]).toMatchObject({ attemptId: ids.att1, kind: 'homework', title: 'Đề kiểm tra đạo hàm (v2)' });
-    expect(s.byType).toEqual([
-      { type: 'mcq', earned: 0.25, max: 0.5 },
-      { type: 'tf', earned: 0.5, max: 2 },
-      { type: 'short', earned: 0.5, max: 1 },
-    ]);
-    expect(s.byTopic.map((t: { topic: string }) => t.topic).sort()).toEqual(['Hàm số', 'Tích phân', 'Đạo hàm'].sort());
-    expect(s.byTopic.find((t: { topic: string }) => t.topic === 'Đạo hàm')).toEqual({ topic: 'Đạo hàm', earned: 0.25, max: 0.5, count: 2 });
-    expect(s.homework).toEqual({ pending: 0, in_progress: 0, submitted: 1, late: 1, overdue: 0 });
-    expect(s.monthly).toHaveLength(6);
-    expect(s.monthly[5]).toEqual({ month, sessions: 2, avgScore10: 3.57, homeworkOnTime: 1, homeworkTotal: 2 });
-    expect(s.monthly[0]).toEqual({ month: expect.any(String), sessions: 0, avgScore10: null, homeworkOnTime: 0, homeworkTotal: 0 });
+    expect(s.attempts.map((t: { score10: number }) => t.score10)).toEqual([7.14, 0]);
+    expect(s.attempts[0]).toMatchObject({ id: ids.att1, kind: 'homework', title: 'Đề kiểm tra đạo hàm (v2)' });
+    const sum = (key: string, value: string) =>
+      s.facts.filter((f: Record<string, unknown>) => f[key] === value).reduce((a: { earned: number; max: number; count: number; lost: number }, f: typeof a) => ({ earned: a.earned + f.earned, max: a.max + f.max, count: a.count + f.count, lost: a.lost + f.lost }), { earned: 0, max: 0, count: 0, lost: 0 });
+    expect(sum('type', 'mcq')).toMatchObject({ earned: 0.25, max: 0.5 });
+    expect(sum('type', 'tf')).toMatchObject({ earned: 0.5, max: 2 });
+    expect(sum('type', 'short')).toMatchObject({ earned: 0.5, max: 1 });
+    expect([...new Set(s.facts.map((f: { topic: string }) => f.topic))].sort()).toEqual(['Hàm số', 'Tích phân', 'Đạo hàm'].sort());
+    expect(sum('topic', 'Đạo hàm')).toEqual({ earned: 0.25, max: 0.5, count: 2, lost: 1 });
+    expect(s.homework.map((h: { status: string }) => h.status).sort()).toEqual(['late', 'submitted']);
+    expect(s.sessions).toHaveLength(2);
+    expect(JSON.stringify(s)).not.toMatch(/answer|solution|content/);
 
-    expect((await hs1.get(`/api/stats/student/${ids.hs1}`)).json.monthly).toHaveLength(6);
-    expect((await tutor.get(`/api/stats/student/${ids.hs2}?months=2`)).json.monthly).toHaveLength(2);
+    expect((await hs1.get(`/api/stats/student/${ids.hs1}`)).status).toBe(200);
+    expect((await tutor.get(`/api/stats/student/${ids.hs2}?months=2`)).status).toBe(200);
     expect((await ph2.get(`/api/stats/student/${ids.hs1}`)).status).toBe(403);
     expect((await hs2.get(`/api/stats/student/${ids.hs1}`)).status).toBe(403);
     expect((await tutor.get(`/api/stats/student/${ids.hs1}?months=0`)).status).toBe(400);
@@ -638,6 +636,9 @@ describe('khích lệ + thống kê', () => {
       incomeThisMonth: 400000,
     });
     expect(o.json.recentSubmissions).toHaveLength(2);
+    expect(o.json.classRows).toHaveLength(2);
+    expect(o.json.classRows.find((r: { studentId: string }) => r.studentId === ids.hs1)).toMatchObject({ scores: [7.14, 0], overdue: 0, pending: 0 });
+    expect(o.json.classRows.find((r: { studentId: string }) => r.studentId === ids.hs2)).toMatchObject({ scores: [], pending: 1, lastSubmittedAt: null });
     expect(o.json.recentSubmissions[0].attemptId).toBe(ids.att2); // mới nộp nhất trước
     expect((await ph1.get('/api/stats/overview')).status).toBe(403);
 

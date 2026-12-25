@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, FileArrowUp, FilePlus, MagnifyingGlass, PaperPlaneTilt, PencilSimple, Presentation, Printer, Trash } from '@phosphor-icons/react';
+import { FileArrowUp, FilePlus, PaperPlaneTilt, PencilSimple, Presentation, Printer, Trash, Files } from '../../components/icons';
 import { matchesSearch, type ExamSummary } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fmtDate, fmtScore } from '../../lib/format';
-import { Async, Button, Card, EmptyState, IconButton, LinkButton, ListSkeleton, PageHeader, TextInput } from '../../components/ui';
+import { Async, Button, Card, EmptyState, IconButton, LinkButton, ListSkeleton, TextInput } from '../../components/ui';
 import { ConfirmDialog } from '../../components/Dialog';
+import { Fit, Page, PanelField, Slicer } from '../../components/layout';
+import { useNoScroll } from '../../lib/hooks';
 import { useToast } from '../../components/Toast';
 import { AssignDialog } from './AssignDialog';
 
@@ -14,6 +16,9 @@ export function Exams() {
   const qc = useQueryClient();
   const toast = useToast();
   const [text, setText] = useState('');
+  const [time, setTime] = useState<'' | 'limited' | 'free'>('');
+  const [sort, setSort] = useState<'new' | 'name' | 'size'>('new');
+  const fit = useNoScroll();
   const [del, setDel] = useState<ExamSummary | null>(null);
   const [assign, setAssign] = useState<ExamSummary | null>(null);
   const q = useQuery({ queryKey: ['exams', ''], queryFn: () => api.exams.list() });
@@ -28,73 +33,122 @@ export function Exams() {
   });
 
   return (
-    <div>
-      <PageHeader
-        title="Đề"
-        subtitle="Các đề đã soạn, giao bài hoặc trình chiếu khi dạy."
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <LinkButton to="/t/exams/new">
-              <FilePlus size={20} aria-hidden /> Ghép từ ngân hàng
-            </LinkButton>
-            <LinkButton to="/t/import?mode=exam" variant="primary">
-              <FileArrowUp size={20} aria-hidden /> Nhập cả đề
-            </LinkButton>
-          </div>
-        }
-      />
-      <div className="relative mb-4">
-        <MagnifyingGlass size={20} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
-        <TextInput type="search" aria-label="Tìm đề" placeholder="Tìm theo tên đề" value={text} onChange={(e) => setText(e.target.value)} className="!pl-11" />
-      </div>
+    <Page
+      icon={Files}
+      title="Đề"
+      actions={
+        <>
+          <LinkButton small to="/t/exams/new">
+            <FilePlus size={18} aria-hidden /> Ghép từ ngân hàng
+          </LinkButton>
+          <LinkButton small to="/t/import?mode=exam" variant="primary">
+            <FileArrowUp size={18} aria-hidden /> Nhập cả đề
+          </LinkButton>
+        </>
+      }
+      panel={{
+        active: Number(!!text) + Number(!!time),
+        onClear: () => {
+          setText('');
+          setTime('');
+        },
+        children: (
+          <>
+            <PanelField label="Tìm đề">
+              <TextInput type="search" placeholder="Tên đề" value={text} onChange={(e) => setText(e.target.value)} />
+            </PanelField>
+            <Slicer
+              label="Thời gian làm bài"
+              value={time}
+              onChange={setTime}
+              options={[
+                { value: '', label: 'Tất cả', count: q.data?.exams.length },
+                { value: 'limited', label: 'Có giới hạn', count: q.data?.exams.filter((e) => e.durationMin).length },
+                { value: 'free', label: 'Không giới hạn', count: q.data?.exams.filter((e) => !e.durationMin).length },
+              ]}
+            />
+            <Slicer
+              label="Sắp xếp"
+              value={sort}
+              onChange={setSort}
+              options={[
+                { value: 'new', label: 'Mới sửa trước' },
+                { value: 'name', label: 'Theo tên' },
+                { value: 'size', label: 'Nhiều câu trước' },
+              ]}
+            />
+          </>
+        ),
+      }}
+    >
       <Async
         q={q}
-        skeleton={<ListSkeleton rows={3} className="h-24" />}
+        skeleton={<ListSkeleton rows={6} className="h-12" />}
         isEmpty={(d) => d.exams.length === 0}
         empty={<EmptyState title="Chưa có đề nào" hint="Dán cả đề LaTeX (câu hỏi tự vào ngân hàng) hoặc chọn câu từ ngân hàng để ghép đề." action={<div className="flex flex-wrap justify-center gap-2"><LinkButton to="/t/import?mode=exam" variant="primary">Nhập cả đề</LinkButton><LinkButton to="/t/exams/new">Ghép từ ngân hàng</LinkButton></div>} />}
       >
         {(d) => {
-          const list = d.exams.filter((e) => matchesSearch(e.title + ' ' + e.description, text));
-          if (!list.length) return <EmptyState title="Không có đề nào khớp" hint="Thử từ khoá khác." />;
+          const list = d.exams
+            .filter((e) => matchesSearch(e.title + ' ' + e.description, text) && (!time || !!e.durationMin === (time === 'limited')))
+            .sort((a, b) => (sort === 'name' ? a.title.localeCompare(b.title, 'vi', { numeric: true }) : sort === 'size' ? b.questionCount - a.questionCount : b.updatedAt.localeCompare(a.updatedAt)));
+          if (!list.length) return <EmptyState title="Không có đề nào khớp" hint="Thử từ khoá hoặc bộ lọc khác." />;
           return (
-            <ul className="grid gap-3">
-              {list.map((e) => (
-                <li key={e.id}>
-                  <Card className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <Link to={`/t/exams/${e.id}`} className="text-lg font-semibold hover:text-primary hover:underline">
-                        {e.title}
-                      </Link>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-muted tnum">
-                        <span>{e.questionCount} câu</span>
-                        <span>Tổng {fmtScore(e.maxScore)} điểm</span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock size={14} aria-hidden /> {e.durationMin ? `${e.durationMin} phút` : 'Không giới hạn'}
-                        </span>
-                        <span>Sửa {fmtDate(e.updatedAt)}</span>
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Button small onClick={() => setAssign(e)}>
-                        <PaperPlaneTilt size={18} aria-hidden /> Giao bài
-                      </Button>
-                      <LinkButton to={`/t/present/${e.id}`} small>
-                        <Presentation size={18} aria-hidden /> Trình chiếu
-                      </LinkButton>
-                      <LinkButton to={`/t/print/${e.id}`} small>
-                        <Printer size={18} aria-hidden /> In / PDF
-                      </LinkButton>
-                      <Link to={`/t/exams/${e.id}`} aria-label="Sửa đề" title="Sửa" className="inline-flex size-10 items-center justify-center rounded-xl hover:bg-primary-soft">
-                        <PencilSimple size={20} aria-hidden />
-                      </Link>
-                      <IconButton label="Xoá đề" onClick={() => setDel(e)}>
-                        <Trash size={20} aria-hidden />
-                      </IconButton>
-                    </div>
-                  </Card>
-                </li>
-              ))}
-            </ul>
+            <Card raised={false} className="flex min-w-0 flex-col !border-0 !bg-transparent !p-0 fit:min-h-0 fit:flex-1 fit:!border fit:!bg-surface fit:!px-3 fit:!py-1.5">
+              <Fit items={list} row={46} head={34} mobile={8} resetKey={text + time + sort} unit="đề">
+                {(slice) =>
+                  !fit ? (
+                    <ul className="grid gap-2.5">
+                      {slice.map((e) => (
+                        <li key={e.id}>
+                          <Card raised={false} className="grid gap-2 !p-3.5">
+                            <Link to={`/t/exams/${e.id}`} className="font-semibold hover:text-primary hover:underline">
+                              {e.title}
+                            </Link>
+                            <p className="text-sm text-muted tnum">
+                              {e.questionCount} câu, {fmtScore(e.maxScore)} điểm, {e.durationMin ? `${e.durationMin} phút` : 'không giới hạn'}
+                            </p>
+                            <ExamActions e={e} onAssign={setAssign} onDelete={setDel} />
+                          </Card>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <table className="w-full table-fixed text-left text-sm">
+                      <thead className="text-xs text-muted">
+                        <tr className="h-[34px]">
+                          <th className="font-medium">Tên đề</th>
+                          <th className="w-16 font-medium">Số câu</th>
+                          <th className="w-16 font-medium">Điểm</th>
+                          <th className="w-32 font-medium">Thời gian</th>
+                          <th className="w-24 font-medium">Sửa ngày</th>
+                          <th className="w-68 font-medium">
+                            <span className="sr-only">Thao tác</span>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {slice.map((e) => (
+                          <tr key={e.id} className="h-[46px] border-t border-line">
+                            <td className="truncate pr-3">
+                              <Link to={`/t/exams/${e.id}`} title={e.title} className="font-semibold hover:text-primary hover:underline">
+                                {e.title}
+                              </Link>
+                            </td>
+                            <td className="tnum">{e.questionCount}</td>
+                            <td className="tnum">{fmtScore(e.maxScore)}</td>
+                            <td className="truncate text-muted tnum">{e.durationMin ? `${e.durationMin} phút` : 'Không giới hạn'}</td>
+                            <td className="text-muted tnum">{fmtDate(e.updatedAt)}</td>
+                            <td>
+                              <ExamActions e={e} onAssign={setAssign} onDelete={setDel} />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )
+                }
+              </Fit>
+            </Card>
           );
         }}
       </Async>
@@ -109,6 +163,29 @@ export function Exams() {
         confirmLabel="Xoá"
         message={`Đề "${del?.title ?? ''}" sẽ bị ẩn. Các bài đã giao và đã làm vẫn được giữ nguyên.`}
       />
+    </Page>
+  );
+}
+
+const ICON_LINK = 'inline-flex size-9 items-center justify-center rounded-lg hover:bg-primary-soft pointer-coarse:size-11';
+function ExamActions({ e, onAssign, onDelete }: { e: ExamSummary; onAssign: (e: ExamSummary) => void; onDelete: (e: ExamSummary) => void }) {
+  return (
+    <div className="flex items-center justify-end gap-0.5">
+      <Button small className="mr-1 !min-h-8 pointer-coarse:!min-h-11" onClick={() => onAssign(e)} aria-label={`Giao bài ${e.title}`}>
+        <PaperPlaneTilt size={16} aria-hidden /> Giao bài
+      </Button>
+      <Link to={`/t/present/${e.id}`} aria-label={`Trình chiếu ${e.title}`} title="Trình chiếu" className={ICON_LINK}>
+        <Presentation size={18} aria-hidden />
+      </Link>
+      <Link to={`/t/print/${e.id}`} aria-label={`In hoặc lưu PDF ${e.title}`} title="In / PDF" className={ICON_LINK}>
+        <Printer size={18} aria-hidden />
+      </Link>
+      <Link to={`/t/exams/${e.id}`} aria-label={`Sửa ${e.title}`} title="Sửa" className={ICON_LINK}>
+        <PencilSimple size={18} aria-hidden />
+      </Link>
+      <IconButton label={`Xoá ${e.title}`} className="!size-9 pointer-coarse:!size-11" onClick={() => onDelete(e)}>
+        <Trash size={18} aria-hidden />
+      </IconButton>
     </div>
   );
 }

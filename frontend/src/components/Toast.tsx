@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CheckCircle, WarningCircle, X } from '@phosphor-icons/react';
+import { CheckCircle, WarningCircle, X } from './icons';
 import { IconButton, cx } from './ui';
 
 interface ToastItem {

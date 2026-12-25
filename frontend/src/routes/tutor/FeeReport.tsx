@@ -4,7 +4,7 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, CaretLeft, CaretRight, DownloadSimple, Printer } from '@phosphor-icons/react';
+import { ArrowLeft, CaretLeft, CaretRight, DownloadSimple, Printer } from '../../components/icons';
 import { STATUS_LABELS, formatVnd, monthLabel, searchNormalize, type FeeReport as Report, type FeeReportSheet } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fmtDateTime, fmtScore, fmtYmd, shiftMonth } from '../../lib/format';

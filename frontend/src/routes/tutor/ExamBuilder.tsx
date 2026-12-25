@@ -1,20 +1,24 @@
 // Soạn đề: trái là ngân hàng câu, phải là đề hiện tại (kéo thả hoặc nút lên/xuống, ô điểm từng câu).
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, DotsSixVertical, MagnifyingGlass, PaperPlaneTilt, PencilSimple, Plus, Presentation, X } from '@phosphor-icons/react';
+import { ArrowDown, ArrowUp, Books, Check, DotsSixVertical, PaperPlaneTilt, PencilSimple, Plus, Presentation, X, Files } from '../../components/icons';
 import { DEFAULT_POINTS, TYPE_LABELS, validateExam, type Exam, type Question, type QuestionType } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fmtScore } from '../../lib/format';
-import { useDebounced } from '../../lib/hooks';
+import { useDebounced, useNoScroll } from '../../lib/hooks';
 import { useUnsavedGuard } from '../../lib/unsaved';
-import { Async, Button, Card, Chip, EmptyState, Field, FilterChip, FormErrors, IconButton, LinkButton, ListSkeleton, PageHeader, PageSkeleton, Pagination, Select, TextArea, TextInput, cx } from '../../components/ui';
+import { Async, Button, Card, EmptyState, Field, FormErrors, IconButton, LinkButton, ListSkeleton, PageSkeleton, SectionTitle, Select, TextArea, TextInput, cx } from '../../components/ui';
+import { Fit, Page, Pager, PanelField, Slicer, useFitRows } from '../../components/layout';
+import { TYPE_SHORT } from '../../components/QuestionView';
 import { MathText } from '../../components/MathText';
 import { useToast } from '../../components/Toast';
 import { AssignDialog } from './AssignDialog';
 import { SheetTargetBanner, useSheetTarget } from './SessionSheets';
 
 const QuestionEditDialog = lazy(() => import('../../features/question-editor/QuestionEditDialog'));
+
+const ROW = 56;
 
 interface Item {
   question: Question;
@@ -66,13 +70,24 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
   const topics = useQuery({ queryKey: ['question-topics'], queryFn: api.questions.topics });
   const [page, setPage] = useState(1);
   const search = useDebounced(text, 250);
-  const params = { q: search, type, topic, usage: unused ? ('unused' as const) : ('' as const), page, pageSize: 8 };
-  const bank = useQuery({ queryKey: ['questions', params], queryFn: () => api.questions.list(params), placeholderData: keepPreviousData });
+  const fit = useNoScroll();
+  const { ref, rows } = useFitRows(ROW, 6, 8);
+  const params = { q: search, type, topic, usage: unused ? ('unused' as const) : ('' as const), page, pageSize: rows };
+  const bank = useQuery({ queryKey: ['questions', params], queryFn: () => api.questions.list(params), enabled: rows > 0, placeholderData: keepPreviousData });
+  const pages = bank.data ? Math.max(1, Math.ceil(bank.data.total / bank.data.pageSize)) : 1;
+  useEffect(() => {
+    if (bank.data && page > pages) setPage(pages);
+  }, [bank.data, page, pages]);
+  /** Câu vừa thêm: lật tới trang có câu đó */
+  const [reveal, setReveal] = useState<number>();
 
   const inExam = useMemo(() => new Set(items.map((i) => i.question.id)), [items]);
   const total = round2(items.reduce((s, i) => s + i.points, 0));
 
-  const add = (question: Question) => setItems((l) => (l.some((i) => i.question.id === question.id) ? l : [...l, { question, points: DEFAULT_POINTS[question.type] }]));
+  const add = (question: Question) => {
+    setItems((l) => (l.some((i) => i.question.id === question.id) ? l : [...l, { question, points: DEFAULT_POINTS[question.type] }]));
+    setReveal(items.length);
+  };
   const remove = (i: number) => setItems((l) => l.filter((_, j) => j !== i));
   const move = (from: number, to: number) =>
     setItems((l) => {
@@ -122,173 +137,166 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
   });
 
   return (
-    <div>
-      {sheet.target && !exam && <SheetTargetBanner label={sheet.label} />}
-      <PageHeader
-        title={exam ? 'Sửa đề' : 'Tạo đề mới'}
-        actions={
+    <Page
+      icon={Files}
+      title={exam ? 'Sửa đề' : 'Tạo đề mới'}
+      back={{ to: '/t/exams', label: 'Danh sách đề' }}
+      panel={{
+        title: 'Lọc ngân hàng',
+        active: Number(!!text) + Number(!!topic) + Number(!!type) + Number(unused),
+        onClear: () => {
+          setText('');
+          setTopic('');
+          setType('');
+          setUnused(false);
+          setPage(1);
+        },
+        children: (
+          <>
+            <PanelField label="Tìm câu">
+              <TextInput type="search" placeholder="Không cần gõ dấu" value={text} onChange={(e) => { setText(e.target.value); setPage(1); }} />
+            </PanelField>
+            <PanelField label="Chủ đề">
+              <Select value={topic} onChange={(e) => { setTopic(e.target.value); setPage(1); }}>
+                <option value="">Tất cả chủ đề</option>
+                {topics.data?.topics.map((t) => (
+                  <option key={t.topic} value={t.topic}>
+                    {t.topic} ({t.count})
+                  </option>
+                ))}
+              </Select>
+            </PanelField>
+            <Slicer label="Loại câu" value={type} onChange={(v) => { setType(v); setPage(1); }} options={[{ value: '' as QuestionType | '', label: 'Tất cả' }, ...(Object.keys(TYPE_LABELS) as QuestionType[]).map((t) => ({ value: t, label: TYPE_SHORT[t] }))]} />
+            <Slicer label="Trong đề" value={unused ? 'unused' : ''} onChange={(v) => { setUnused(v === 'unused'); setPage(1); }} options={[{ value: '', label: 'Tất cả' }, { value: 'unused', label: 'Chưa dùng trong đề' }]} />
+          </>
+        ),
+      }}
+      actions={
           <>
             {savedId && (
-              <LinkButton to={`/t/present/${savedId}`}>
-                <Presentation size={20} aria-hidden /> Trình chiếu
+              <LinkButton small to={`/t/present/${savedId}`}>
+                <Presentation size={18} aria-hidden /> Trình chiếu
               </LinkButton>
             )}
             {sheet.target && !exam ? (
-              <Button onClick={() => save.mutate({ thenAssign: false })} loading={save.isPending}>
+              <Button small onClick={() => save.mutate({ thenAssign: false })} loading={save.isPending}>
                 Lưu phiếu
               </Button>
             ) : (
               <>
-                <Button variant="secondary" onClick={() => save.mutate({ thenAssign: false })} loading={save.isPending && !save.variables.thenAssign} disabled={save.isPending || (!!savedId && !dirty)}>
+                <Button small variant="secondary" onClick={() => save.mutate({ thenAssign: false })} loading={save.isPending && !save.variables.thenAssign} disabled={save.isPending || (!!savedId && !dirty)}>
                   {savedId && !dirty ? 'Đã lưu' : 'Lưu đề'}
                 </Button>
-                <Button onClick={() => (savedId && !dirty ? setAssign(true) : save.mutate({ thenAssign: true }))} loading={save.isPending && save.variables.thenAssign} disabled={save.isPending}>
+                <Button small onClick={() => (savedId && !dirty ? setAssign(true) : save.mutate({ thenAssign: true }))} loading={save.isPending && save.variables.thenAssign} disabled={save.isPending}>
                   <PaperPlaneTilt size={20} aria-hidden /> {savedId && !dirty ? 'Giao bài' : 'Lưu và giao bài'}
                 </Button>
               </>
             )}
           </>
         }
-      />
-      {errors && (
-        <div className="mb-4">
-          <FormErrors error={{ errors }} />
-        </div>
-      )}
-      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+    >
+      {sheet.target && !exam && <SheetTargetBanner label={sheet.label} />}
+      {errors && <FormErrors error={{ errors }} />}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         {/* Ngân hàng câu */}
-        <Card className="grid gap-3">
-          <h2 className="text-lg font-semibold">Ngân hàng câu hỏi</h2>
-          <div className="relative">
-            <MagnifyingGlass size={20} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
-            <TextInput type="search" aria-label="Tìm câu hỏi" placeholder="Tìm câu (không cần gõ dấu)" value={text} onChange={(e) => { setText(e.target.value); setPage(1); }} className="!pl-11" />
-          </div>
-          <Field label="Chủ đề">
-            <Select value={topic} onChange={(e) => { setTopic(e.target.value); setPage(1); }}>
-              <option value="">Tất cả chủ đề</option>
-              {topics.data?.topics.map((t) => (
-                <option key={t.topic} value={t.topic}>
-                  {t.topic} ({t.count})
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc câu hỏi">
-            <FilterChip active={type === ''} onClick={() => { setType(''); setPage(1); }}>Tất cả</FilterChip>
-            {(Object.keys(TYPE_LABELS) as QuestionType[]).map((t) => (
-              <FilterChip key={t} active={type === t} onClick={() => { setType(type === t ? '' : t); setPage(1); }}>
-                {TYPE_LABELS[t]}
-              </FilterChip>
-            ))}
-            <FilterChip active={unused} onClick={() => { setUnused((u) => !u); setPage(1); }}>Chưa dùng trong đề nào</FilterChip>
-          </div>
-          <Async q={bank} skeleton={<ListSkeleton rows={4} className="h-20" />} isEmpty={(d) => d.items.length === 0} empty={<EmptyState title="Không tìm thấy câu nào" hint="Đổi từ khoá hoặc soạn thêm câu mới." />}>
-            {(d) => (
-              <>
-                <ul className="grid gap-2">
+        <Card className="flex min-w-0 flex-col fit:min-h-0">
+          <SectionTitle icon={Books}>Ngân hàng câu hỏi</SectionTitle>
+          <div ref={ref} className="min-w-0 fit:min-h-0 fit:flex-1 fit:overflow-hidden">
+            <Async q={bank} skeleton={<ListSkeleton rows={4} className="h-14" />} isEmpty={(d) => d.items.length === 0} empty={<EmptyState title="Không tìm thấy câu nào" hint="Đổi từ khoá hoặc soạn thêm câu mới." />}>
+              {(d) => (
+                <ul className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
                   {d.items.map((qq) => {
                     const used = inExam.has(qq.id);
                     return (
-                      <li key={qq.id} className={cx('flex items-start gap-2 rounded-xl border border-line p-2.5', used && 'bg-bg')}>
-                        <div className="min-w-0 flex-1">
-                          <Chip tone="primary" className="mb-1">{TYPE_LABELS[qq.type]}</Chip>
-                          <MathText source={qq.content} figures={qq.figures} clamp={2} lazy className="!text-base !leading-7" />
-                        </div>
-                        <Button small variant={used ? 'ghost' : 'secondary'} disabled={used} onClick={() => add(qq)} aria-label={used ? 'Đã có trong đề' : 'Thêm vào đề'}>
-                          {used ? 'Đã thêm' : <><Plus size={16} aria-hidden /> Thêm</>}
+                      <li key={qq.id} className={cx('flex items-center gap-2 rounded-xl border border-line px-2.5 py-2 fit:h-14 fit:py-0', used && 'bg-bg')}>
+                        <Brief q={qq} fit={fit} />
+                        <Button small variant={used ? 'ghost' : 'secondary'} className="shrink-0 !px-2.5" disabled={used} title={used ? undefined : 'Thêm vào đề'} onClick={() => add(qq)} aria-label={used ? 'Đã có trong đề' : 'Thêm vào đề'}>
+                          {used ? <Check size={18} aria-hidden /> : <Plus size={18} aria-hidden />}
                         </Button>
                       </li>
                     );
                   })}
                 </ul>
-                <Pagination page={d.page} pageSize={d.pageSize} total={d.total} onPage={setPage} />
-              </>
-            )}
-          </Async>
+              )}
+            </Async>
+          </div>
+          {bank.data && bank.data.total > 0 && <Pager page={Math.min(page, pages)} pages={pages} onPage={setPage} label={`${bank.data.total} câu`} />}
         </Card>
 
         {/* Đề hiện tại */}
-        <div className="grid gap-4 lg:sticky lg:top-20">
-          <Card className="grid gap-3">
+        <Card className="flex min-w-0 flex-col gap-2 fit:min-h-0">
+          <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_92px] gap-2 fit:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_92px]">
             <Field label="Tên đề">
               <TextInput value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
             </Field>
-            <Field label="Mô tả">
-              <TextArea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} />
+            <Field label="Mô tả" className="order-3 col-span-2 fit:order-none fit:col-span-1">
+              <TextArea rows={1} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} className="!min-h-11 resize-none fit:h-10 fit:!min-h-10 fit:py-1.5" />
             </Field>
-            <Field label="Thời gian làm bài (phút)" hint="Để trống nếu không giới hạn.">
-              <TextInput type="number" min={1} max={300} inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} className="max-w-40" />
+            <Field label="Số phút">
+              <TextInput type="number" min={1} max={300} inputMode="numeric" placeholder="Tự do" title="Để trống nếu không giới hạn" value={duration} onChange={(e) => setDuration(e.target.value)} />
             </Field>
-          </Card>
-          <Card className="grid gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold">
-                Câu trong đề ({items.length}) <span className="text-base font-normal text-muted tnum">tổng {fmtScore(total)} điểm</span>
-              </h2>
-              <Button small variant="secondary" onClick={spread} disabled={!items.length}>
-                Chia đều thang 10
-              </Button>
-            </div>
-            {items.length === 0 ? (
-              <EmptyState title="Đề chưa có câu nào" hint="Bấm Thêm ở ngân hàng câu hỏi bên cạnh." />
-            ) : (
-              <ol className="grid gap-2">
-                {items.map((it, i) => (
-                  <li
-                    key={it.question.id}
-                    draggable
-                    onDragStart={() => setDragFrom(i)}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={() => {
-                      if (dragFrom !== null) move(dragFrom, i);
-                      setDragFrom(null);
-                    }}
-                    onDragEnd={() => setDragFrom(null)}
-                    className={cx('flex flex-wrap items-start gap-2 rounded-xl border border-line bg-surface p-2.5 sm:flex-nowrap', dragFrom === i && 'opacity-50')}
-                  >
-                    <span className="mt-1 cursor-grab text-muted" aria-hidden>
-                      <DotsSixVertical size={20} />
-                    </span>
-                    <span className="mt-0.5 w-8 shrink-0 font-bold text-primary tnum">{i + 1}.</span>
-                    <div className="min-w-0 flex-1 basis-40">
-                      <Chip className="mb-1">{TYPE_LABELS[it.question.type]}</Chip>
-                      <MathText source={it.question.content} figures={it.question.figures} clamp={2} lazy className="!text-base !leading-7" />
-                    </div>
-                    <div className="ml-auto flex shrink-0 items-center gap-1 sm:flex-col sm:items-end">
-                      <label className="flex items-center gap-1 text-sm text-muted">
-                        <span className="sr-only">Điểm câu {i + 1}</span>
-                        <input
-                          type="number"
-                          min={0.05}
-                          max={10}
-                          step={0.05}
-                          value={it.points}
-                          onChange={(e) => setPoints(i, Number(e.target.value))}
-                          className="h-10 w-20 rounded-lg border border-control bg-surface px-2 text-right tnum"
-                        />
-                        đ
-                      </label>
-                      <div className="flex">
-                        <IconButton label={`Sửa câu ${i + 1}`} onClick={() => setEditing(it.question)}>
-                          <PencilSimple size={18} aria-hidden />
-                        </IconButton>
-                        <IconButton label="Chuyển lên" disabled={i === 0} onClick={() => move(i, i - 1)}>
-                          <ArrowUp size={16} aria-hidden />
-                        </IconButton>
-                        <IconButton label="Chuyển xuống" disabled={i === items.length - 1} onClick={() => move(i, i + 1)}>
-                          <ArrowDown size={16} aria-hidden />
-                        </IconButton>
-                        <IconButton label="Bỏ khỏi đề" onClick={() => remove(i)}>
-                          <X size={16} aria-hidden />
-                        </IconButton>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </Card>
-        </div>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">
+              Câu trong đề ({items.length}) <span className="text-sm font-normal text-muted tnum">tổng {fmtScore(total)} điểm</span>
+            </h2>
+            <Button small variant="secondary" onClick={spread} disabled={!items.length}>
+              Chia đều thang 10
+            </Button>
+          </div>
+          {items.length === 0 ? (
+            <EmptyState title="Đề chưa có câu nào" hint="Bấm Thêm ở ngân hàng câu hỏi bên cạnh." />
+          ) : (
+            <Fit items={items} row={ROW} gap={6} mobile={10} reveal={reveal} unit="câu">
+              {(slice, { start }) => (
+                <ol className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
+                  {slice.map((it, k) => {
+                    const i = start + k;
+                    return (
+                      <li
+                        key={it.question.id}
+                        draggable
+                        onDragStart={() => setDragFrom(i)}
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={() => {
+                          if (dragFrom !== null) move(dragFrom, i);
+                          setDragFrom(null);
+                        }}
+                        onDragEnd={() => setDragFrom(null)}
+                        className={cx('flex flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl border border-line bg-surface px-2 py-2 fit:h-14 fit:flex-nowrap fit:py-0', dragFrom === i && 'opacity-50')}
+                      >
+                        <span className="cursor-grab text-muted" aria-hidden>
+                          <DotsSixVertical size={18} />
+                        </span>
+                        <span className="w-6 shrink-0 font-bold text-primary tnum">{i + 1}.</span>
+                        <Brief q={it.question} fit={fit} />
+                        <div className="ml-auto flex shrink-0 items-center">
+                          <label className="flex items-center gap-1 text-sm text-muted">
+                            <span className="sr-only">Điểm câu {i + 1}</span>
+                            <input type="number" min={0.05} max={10} step={0.05} value={it.points} onChange={(e) => setPoints(i, Number(e.target.value))} className="h-9 w-16 rounded-lg border border-control bg-surface px-1.5 text-right tnum pointer-coarse:h-11" />
+                            đ
+                          </label>
+                          <IconButton label={`Sửa câu ${i + 1}`} className={TOOL} onClick={() => setEditing(it.question)}>
+                            <PencilSimple size={16} aria-hidden />
+                          </IconButton>
+                          <IconButton label={`Chuyển câu ${i + 1} lên`} className={TOOL} disabled={i === 0} onClick={() => move(i, i - 1)}>
+                            <ArrowUp size={16} aria-hidden />
+                          </IconButton>
+                          <IconButton label={`Chuyển câu ${i + 1} xuống`} className={TOOL} disabled={i === items.length - 1} onClick={() => move(i, i + 1)}>
+                            <ArrowDown size={16} aria-hidden />
+                          </IconButton>
+                          <IconButton label={`Bỏ câu ${i + 1} khỏi đề`} className={TOOL} onClick={() => remove(i)}>
+                            <X size={16} aria-hidden />
+                          </IconButton>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </Fit>
+          )}
+        </Card>
       </div>
       <Suspense fallback={null}>
         {editing && (
@@ -308,7 +316,22 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
       </Suspense>
       {guard.dialog}
       <AssignDialog exam={assign && savedId ? { id: savedId, title } : null} onClose={() => setAssign(false)} />
-    </div>
+    </Page>
   );
 }
 
+const TOOL = '!size-8 pointer-coarse:!size-11';
+/** Câu hỏi rút gọn trong danh sách: loại câu, dạng bài và dòng đầu của đề */
+function Brief({ q, fit }: { q: Question; fit: boolean }) {
+  return (
+    <div className="min-w-0 flex-1 basis-40 fit:basis-0" title={q.subtopic || q.topic || undefined}>
+      <p className="truncate text-xs text-muted">
+        <b className="font-semibold text-primary">{TYPE_SHORT[q.type]}</b>
+        {(q.subtopic || q.topic) && `, ${q.subtopic || q.topic}`}
+      </p>
+      <div className="fit:h-7 fit:overflow-hidden">
+        <MathText source={q.content} figures={q.figures} clamp={fit ? undefined : 2} lazy className="!text-[15px] !leading-7" />
+      </div>
+    </div>
+  );
+}

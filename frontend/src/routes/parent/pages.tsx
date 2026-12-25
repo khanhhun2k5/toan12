@@ -1,23 +1,24 @@
 // Trang phụ huynh: danh sách con, chi tiết từng con (tổng quan, bài về nhà, buổi học, học phí).
-import { useState } from 'react';
-import { Link, Navigate, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { CaretLeft, CaretRight, Fire } from '@phosphor-icons/react';
-import { formatVnd, monthLabel, vnMonth } from '@toan12/shared';
+import { CalendarCheck, CaretRight, ChartLineUp, CheckCircle, ClipboardText, Fire, GraduationCap, Hourglass, ListChecks, Medal, UsersThree, Wallet } from '../../components/icons';
+import { formatVnd, monthLabel } from '@toan12/shared';
 import { api } from '../../lib/api';
-import { fmtScore } from '../../lib/format';
-import { MonthPicker } from '../../components/MonthPicker';
-import { Async, Card, Chip, EmptyState, ListSkeleton, PageHeader, Skeleton, Tabs } from '../../components/ui';
-import { BadgesCard, Charts, PraisesCard, ProgressCard } from '../../components/StudentInsights';
-import { StudentAssignments, StudentSessions } from '../../components/lists';
+import { Page, PanelField } from '../../components/layout';
+import { SessionMonth } from '../../components/SessionMonth';
+import { StudentSessions, useMonthParam } from '../../components/StudentSessions';
+import { Async, Card, EmptyState, IconTile, ListSkeleton, ScoreRing, Select, Skeleton, Stat, Tabs } from '../../components/ui';
+import { LearningDashboard } from '../../features/learning/LearningDashboard';
+import { StudentPanel, usePanelState } from '../../features/learning/StudentPanel';
+import { RewardsBoard } from '../../components/StudentInsights';
+import { StudentAssignments } from '../../components/lists';
 
 export function Children() {
   const q = useQuery({ queryKey: ['parent-children'], queryFn: api.parentChildren });
   // Chỉ có 1 con thì vào thẳng trang của con
   if (q.data?.children.length === 1) return <Navigate to={`/p/child/${q.data.children[0]!.id}`} replace />;
   return (
-    <div>
-      <PageHeader title="Con của tôi" subtitle="Theo dõi việc học của con." />
+    <Page icon={UsersThree} title="Con của tôi">
       <Async
         q={q}
         skeleton={<div className="grid gap-4 md:grid-cols-2"><Skeleton className="h-36" /><Skeleton className="h-36" /></div>}
@@ -29,18 +30,20 @@ export function Children() {
             {d.children.map((c) => (
               <Link key={c.id} to={`/p/child/${c.id}`} className="group block rounded-2xl">
                 <Card className="grid gap-3 transition group-hover:border-primary">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-lg font-semibold">{c.displayName}</h2>
+                  <div className="flex items-center gap-3">
+                    <IconTile icon={GraduationCap} large />
+                    <h2 className="flex-1 text-lg font-semibold">{c.displayName}</h2>
                     <CaretRight size={20} className="text-muted" aria-hidden />
                   </div>
                   <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                     <div>
                       <dt className="text-muted">Điểm gần nhất</dt>
-                      <dd className="text-xl font-bold tnum">{c.lastScore10 === null ? 'Chưa có' : fmtScore(c.lastScore10)}</dd>
+                      <dd className="text-xl font-bold tnum">{c.lastScore10 === null ? 'Chưa có' : <ScoreRing score={c.lastScore10} />}</dd>
                     </div>
                     <div>
                       <dt className="text-muted">Bài chưa làm</dt>
-                      <dd className="text-xl font-bold tnum">{c.pendingHomework}</dd>
+                      <dd className="flex items-center gap-1 text-xl font-bold tnum">
+                        <ListChecks size={20} className="text-primary" aria-hidden /> {c.pendingHomework}</dd>
                     </div>
                     <div>
                       <dt className="text-muted">Chuỗi đúng hạn</dt>
@@ -50,7 +53,8 @@ export function Children() {
                     </div>
                     <div>
                       <dt className="text-muted">Cấp</dt>
-                      <dd className="text-xl font-bold tnum">{c.progress.level}</dd>
+                      <dd className="flex items-center gap-1 text-xl font-bold tnum">
+                        <Medal size={20} className="text-primary" aria-hidden /> {c.progress.level}</dd>
                     </div>
                   </dl>
                 </Card>
@@ -59,84 +63,95 @@ export function Children() {
           </div>
         )}
       </Async>
-    </div>
+    </Page>
   );
 }
 
 const TABS = [
-  { value: 'overview', label: 'Tổng quan' },
-  { value: 'homework', label: 'Bài tập' },
-  { value: 'sessions', label: 'Buổi học' },
-  { value: 'fees', label: 'Học phí' },
+  { value: 'overview', label: 'Kết quả', icon: ChartLineUp },
+  { value: 'homework', label: 'Bài tập', icon: ClipboardText },
+  { value: 'sessions', label: 'Buổi học', icon: CalendarCheck },
+  { value: 'rewards', label: 'Khích lệ', icon: Medal },
+  { value: 'fees', label: 'Học phí', icon: Wallet },
 ] as const;
 type Tab = (typeof TABS)[number]['value'];
 
 export function ChildDetail() {
   const { id = '' } = useParams();
+  const navigate = useNavigate();
   // Tab nằm trên địa chỉ để bấm Quay lại (từ trang in, trang kết quả) về đúng chỗ
   const [params, setParams] = useSearchParams();
   const tab: Tab = TABS.find((t) => t.value === params.get('tab'))?.value ?? 'overview';
   const setTab = (t: Tab) => setParams(t === 'overview' ? {} : { tab: t }, { replace: true });
   const kids = useQuery({ queryKey: ['parent-children'], queryFn: api.parentChildren });
   const child = kids.data?.children.find((c) => c.id === id);
+  const many = (kids.data?.children.length ?? 0) > 1;
+  const state = usePanelState(tab);
   return (
-    <div>
-      {kids.data && kids.data.children.length > 1 && (
-        <Link to="/p" className="mb-3 inline-flex items-center gap-1 font-semibold text-primary hover:underline">
-          <CaretLeft size={16} aria-hidden /> Tất cả các con
-        </Link>
-      )}
-      <PageHeader title={child?.displayName ?? 'Con của tôi'} subtitle={child?.school ?? undefined} />
-      <Tabs
-        value={tab}
-        onChange={setTab}
-        label="Thông tin của con"
-        tabs={TABS}
-      />
-      {tab === 'overview' && (
-        <div className="grid gap-4">
-          <ProgressCard studentId={id} />
-          <Charts studentId={id} />
-          <div className="grid gap-4 lg:grid-cols-2">
-            <BadgesCard studentId={id} />
-            <PraisesCard studentId={id} />
-          </div>
-        </div>
-      )}
-      {tab === 'homework' && (
-        <div className="grid gap-3">
-          <p className="text-sm text-muted">Phụ huynh có thể in đề cho con làm trên giấy. Đáp án và lời giải in được sau khi con nộp bài.</p>
-          <StudentAssignments studentId={id} resultPath={(a) => `/p/result/${a}`} printPath={(a) => `/p/print/${a}`} />
-        </div>
-      )}
+    <Page
+      icon={GraduationCap}
+      title={child?.displayName ?? 'Con của tôi'}
+      back={many ? { to: '/p', label: 'Tất cả các con' } : undefined}
+      tabs={<Tabs value={tab} onChange={setTab} label="Thông tin của con" tabs={TABS} />}
+      // Mục khích lệ không có gì để lọc: chỉ còn dải trái khi có nhiều con để đổi qua lại
+      panel={
+        tab === 'rewards' && !many
+          ? null
+          : {
+              ...state,
+              children: (
+                <>
+                  {many && (
+                    <PanelField label="Con">
+                      <Select value={id} onChange={(e) => navigate(`/p/child/${e.target.value}${tab === 'overview' ? '' : `?tab=${tab}`}`)}>
+                        {kids.data!.children.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.displayName}
+                          </option>
+                        ))}
+                      </Select>
+                    </PanelField>
+                  )}
+                  <StudentPanel tab={tab} studentId={id} />
+                  {tab === 'homework' && <p className="text-xs leading-relaxed text-muted">Phụ huynh có thể in đề cho con làm trên giấy. Đáp án và lời giải in được sau khi con nộp bài.</p>}
+                </>
+              ),
+            }
+      }
+    >
+      {tab === 'overview' && <LearningDashboard key={id} studentId={id} viewer="parent" resultPath={(a) => `/p/result/${a}`} />}
+      {tab === 'homework' && <StudentAssignments studentId={id} resultPath={(a) => `/p/result/${a}`} printPath={(a) => `/p/print/${a}`} />}
       {tab === 'sessions' && <StudentSessions studentId={id} />}
+      {tab === 'rewards' && <RewardsBoard studentId={id} />}
       {tab === 'fees' && <Fees studentId={id} />}
-    </div>
+    </Page>
   );
 }
 
+/** Học phí một tháng: số tiền, số buổi, trạng thái và lịch các buổi được tính tiền. */
 function Fees({ studentId }: { studentId: string }) {
-  const [month, setMonth] = useState(vnMonth());
+  const [month] = useMonthParam();
   const q = useQuery({ queryKey: ['salary-student', studentId, month], queryFn: () => api.salary.student(studentId, month) });
+  const sessions = useQuery({ queryKey: ['sessions', { studentId, month }], queryFn: () => api.sessions.list({ studentId, month }) });
   return (
-    <div className="grid gap-4">
-      <MonthPicker month={month} onChange={setMonth} />
-      <Async q={q} skeleton={<ListSkeleton rows={1} className="h-36" />}>
-        {(s) => {
-          const row = s.rows.find((r) => r.studentId === studentId);
-          if (!row || row.sessions === 0) return <EmptyState title="Tháng này chưa có buổi học" hint="Học phí sẽ hiện khi gia sư ghi buổi học." />;
-          return (
-            <Card className="grid gap-2">
-              <p className="text-muted">{monthLabel(s.month)}</p>
-              <p className="text-3xl font-bold tnum">{formatVnd(row.amount)}</p>
-              <p className="text-muted">
-                {row.sessions} buổi x {formatVnd(s.feePerSession)}
-              </p>
-              <div>{row.paid ? <Chip tone="good">Đã thanh toán</Chip> : <Chip tone="warn">Chưa thanh toán</Chip>}</div>
-            </Card>
-          );
-        }}
-      </Async>
-    </div>
+    <Async q={q} skeleton={<ListSkeleton rows={1} className="h-36" />}>
+      {(s) => {
+        const row = s.rows.find((r) => r.studentId === studentId);
+        if (!row || row.sessions === 0) return <EmptyState title="Tháng này chưa có buổi học" hint="Học phí sẽ hiện khi gia sư ghi buổi học." />;
+        return (
+          <SessionMonth
+            month={month}
+            sessions={sessions.data?.sessions ?? []}
+            stats={
+              <div className="grid shrink-0 gap-3 sm:grid-cols-3">
+                <Stat icon={Wallet} label={`Học phí ${monthLabel(s.month).toLowerCase()}`} value={formatVnd(row.amount)} />
+                <Stat icon={CalendarCheck} label="Số buổi tính tiền" value={row.sessions} hint={`${formatVnd(s.feePerSession)} mỗi buổi`} />
+                <Stat icon={row.paid ? CheckCircle : Hourglass} tone={row.paid ? 'good' : 'warn'} label="Trạng thái" value={<span className="text-lg">{row.paid ? 'Đã thanh toán' : 'Chưa thanh toán'}</span>} />
+              </div>
+            }
+          />
+        );
+      }}
+    </Async>
   );
 }

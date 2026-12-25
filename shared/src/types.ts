@@ -1,6 +1,8 @@
 // Kiểu dữ liệu dùng chung giữa backend (Workers) và frontend (React).
 // Đây là "hợp đồng API": đổi ở đây thì cả hai phía phải đổi theo.
 
+import type { ClassRow } from './analytics';
+
 export type Role = 'tutor' | 'parent' | 'student';
 
 export interface User {
@@ -431,20 +433,6 @@ export interface Progress {
 
 // ---------- Thống kê ----------
 
-export interface StudentStats {
-  studentId: string;
-  studentName: string;
-  /** Điểm từng bài theo thời gian (thang 10) */
-  timeline: { attemptId: string; date: string; title: string; score10: number; kind: AssignmentKind }[];
-  /** Tỉ lệ điểm đạt theo dạng câu (0..1) */
-  byType: { type: QuestionType; earned: number; max: number }[];
-  /** Tỉ lệ theo chủ đề (0..1) */
-  byTopic: { topic: string; earned: number; max: number; count: number }[];
-  homework: Record<AssignmentStatus, number>;
-  /** Theo tháng: số buổi học, điểm TB */
-  monthly: { month: string; sessions: number; avgScore10: number | null; homeworkOnTime: number; homeworkTotal: number }[];
-}
-
 export interface TutorOverview {
   studentCount: number;
   parentCount: number;
@@ -455,6 +443,11 @@ export interface TutorOverview {
   sessionsThisMonth: number;
   incomeThisMonth: number;
   recentSubmissions: Assignment[];
+  /** Tháng liền trước, để so sánh */
+  sessionsLastMonth: number;
+  incomeLastMonth: number;
+  /** Mỗi học sinh đang hoạt động một dòng */
+  classRows: ClassRow[];
 }
 
 // ---------- API chung ----------

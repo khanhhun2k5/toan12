@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 import { Route, Routes } from 'react-router';
-import { CalendarCheck, Lightning, ClipboardText, Files, GearSix, Question, SquaresFour, UsersThree, Wallet } from '@phosphor-icons/react';
+import { CalendarCheck, Lightning, ClipboardText, Books, Files, GearSix, House, UsersThree, Wallet } from '../../components/icons';
 import { AppShell, type NavItem } from '../../components/AppShell';
 import { PageSkeleton } from '../../components/ui';
 import { RequireRole } from '../../lib/auth';
@@ -27,9 +27,9 @@ const QuickAssign = lazy(() => import('./QuickAssign'));
 const FeeReport = lazy(() => import('./FeeReport'));
 
 const NAV: NavItem[] = [
-  { to: '/t', label: 'Tổng quan', icon: SquaresFour, end: true, prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['overview'], queryFn: api.stats.overview }) },
+  { to: '/t', label: 'Trang chủ', icon: House, end: true, prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['overview'], queryFn: api.stats.overview }) },
   { to: '/t/quick', label: 'Ra đề nhanh', icon: Lightning },
-  { to: '/t/questions', label: 'Câu hỏi', icon: Question, more: true },
+  { to: '/t/questions', label: 'Câu hỏi', icon: Books, more: true },
   { to: '/t/exams', label: 'Đề', icon: Files, more: true, prefetch: (qc) => void qc.prefetchQuery({ queryKey: ['exams', ''], queryFn: () => api.exams.list() }) },
   { to: '/t/homework', label: 'Bài đã giao', icon: ClipboardText },
   { to: '/t/sessions', label: 'Buổi học', icon: CalendarCheck },

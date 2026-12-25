@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 import { Route, Routes } from 'react-router';
-import { UsersThree } from '@phosphor-icons/react';
+import { UsersThree } from '../../components/icons';
 import { AppShell, type NavItem } from '../../components/AppShell';
 import { PageSkeleton } from '../../components/ui';
 import { RequireRole } from '../../lib/auth';

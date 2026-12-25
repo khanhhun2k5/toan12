@@ -58,7 +58,7 @@ export default function QuestionEditDialog({ initial, title, notice, onClose, on
       >
         {notice && <p className="rounded-xl bg-warn-soft px-3.5 py-2.5 text-sm text-ink">{notice}</p>}
         <FormErrors error={error} />
-        <QuestionForm form={form} />
+        <QuestionForm form={form} meta />
       </Dialog>
       <ConfirmDialog open={leaving} onClose={() => setLeaving(false)} onConfirm={onClose} danger title="Bỏ các thay đổi?" confirmLabel="Bỏ thay đổi" cancelLabel="Sửa tiếp" message="Câu này đã sửa nhưng chưa lưu." />
     </>

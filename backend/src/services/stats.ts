@@ -3,9 +3,10 @@ import {
   lastMonths,
   vnMonth,
   type AssignmentKind,
-  type AssignmentStatus,
+  type ClassRow,
+  type LearningData,
+  type Level,
   type QuestionType,
-  type StudentStats,
   type TutorOverview,
 } from '@toan12/shared';
 import { notFound } from '../lib/http';
@@ -14,33 +15,34 @@ import { listAssignments } from './assignments';
 import { computeStatus } from './assignmentStatus';
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
-const TYPES: QuestionType[] = ['mcq', 'tf', 'short'];
-const monthOf = (iso: string) => vnMonth(new Date(iso));
 
-export async function studentStats(db: D1Database, studentId: string, months: number, now = new Date()): Promise<StudentStats> {
-  const monthList = lastMonths(vnMonth(now), months);
-  const sinceMonth = monthList[0]!;
+/**
+ * Dữ liệu cho trang Kết quả học tập. Trả về mức chi tiết "bài x dạng câu x chủ đề x mức độ";
+ * lọc theo kỳ, so với kỳ trước và xu hướng do shared/analytics.ts tính ở trình duyệt.
+ * Phân loại lấy từ ngân hàng câu hiện tại nên sửa chủ đề một câu thì thống kê cũ cũng đúng theo.
+ */
+export async function learningData(db: D1Database, studentId: string, months: number, now = new Date()): Promise<LearningData> {
+  const sinceMonth = lastMonths(vnMonth(now), months)[0]!;
   const sinceIso = new Date(`${sinceMonth}-01T00:00:00+07:00`).toISOString();
-  const sinceDate = `${sinceMonth}-01`;
 
-  const [nameRes, attemptRes, aggRes, hwRes, sessionRes] = await db.batch<Row>([
+  const [nameRes, attemptRes, factRes, hwRes, sessionRes] = await db.batch<Row>([
     db.prepare("SELECT display_name FROM users WHERE id = ? AND role = 'student'").bind(studentId),
     db
       .prepare(
-        `SELECT t.id, t.submitted_at, t.score10, a.kind, e.title
+        `SELECT t.id, t.submitted_at, t.score10, t.duration_sec, a.kind, e.title
          FROM attempts t JOIN assignments a ON a.id = t.assignment_id AND a.deleted = 0 JOIN exams e ON e.id = t.exam_id
          WHERE t.student_id = ? AND t.submitted_at >= ? ORDER BY t.submitted_at`,
       )
       .bind(studentId, sinceIso),
     db
       .prepare(
-        `SELECT json_extract(s.value, '$.type') AS qtype, json_extract(s.value, '$.topic') AS topic,
-                SUM(json_extract(r.value, '$.earned')) AS earned, SUM(json_extract(r.value, '$.points')) AS max, COUNT(*) AS n
-         FROM attempts t JOIN assignments a ON a.id = t.assignment_id AND a.deleted = 0,
-              json_each(t.snapshot) s, json_each(t.results) r
+        `SELECT t.id, q.type, q.topic, q.subtopic, q.level,
+                SUM(json_extract(r.value, '$.earned')) AS earned, SUM(json_extract(r.value, '$.points')) AS max, COUNT(*) AS n,
+                SUM(json_extract(r.value, '$.earned') < json_extract(r.value, '$.points')) AS lost
+         FROM attempts t JOIN assignments a ON a.id = t.assignment_id AND a.deleted = 0
+              JOIN json_each(t.results) r JOIN questions q ON q.id = json_extract(r.value, '$.questionId')
          WHERE t.student_id = ? AND t.submitted_at >= ?
-           AND json_extract(r.value, '$.questionId') = json_extract(s.value, '$.questionId')
-         GROUP BY qtype, topic`,
+         GROUP BY t.id, q.type, q.topic, q.subtopic, q.level`,
       )
       .bind(studentId, sinceIso),
     db
@@ -50,84 +52,87 @@ export async function studentStats(db: D1Database, studentId: string, months: nu
          WHERE a.student_id = ? AND a.deleted = 0 AND a.kind = 'homework' AND a.assigned_at >= ?`,
       )
       .bind(studentId, sinceIso),
-    db
-      .prepare(
-        `SELECT substr(date, 1, 7) AS month, COUNT(*) AS n FROM sessions
-         WHERE student_id = ? AND status = 'done' AND date >= ? GROUP BY month`,
-      )
-      .bind(studentId, sinceDate),
+    db.prepare("SELECT date, rating FROM sessions WHERE student_id = ? AND status = 'done' AND date >= ? ORDER BY date").bind(studentId, `${sinceMonth}-01`),
   ]);
 
   const name = nameRes!.results[0];
   if (!name) throw notFound('Không tìm thấy học sinh.');
-
-  const timeline = attemptRes!.results.map((r) => ({
-    attemptId: r.id as string,
-    date: r.submitted_at as string,
-    title: r.title as string,
-    score10: num(r.score10),
-    kind: r.kind as AssignmentKind,
-  }));
-
-  const typeAcc = new Map<QuestionType, { earned: number; max: number }>(TYPES.map((t) => [t, { earned: 0, max: 0 }]));
-  const topicAcc = new Map<string, { earned: number; max: number; count: number }>();
-  for (const r of aggRes!.results) {
-    const earned = num(r.earned);
-    const max = num(r.max);
-    const t = typeAcc.get(r.qtype as QuestionType);
-    if (t) {
-      t.earned += earned;
-      t.max += max;
-    }
-    const topic = strOrNull(r.topic) || 'Chưa phân loại';
-    const acc = topicAcc.get(topic) ?? { earned: 0, max: 0, count: 0 };
-    acc.earned += earned;
-    acc.max += max;
-    acc.count += num(r.n);
-    topicAcc.set(topic, acc);
-  }
-
-  const homework: Record<AssignmentStatus, number> = { pending: 0, in_progress: 0, submitted: 0, late: 0, overdue: 0 };
-  const hwTotal = new Map<string, number>();
-  const hwOnTime = new Map<string, number>();
-  for (const r of hwRes!.results) {
-    const status = computeStatus(
-      { dueAt: strOrNull(r.due_at), attemptId: strOrNull(r.attempt_id), submittedAt: strOrNull(r.submitted_at) },
-      now,
-    );
-    homework[status]++;
-    const m = monthOf(r.assigned_at as string);
-    hwTotal.set(m, (hwTotal.get(m) ?? 0) + 1);
-    if (status === 'submitted') hwOnTime.set(m, (hwOnTime.get(m) ?? 0) + 1);
-  }
-
-  const sessions = new Map(sessionRes!.results.map((r) => [r.month as string, num(r.n)]));
-  const scoreByMonth = new Map<string, number[]>();
-  for (const p of timeline) {
-    const m = monthOf(p.date);
-    scoreByMonth.set(m, [...(scoreByMonth.get(m) ?? []), p.score10]);
-  }
-
   return {
     studentId,
     studentName: name.display_name as string,
-    timeline,
-    byType: TYPES.map((type) => ({ type, ...typeAcc.get(type)! })).map((x) => ({ ...x, earned: round2(x.earned), max: round2(x.max) })),
-    byTopic: [...topicAcc]
-      .map(([topic, v]) => ({ topic, earned: round2(v.earned), max: round2(v.max), count: v.count }))
-      .sort((a, b) => b.count - a.count || a.topic.localeCompare(b.topic)),
-    homework,
-    monthly: monthList.map((month) => {
-      const scores = scoreByMonth.get(month) ?? [];
-      return {
-        month,
-        sessions: sessions.get(month) ?? 0,
-        avgScore10: scores.length ? round2(scores.reduce((s, x) => s + x, 0) / scores.length) : null,
-        homeworkOnTime: hwOnTime.get(month) ?? 0,
-        homeworkTotal: hwTotal.get(month) ?? 0,
-      };
-    }),
+    asOf: now.toISOString(),
+    attempts: attemptRes!.results.map((r) => ({
+      id: r.id as string,
+      date: r.submitted_at as string,
+      title: r.title as string,
+      kind: r.kind as AssignmentKind,
+      score10: num(r.score10),
+      durationSec: r.duration_sec === null ? null : num(r.duration_sec),
+    })),
+    facts: factRes!.results.map((r) => ({
+      attemptId: r.id as string,
+      type: r.type as QuestionType,
+      topic: strOrNull(r.topic) || 'Chưa phân loại',
+      subtopic: strOrNull(r.subtopic) || 'Chưa phân dạng',
+      level: num(r.level) as Level,
+      earned: round2(num(r.earned)),
+      max: round2(num(r.max)),
+      count: num(r.n),
+      lost: num(r.lost),
+    })),
+    homework: hwRes!.results.map((r) => ({
+      assignedAt: r.assigned_at as string,
+      dueAt: strOrNull(r.due_at),
+      status: computeStatus({ dueAt: strOrNull(r.due_at), attemptId: strOrNull(r.attempt_id), submittedAt: strOrNull(r.submitted_at) }, now),
+    })),
+    sessions: sessionRes!.results.map((r) => ({ date: r.date as string, rating: r.rating === null ? null : num(r.rating) })),
   };
+}
+
+/** Mỗi học sinh đang hoạt động một dòng: điểm 90 ngày, bài nợ, chủ đề yếu nhất (từ 3 câu trở lên). */
+async function classRows(db: D1Database, now: Date): Promise<ClassRow[]> {
+  const nowIso = now.toISOString();
+  const since = new Date(now.getTime() - 90 * 86_400_000).toISOString();
+  const [students, scores, topics] = await db.batch<Row>([
+    db
+      .prepare(
+        `SELECT u.id, u.display_name,
+                COALESCE(SUM(a.id IS NOT NULL AND t.submitted_at IS NULL AND a.due_at < ?), 0) AS overdue,
+                COALESCE(SUM(a.id IS NOT NULL AND t.submitted_at IS NULL AND (a.due_at IS NULL OR a.due_at >= ?)), 0) AS pending
+         FROM users u LEFT JOIN assignments a ON a.student_id = u.id AND a.deleted = 0 AND a.kind = 'homework'
+              LEFT JOIN attempts t ON t.assignment_id = a.id
+         WHERE u.role = 'student' AND u.active = 1 GROUP BY u.id ORDER BY u.display_name`,
+      )
+      .bind(nowIso, nowIso),
+    db
+      .prepare(
+        `SELECT t.student_id, t.score10, t.submitted_at FROM attempts t JOIN assignments a ON a.id = t.assignment_id AND a.deleted = 0
+         WHERE t.submitted_at >= ? ORDER BY t.submitted_at`,
+      )
+      .bind(since),
+    db
+      .prepare(
+        `SELECT t.student_id, q.topic, SUM(json_extract(r.value, '$.earned')) * 1.0 / SUM(json_extract(r.value, '$.points')) AS ratio
+         FROM attempts t JOIN assignments a ON a.id = t.assignment_id AND a.deleted = 0
+              JOIN json_each(t.results) r JOIN questions q ON q.id = json_extract(r.value, '$.questionId')
+         WHERE t.submitted_at >= ? AND q.topic <> ''
+         GROUP BY t.student_id, q.topic HAVING COUNT(*) >= 3 ORDER BY ratio`,
+      )
+      .bind(since),
+  ]);
+  return students!.results.map((s) => {
+    const mine = scores!.results.filter((r) => r.student_id === s.id);
+    const weak = topics!.results.find((r) => r.student_id === s.id);
+    return {
+      studentId: s.id as string,
+      studentName: s.display_name as string,
+      scores: mine.slice(-10).map((r) => num(r.score10)),
+      overdue: num(s.overdue),
+      pending: num(s.pending),
+      lastSubmittedAt: mine.length ? (mine[mine.length - 1]!.submitted_at as string) : null,
+      weakTopic: weak ? { topic: weak.topic as string, ratio: num(weak.ratio) } : null,
+    };
+  });
 }
 
 /**
@@ -137,7 +142,8 @@ export async function studentStats(db: D1Database, studentId: string, months: nu
 export async function tutorOverview(db: D1Database, now = new Date()): Promise<TutorOverview> {
   const month = vnMonth(now);
   const nowIso = now.toISOString();
-  const [counts, recent] = await Promise.all([
+  const last = lastMonths(month, 2)[0]!;
+  const [counts, recent, rows] = await Promise.all([
     db
       .prepare(
         `SELECT
@@ -154,11 +160,14 @@ export async function tutorOverview(db: D1Database, now = new Date()): Promise<T
               WHERE a.deleted = 0 AND a.kind = 'homework' AND t.submitted_at IS NULL
                 AND a.due_at IS NOT NULL AND a.due_at < ?) AS overdue,
            (SELECT COUNT(*) FROM sessions WHERE status = 'done' AND date BETWEEN ? AND ?) AS sessions,
-           (SELECT COALESCE(SUM(fee), 0) FROM sessions WHERE status = 'done' AND date BETWEEN ? AND ?) AS income`,
+           (SELECT COALESCE(SUM(fee), 0) FROM sessions WHERE status = 'done' AND date BETWEEN ? AND ?) AS income,
+           (SELECT COUNT(*) FROM sessions WHERE status = 'done' AND date BETWEEN ? AND ?) AS sessions_last,
+           (SELECT COALESCE(SUM(fee), 0) FROM sessions WHERE status = 'done' AND date BETWEEN ? AND ?) AS income_last`,
       )
-      .bind(nowIso, nowIso, `${month}-01`, `${month}-31`, `${month}-01`, `${month}-31`)
+      .bind(nowIso, nowIso, `${month}-01`, `${month}-31`, `${month}-01`, `${month}-31`, `${last}-01`, `${last}-31`, `${last}-01`, `${last}-31`)
       .first<Row>(),
-    listAssignments(db, { submittedOnly: true, orderBySubmitted: true, limit: 8 }, now),
+    listAssignments(db, { submittedOnly: true, orderBySubmitted: true, limit: 6 }, now),
+    classRows(db, now),
   ]);
   const c = counts ?? {};
   return {
@@ -171,6 +180,9 @@ export async function tutorOverview(db: D1Database, now = new Date()): Promise<T
     sessionsThisMonth: num(c.sessions),
     incomeThisMonth: num(c.income),
     recentSubmissions: recent,
+    sessionsLastMonth: num(c.sessions_last),
+    incomeLastMonth: num(c.income_last),
+    classRows: rows,
   };
 }
 

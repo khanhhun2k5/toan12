@@ -1,15 +1,16 @@
 // Kết quả sau khi nộp: điểm đếm lên, lời khích lệ, XP, huy hiệu mới, pháo giấy nếu >= 8, xem lại từng câu.
 // Trang này dùng chung cho gia sư và phụ huynh xem bài làm (prop backTo).
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { animate, motion } from 'motion/react';
-import { AppWindow, ArrowSquareOut, ArrowsIn, CaretDown, CaretUp, Clock, Copy, Lightning, PauseCircle, ShieldCheck, ShieldWarning, type Icon } from '@phosphor-icons/react';
+import { AppWindow, ArrowSquareOut, ArrowsIn, Clock, Copy, Lightning, ListChecks, Notebook, PauseCircle, ShieldCheck, ShieldWarning, type Icon } from '../../components/icons';
 import { BADGES, INTEGRITY_LABELS, TF_RATIO, encouragement, type AttemptResult, type IntegrityKind, type IntegrityReport } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fmtDateTime, fmtDuration, fmtScore } from '../../lib/format';
 import { usePrefersReducedMotion } from '../../lib/hooks';
-import { Async, Button, Card, Chip, PageSkeleton, PageHeader, Segmented, cx } from '../../components/ui';
+import { Async, Button, Card, Chip, PageSkeleton, SectionTitle, cx } from '../../components/ui';
+import { FILL_SCROLL, NumberStrip, Page, Slicer, StepButtons } from '../../components/layout';
 import { Dialog } from '../../components/Dialog';
 import { QuestionView, TF_LABELS } from '../../components/QuestionView';
 import { MathText } from '../../components/MathText';
@@ -36,7 +37,8 @@ function ResultBody({ r, backTo, backLabel, celebrate }: { r: AttemptResult; bac
   const reduced = usePrefersReducedMotion();
   const [shown, setShown] = useState(reduced ? r.score10 : 0);
   const [unlock, setUnlock] = useState(false);
-  const [onlyWrong, setOnlyWrong] = useState<'all' | 'wrong'>('all');
+  const [search] = useSearchParams();
+  const [onlyWrong, setOnlyWrong] = useState<'all' | 'wrong'>(search.get('loc') === 'sai' ? 'wrong' : 'all');
 
   useEffect(() => {
     if (reduced) {
@@ -79,67 +81,71 @@ function ResultBody({ r, backTo, backLabel, celebrate }: { r: AttemptResult; bac
   const shownItems = onlyWrong === 'wrong' ? items.filter((x) => x.res && !x.res.correct) : items;
   const wrongCount = items.filter((x) => x.res && !x.res.correct).length;
 
+  const [at, setAt] = useState(0);
+  const pos = Math.min(at, Math.max(0, shownItems.length - 1));
+  const cur = shownItems[pos];
+
   return (
-    <div className="grid gap-5">
-      <PageHeader title={r.examTitle} actions={<Link to={backTo} className="font-semibold text-primary hover:underline">{backLabel}</Link>} />
-      <Card className="grid gap-4 text-center md:grid-cols-[auto_1fr] md:text-left md:items-center">
-        <motion.div initial={reduced ? false : { scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 18 }} className="px-4">
-          <p className="text-sm text-muted">Điểm</p>
-          <p className={cx('text-7xl font-bold leading-none tnum', tone)} aria-label={`Điểm ${fmtScore(r.score10)} trên 10`}>
-            {fmtScore(shown, shown >= r.score10 ? 2 : 1)}
-            <span className="text-2xl font-semibold text-muted">/10</span>
-          </p>
-        </motion.div>
-        <div className="grid gap-3">
-          <p className="text-lg font-medium leading-relaxed">{encouragement(r.score10)}</p>
-          <div className="flex flex-wrap justify-center gap-2 md:justify-start">
-            <Chip tone="primary">
-              {fmtScore(r.score)}/{fmtScore(r.maxScore)} điểm thô
-            </Chip>
-            {r.xpGained > 0 && (
-              <Chip tone="reward">
-                <Lightning size={14} weight="fill" aria-hidden /> +{r.xpGained} XP
+    <Page
+      title={r.examTitle}
+      back={{ to: backTo, label: backLabel }}
+      actions={shownItems.length > 1 && <StepButtons at={pos} count={shownItems.length} onAt={setAt} />}
+      panel={{
+        title: 'Bài làm',
+        icon: ListChecks,
+        open: true,
+        children: (
+          <>
+            <motion.div initial={reduced ? false : { scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 18 }}>
+              <p className={cx('text-5xl font-bold leading-none tnum', tone)} aria-label={`Điểm ${fmtScore(r.score10)} trên 10`}>
+                {fmtScore(shown, shown >= r.score10 ? 2 : 1)}
+                <span className="text-xl font-semibold text-muted">/10</span>
+              </p>
+            </motion.div>
+            <p className="text-sm leading-relaxed">{encouragement(r.score10)}</p>
+            <div className="flex flex-wrap gap-1.5">
+              <Chip tone="primary">
+                {fmtScore(r.score)}/{fmtScore(r.maxScore)} điểm thô
               </Chip>
-            )}
-            <Chip>
-              <Clock size={14} aria-hidden /> {fmtDuration(r.durationSec)}
-            </Chip>
-            {r.pauseCount > 0 && (
+              {r.xpGained > 0 && (
+                <Chip tone="reward">
+                  <Lightning size={14} weight="fill" aria-hidden /> +{r.xpGained} XP
+                </Chip>
+              )}
               <Chip>
-                <PauseCircle size={14} aria-hidden /> Tạm dừng {r.pauseCount} lần, tổng {fmtDuration(r.pausedSec)}
+                <Clock size={14} aria-hidden /> {fmtDuration(r.durationSec)}
               </Chip>
-            )}
-            <Chip>Nộp lúc {fmtDateTime(r.submittedAt)}</Chip>
-          </div>
-          {celebrate && r.newBadges.length > 0 && (
-            <div>
+              {r.pauseCount > 0 && (
+                <Chip>
+                  <PauseCircle size={14} aria-hidden /> Dừng {r.pauseCount} lần, {fmtDuration(r.pausedSec)}
+                </Chip>
+              )}
+            </div>
+            <p className="text-xs text-muted">Nộp lúc {fmtDateTime(r.submittedAt)}</p>
+            {celebrate && r.newBadges.length > 0 && (
               <Button variant="secondary" small onClick={() => setUnlock(true)}>
                 Xem {r.newBadges.length} huy hiệu mới
               </Button>
-            </div>
-          )}
-        </div>
-      </Card>
-
-      {r.integrity && <IntegrityCard report={r.integrity} startedAt={r.startedAt} />}
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">Từng câu</h2>
-        <Segmented
-          label="Lọc câu"
-          value={onlyWrong}
-          onChange={setOnlyWrong}
-          options={[
-            { value: 'all', label: `Tất cả (${items.length})` },
-            { value: 'wrong', label: `Chỉ câu sai (${wrongCount})` },
-          ]}
-        />
-      </div>
-      {shownItems.length === 0 ? (
-        <Card className="text-center text-lg">Không có câu sai. Em làm đúng hết rồi!</Card>
-      ) : (
-        shownItems.map((x) => <ReviewCard key={x.question.id} r={r} {...x} />)
-      )}
+            )}
+            <Slicer
+              label="Câu hỏi"
+              cols={2}
+              value={onlyWrong}
+              onChange={(v) => {
+                setOnlyWrong(v);
+                setAt(0);
+              }}
+              options={[
+                { value: 'all', label: 'Tất cả', count: items.length },
+                { value: 'wrong', label: 'Câu sai', count: wrongCount },
+              ]}
+            />
+            <NumberStrip at={pos} onAt={setAt} items={shownItems.map((x) => ({ key: x.question.id, label: String(x.number), tone: x.res?.correct ? 'good' : 'bad', hint: x.res?.correct ? 'đúng' : x.res && x.res.earned > 0 ? 'đúng một phần' : 'sai' }))} />
+          </>
+        ),
+      }}
+    >
+      {!cur ? <Card className="text-center text-lg">Không có câu sai. Em làm đúng hết rồi!</Card> : <Review key={cur.question.id} r={r} {...cur} />}
 
       <Dialog open={unlock} onClose={() => setUnlock(false)} title="Huy hiệu mới" footer={<Button onClick={() => setUnlock(false)}>Tuyệt vời</Button>}>
         <ul className="grid gap-3">
@@ -162,47 +168,52 @@ function ResultBody({ r, backTo, backLabel, celebrate }: { r: AttemptResult; bac
           ))}
         </ul>
       </Dialog>
-    </div>
+    </Page>
   );
 }
 
-function ReviewCard({ r, question, number, res }: { r: AttemptResult; question: AttemptResult['questions'][number]; number: number; res: AttemptResult['results'][number] | undefined }) {
-  const [open, setOpen] = useState(false);
+/** Câu đang xem bên trái; lời giải và nhật ký giám sát bên phải */
+function Review({ r, question, number, res }: { r: AttemptResult; question: AttemptResult['questions'][number]; number: number; res: AttemptResult['results'][number] | undefined }) {
   const mine = r.answers[question.id];
   const answered = !!mine && (mine.type === 'tf' ? mine.value.some((v) => v !== null) : mine.value !== null && mine.value !== '');
+  const side = !!question.solution.trim() || !!r.integrity;
   return (
-    <Card>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+    <div className={cx('grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1', side && 'fit:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]')}>
+      <Card className="flex min-w-0 flex-col fit:min-h-0">
+        <div className="mb-2 flex shrink-0 flex-wrap items-center gap-2">
+          <h2 className="text-lg font-bold text-primary">Câu {number}</h2>
           {res && <ResultBadge result={res} answered={answered} />}
           {res && (
             <span className="text-sm text-muted tnum">
               {fmtScore(res.earned)}/{fmtScore(res.points)} điểm
             </span>
           )}
+          {question.topic && <Chip className="ml-auto">{question.topic}</Chip>}
         </div>
-        {question.topic && <Chip>{question.topic}</Chip>}
-      </div>
-      <QuestionView q={{ ...question, options: question.options }} index={number} hideMeta hideOptions={question.type === 'tf' || question.type === 'short'} answer={question.type === 'mcq' ? question.answer : null} />
-      <AnswerCompare question={question} mine={mine} />
-      {question.type === 'tf' && res?.tfCorrectCount !== undefined && (
-        <p className="mt-2 text-sm text-muted">
-          Đúng {res.tfCorrectCount}/4 ý, được {Math.round((TF_RATIO[res.tfCorrectCount] ?? 0) * 100)}% điểm câu.
-        </p>
-      )}
-      {question.solution.trim() && (
-        <div className="mt-4 border-t border-line pt-3">
-          <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-primary">
-            {open ? <CaretUp size={16} aria-hidden /> : <CaretDown size={16} aria-hidden />} {open ? 'Ẩn lời giải' : 'Xem lời giải'}
-          </button>
-          {open && (
-            <div className="mt-2 rounded-xl bg-bg p-3">
-              <MathText source={question.solution} figures={question.figures} />
-            </div>
+        <div className={FILL_SCROLL}>
+          <QuestionView q={{ ...question, options: question.options }} hideMeta hideOptions={question.type === 'tf' || question.type === 'short'} answer={question.type === 'mcq' ? question.answer : null} />
+          <AnswerCompare question={question} mine={mine} />
+          {question.type === 'tf' && res?.tfCorrectCount !== undefined && (
+            <p className="mt-2 text-sm text-muted">
+              Đúng {res.tfCorrectCount}/4 ý, được {Math.round((TF_RATIO[res.tfCorrectCount] ?? 0) * 100)}% điểm câu.
+            </p>
           )}
         </div>
+      </Card>
+      {side && (
+        <div className="flex min-w-0 flex-col gap-3 fit:min-h-0">
+          {question.solution.trim() && (
+            <Card className="flex min-w-0 flex-col fit:min-h-0 fit:flex-1">
+              <SectionTitle icon={Notebook}>Lời giải</SectionTitle>
+              <div className={FILL_SCROLL}>
+                <MathText source={question.solution} figures={question.figures} />
+              </div>
+            </Card>
+          )}
+          {r.integrity && <IntegrityCard report={r.integrity} startedAt={r.startedAt} />}
+        </div>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -230,13 +241,13 @@ function AnswerCompare({ question, mine }: { question: AttemptResult['questions'
   }
   const tfMine = mine?.type === 'tf' ? mine.value : [null, null, null, null];
   return (
-    <div className="mt-3 overflow-x-auto">
-      <table className="w-full min-w-[420px] text-left text-sm">
+    <div className="mt-3">
+      <table className="w-full table-fixed text-left text-sm">
         <thead className="text-muted">
           <tr>
             <th className="py-1 pr-3 font-medium">Mệnh đề</th>
-            <th className="py-1 pr-3 font-medium">Em chọn</th>
-            <th className="py-1 font-medium">Đáp án</th>
+            <th className="w-20 py-1 pr-3 font-medium">Em chọn</th>
+            <th className="w-16 py-1 font-medium">Đáp án</th>
           </tr>
         </thead>
         <tbody>
@@ -265,83 +276,59 @@ function AnswerCompare({ question, mine }: { question: AttemptResult['questions'
 /** Nhật ký giám sát (chỉ gia sư nhận được dữ liệu này). */
 const KIND_ICON: Record<IntegrityKind, Icon> = { hidden: AppWindow, blur: ArrowSquareOut, fullscreen_exit: ArrowsIn, copy: Copy };
 const LONG_AWAY_MS = 60_000;
-const COLLAPSED = 6;
 
 function IntegrityCard({ report, startedAt }: { report: IntegrityReport; startedAt: string }) {
-  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(false);
   const start = Date.parse(startedAt);
-  const clean = report.events.length === 0;
-  const others = report.events.length - report.leaveCount;
-  const shown = all ? report.events : report.events.slice(0, COLLAPSED);
-
-  if (clean) {
+  if (!report.events.length)
     return (
-      <Card className="flex items-center gap-3">
-        <ShieldCheck size={26} weight="fill" className="shrink-0 text-good" aria-hidden />
-        <div>
-          <h2 className="font-bold">Giám sát làm bài: không có cảnh báo</h2>
-          <p className="text-sm text-muted">Học sinh không rời trang và không sao chép đề trong lúc làm.</p>
-        </div>
+      <Card className="flex shrink-0 items-center gap-2.5 text-sm">
+        <ShieldCheck size={22} weight="fill" className="shrink-0 text-good" aria-hidden />
+        <p>
+          <b className="font-semibold">Giám sát: không có cảnh báo.</b> <span className="text-muted">Học sinh không rời trang và không sao chép đề.</span>
+        </p>
       </Card>
     );
-  }
-
   return (
-    <Card className="grid gap-4">
-      <h2 className="flex items-center gap-2 text-lg font-bold">
-        <ShieldWarning size={24} weight="fill" className="text-warn" aria-hidden /> Giám sát làm bài
-      </h2>
-      <dl className="grid grid-cols-3 gap-3 text-center sm:text-left">
-        <Metric label="Lần rời trang" value={String(report.leaveCount)} />
-        <Metric label="Tổng thời gian rời" value={report.awaySec > 0 ? fmtDuration(report.awaySec) : '0 giây'} />
-        <Metric label="Cảnh báo khác" value={String(others)} />
-      </dl>
-      <ol className="grid gap-0" aria-label="Diễn biến">
-        {shown.map((e, i) => {
-          const I = KIND_ICON[e.kind];
-          const leave = e.kind === 'hidden' || e.kind === 'blur';
-          const long = leave && (e.awayMs === null || e.awayMs >= LONG_AWAY_MS);
-          const minute = Math.max(0, Math.floor((Date.parse(e.at) - start) / 60_000));
-          return (
-            <li key={i} className="relative flex gap-3 pb-3 last:pb-0">
-              {i < shown.length - 1 && <span aria-hidden className="absolute left-[15px] top-8 bottom-0 w-px bg-line" />}
-              <span className={cx('flex size-8 shrink-0 items-center justify-center rounded-full', long ? 'bg-bad-soft text-bad' : 'bg-warn-soft text-warn')}>
-                <I size={16} weight="bold" aria-hidden />
-              </span>
-              <div className="min-w-0 pt-1 text-sm">
-                <p className="font-medium">
-                  {INTEGRITY_LABELS[e.kind]}
-                  {leave && (
-                    <span className={cx('ml-1.5', long ? 'font-semibold text-bad' : 'text-muted')}>
-                      {e.awayMs === null ? '(không quay lại hoặc đã đóng trang)' : `(${fmtDuration(Math.max(1, Math.round(e.awayMs / 1000)))})`}
-                    </span>
-                  )}
-                </p>
-                <p className="text-muted tnum">
-                  Phút thứ {minute + 1}, lúc {fmtDateTime(e.at)}
-                </p>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-      {report.events.length > COLLAPSED && (
-        <div>
-          <Button variant="ghost" small onClick={() => setAll((v) => !v)}>
-            {all ? <CaretUp size={16} aria-hidden /> : <CaretDown size={16} aria-hidden />}
-            {all ? 'Thu gọn' : `Xem tất cả ${report.events.length} sự kiện`}
-          </Button>
-        </div>
-      )}
+    <Card className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+      <ShieldWarning size={22} weight="fill" className="shrink-0 text-warn" aria-hidden />
+      <p className="min-w-0 flex-1 basis-48">
+        <b className="font-semibold">Giám sát:</b> rời trang {report.leaveCount} lần, tổng {report.awaySec > 0 ? fmtDuration(report.awaySec) : '0 giây'}, {report.events.length - report.leaveCount} cảnh báo khác.
+      </p>
+      <Button small variant="secondary" onClick={() => setOpen(true)}>
+        Xem diễn biến
+      </Button>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Diễn biến giám sát" footer={<Button onClick={() => setOpen(false)}>Đóng</Button>}>
+        <ol className="grid gap-0" aria-label="Diễn biến">
+          {report.events.map((e, i) => {
+            const I = KIND_ICON[e.kind];
+            const leave = e.kind === 'hidden' || e.kind === 'blur';
+            const long = leave && (e.awayMs === null || e.awayMs >= LONG_AWAY_MS);
+            const minute = Math.max(0, Math.floor((Date.parse(e.at) - start) / 60_000));
+            return (
+              <li key={i} className="relative flex gap-3 pb-3 last:pb-0">
+                {i < report.events.length - 1 && <span aria-hidden className="absolute left-[15px] top-8 bottom-0 w-px bg-line" />}
+                <span className={cx('flex size-8 shrink-0 items-center justify-center rounded-full', long ? 'bg-bad-soft text-bad' : 'bg-warn-soft text-warn')}>
+                  <I size={16} weight="bold" aria-hidden />
+                </span>
+                <div className="min-w-0 pt-1 text-sm">
+                  <p className="font-medium">
+                    {INTEGRITY_LABELS[e.kind]}
+                    {leave && (
+                      <span className={cx('ml-1.5', long ? 'font-semibold text-bad' : 'text-muted')}>
+                        {e.awayMs === null ? '(không quay lại hoặc đã đóng trang)' : `(${fmtDuration(Math.max(1, Math.round(e.awayMs / 1000)))})`}
+                      </span>
+                    )}
+                  </p>
+                  <p className="text-muted tnum">
+                    Phút thứ {minute + 1}, lúc {fmtDateTime(e.at)}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </Dialog>
     </Card>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl bg-bg px-3 py-2.5">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="text-lg font-bold tnum">{value}</dd>
-    </div>
   );
 }

@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { GraduationCap } from '@phosphor-icons/react';
+import { ChartLineUp, CheckCircle, GraduationCap, Lightning, type Icon } from '../../components/icons';
 import { api } from '../../lib/api';
 import { homeFor, useAuth } from '../../lib/auth';
 import { Button, Field, FormErrors, LinkButton, PageSkeleton, TextInput } from '../../components/ui';
@@ -32,7 +32,8 @@ function AuthLayout({ title, subtitle, children }: { title: string; subtitle: st
       </main>
       {/* Hình vẽ tại chỗ: không tải ảnh ngoài, vào trang nhanh và không lộ lượt truy cập cho bên thứ ba */}
       <div className="hidden p-4 lg:block" aria-hidden>
-        <svg viewBox="0 0 600 720" preserveAspectRatio="xMidYMid slice" className="h-full max-h-[calc(100dvh-2rem)] w-full rounded-2xl bg-primary-soft text-primary">
+        <div className="hero relative h-full max-h-[calc(100dvh-2rem)] overflow-hidden rounded-2xl">
+        <svg viewBox="0 0 600 720" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full text-white/70">
           <defs>
             <pattern id="o-vuong" width="40" height="40" patternUnits="userSpaceOnUse">
               <path d="M40 0H0V40" fill="none" stroke="currentColor" strokeOpacity="0.14" />
@@ -51,6 +52,17 @@ function AuthLayout({ title, subtitle, children }: { title: string; subtitle: st
             <text x="372" y="150">y = f(x)</text>
           </g>
         </svg>
+          <ul className="absolute inset-x-6 bottom-6 grid grid-cols-3 gap-3 text-sm font-medium text-white">
+            {[[Lightning, 'Ra đề trong vài phút'], [CheckCircle, 'Chấm điểm tự động'], [ChartLineUp, 'Theo dõi tiến bộ']].map(([I, label]) => {
+              const Glyph = I as Icon;
+              return (
+                <li key={label as string} className="grid justify-items-start gap-2 rounded-xl border border-white/20 bg-[#14264f]/80 p-3">
+                  <Glyph size={24} /> {label as string}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </div>
     </div>
   );
@@ -89,7 +101,7 @@ export function LoginPage() {
 
   return (
     <AuthLayout title="Đăng nhập" subtitle="Dành cho gia sư, học sinh và phụ huynh.">
-      <form onSubmit={submit} className="grid gap-4">
+      <form onSubmit={submit} className="grid grid-cols-1 gap-4">
         <Field label="Tên đăng nhập">
           <TextInput value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" autoFocus required />
         </Field>
@@ -137,7 +149,7 @@ export function SetupPage() {
 
   return (
     <AuthLayout title="Thiết lập lần đầu" subtitle="Tạo tài khoản gia sư. Mã thiết lập do người cài đặt hệ thống cung cấp.">
-      <form onSubmit={submit} className="grid gap-4">
+      <form onSubmit={submit} className="grid grid-cols-1 gap-4">
         <Field label="Mã thiết lập">
           <TextInput value={f.token} onChange={set('token')} autoComplete="off" required />
         </Field>
@@ -161,7 +173,7 @@ export function SetupPage() {
 
 export function NotFoundPage() {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-6 text-center">
+    <div className="mx-auto flex min-h-[70dvh] max-w-md flex-col items-center justify-center gap-4 px-6 text-center">
       <p className="text-6xl font-bold text-primary">404</p>
       <h1 className="text-2xl font-bold">Không tìm thấy trang</h1>
       <p className="text-muted">Đường dẫn này không tồn tại hoặc đã được chuyển đi nơi khác.</p>

@@ -129,8 +129,8 @@ Có giới hạn thời gian: nộp muộn hơn `started_at + duration + 2 phút
 
 | Method | Path | Ai | Response |
 |---|---|---|---|
-| GET | `/stats/student/:id?months=6` | canViewStudent | `StudentStats` |
-| GET | `/stats/overview` | gia sư | `TutorOverview` |
+| GET | `/stats/student/:id?months=24` | canViewStudent | `LearningData` (`shared/src/analytics.ts`): bài, kết quả theo dạng câu / chủ đề / mức độ, BTVN, buổi học |
+| GET | `/stats/overview` | gia sư | `TutorOverview` (có tháng trước để so sánh và `classRows`: mỗi học sinh một dòng) |
 | GET | `/parent/children` | phụ huynh | `{ children: (StudentInfo & { progress: Progress, lastScore10: number\|null, pendingHomework: number })[] }` |
 
 

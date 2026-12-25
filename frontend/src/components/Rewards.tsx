@@ -1,9 +1,10 @@
 // Khu khích lệ: XP, chuỗi, huy hiệu, lời khen.
 import type { ComponentType } from 'react';
-import { Bird, Books, CheckSquare, Crown, Fire, Flag, Heart, Lightning, Medal, RocketLaunch, Star, Target, TrendUp, type IconProps } from '@phosphor-icons/react';
+import { Bird, Books, CheckSquare, Crown, Fire, Flag, Heart, Lightning, Medal, RocketLaunch, Star, Target, TrendUp, type IconProps } from './icons';
 import { BADGES, type BadgeId, type Praise, type Progress } from '@toan12/shared';
 import { fmtDate } from '../lib/format';
-import { Card, EmptyState, cx } from './ui';
+import { Fit } from './layout';
+import { EmptyState, cx } from './ui';
 
 type Icon = ComponentType<IconProps>;
 const BADGE_ICONS: Record<string, Icon> = { Flag, Crown, Fire, Lightning, Books, Bird, TrendUp, CheckSquare, Target };
@@ -61,21 +62,25 @@ export function StreakFlame({ streak }: { streak: number }) {
   );
 }
 
-export function BadgeGrid({ earned }: { earned: { id: BadgeId; earnedAt: string }[] }) {
+/** compact: chỉ icon và tên, cách đạt nằm trong chú thích */
+export function BadgeGrid({ earned, compact }: { earned: { id: BadgeId; earnedAt: string }[]; compact?: boolean }) {
   const map = new Map(earned.map((b) => [b.id, b.earnedAt]));
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <ul className={cx('grid gap-2', compact ? 'grid-cols-2 short:grid-cols-9 short:gap-1' : 'grid-cols-2 xl:grid-cols-3')}>
       {(Object.keys(BADGES) as BadgeId[]).map((id) => {
         const def = BADGES[id];
         const at = map.get(id);
+        const how = at ? `Đạt ngày ${fmtDate(at)}` : def.description;
         return (
-          <li key={id} className={cx('flex flex-col items-center gap-1 rounded-2xl border p-3 text-center', at ? 'border-reward/60 bg-reward/10' : 'border-dashed border-control bg-bg')}>
-            <span className={cx('flex size-12 items-center justify-center rounded-full', at ? 'bg-reward/30 text-ink' : 'bg-line text-muted')}>
-              <BadgeIcon id={id} />
+          <li key={id} title={how} className={cx('flex min-w-0 items-center gap-2 rounded-xl border', compact ? 'px-2 py-1 short:border-0 short:!bg-transparent short:p-0' : 'px-3 py-2', at ? 'border-reward/60 bg-reward/10' : 'border-dashed border-control bg-bg')}>
+            <span className={cx('flex shrink-0 items-center justify-center rounded-full', compact ? 'size-7' : 'size-10', at ? 'bg-reward/30 text-ink' : 'bg-line text-muted')}>
+              <BadgeIcon id={id} size={compact ? 17 : 24} />
             </span>
-            <p className="font-semibold">{def.name}</p>
-            <p className="text-xs text-muted">{at ? `Đạt ngày ${fmtDate(at)}` : def.description}</p>
-            {!at && <span className="sr-only">Chưa đạt</span>}
+            <div className="min-w-0">
+              <p className={cx('font-semibold', compact ? 'truncate text-[13px] short:sr-only' : 'text-sm', !at && 'text-muted')}>{def.name}</p>
+              <p className={compact ? 'sr-only' : 'text-xs leading-snug text-muted'}>{how}</p>
+              {!at && <span className="sr-only">Chưa đạt</span>}
+            </div>
           </li>
         );
       })}
@@ -88,24 +93,27 @@ export function StickerIcon({ id, size = 24 }: { id: string; size?: number }) {
   return <s.Icon size={size} weight="fill" aria-hidden />;
 }
 
-export function PraiseList({ praises, limit }: { praises: Praise[]; limit?: number }) {
-  const list = limit ? praises.slice(0, limit) : praises;
-  if (!list.length) return <EmptyState title="Chưa có lời khen nào" hint="Khi thầy/cô gửi lời khen, em sẽ thấy ở đây." />;
+export function PraiseList({ praises }: { praises: Praise[] }) {
+  if (!praises.length) return <EmptyState title="Chưa có lời khen nào" hint="Lời khen của gia sư sẽ hiện ở đây." />;
   return (
-    <ul className="grid gap-2.5">
-      {list.map((p) => (
-        <li key={p.id}>
-          <Card raised={false} className="flex items-start gap-3 !p-3.5">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-reward/25 text-reward">
-              <StickerIcon id={p.sticker} />
-            </span>
-            <div className="min-w-0">
-              <p className="leading-relaxed">{p.message}</p>
-              <p className="mt-0.5 text-sm text-muted">{fmtDate(p.createdAt)}</p>
-            </div>
-          </Card>
-        </li>
-      ))}
-    </ul>
+    <Fit items={praises} row={68} gap={6} mobile={5} unit="lời khen">
+      {(slice) => (
+        <ul className="grid gap-1.5">
+          {slice.map((p) => (
+            <li key={p.id} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2 fit:h-17 fit:py-0">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-reward/25 text-reward">
+                <StickerIcon id={p.sticker} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm leading-snug fit:line-clamp-2" title={p.message}>
+                  {p.message}
+                </p>
+                <p className="text-xs text-muted">{fmtDate(p.createdAt)}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Fit>
   );
 }

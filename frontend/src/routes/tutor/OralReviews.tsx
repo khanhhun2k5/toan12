@@ -1,20 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ORAL_OUTCOMES, type OralOutcome, type OralReview } from '@toan12/shared';
+import { FILL_CARD, FILL_SCROLL } from '../../components/layout';
 import { QuestionView } from '../../components/QuestionView';
-import { Async, Button, Card, FormErrors, ListSkeleton } from '../../components/ui';
+import { Async, Button, Card, EmptyState, FormErrors, ListSkeleton, SectionTitle } from '../../components/ui';
+import { Question as ChatIcon } from '../../components/icons';
 import { api } from '../../lib/api';
 
 export function OralReviews({ studentId }: { studentId: string }) {
   const query = useQuery({ queryKey: ['oral-reviews', studentId], queryFn: () => api.oralReviews.list(studentId) });
+  if (query.data && !query.data.reviews.length) return <EmptyState title="Chưa có câu nào để hỏi lại" hint="Khi giao bài, bật mục Hỏi lại một câu đã làm đúng vào đầu buổi sau." />;
   return (
-    <Card>
-      <h2 className="mb-3 text-lg font-semibold">Hỏi lại đầu buổi</h2>
+    <Card className={FILL_CARD}>
+      <SectionTitle icon={ChatIcon}>Hỏi lại đầu buổi</SectionTitle>
       <Async q={query} skeleton={<ListSkeleton rows={1} className="h-12" />}>
         {({ reviews }) => {
           const recorded = reviews.filter((r) => r.outcome);
           return (
-            <div className="grid gap-3">
-              {reviews.length === 0 && <p className="text-sm text-muted">Khi học sinh nộp bài có bật hỏi lại, một câu làm đúng sẽ xuất hiện ở đây.</p>}
+            <div className={`${FILL_SCROLL} grid content-start gap-2`}>
               {recorded.length > 0 && <p>Tự làm được {recorded.filter((r) => r.outcome === 'independent').length}/{recorded.length} câu đã hỏi lại.</p>}
               {reviews.map((review) => <ReviewRow key={review.attemptId} review={review} studentId={studentId} />)}
             </div>
@@ -33,7 +35,7 @@ function ReviewRow({ review, studentId }: { review: OralReview; studentId: strin
   });
   return (
     <details className="rounded-xl border border-line p-3">
-      <summary className="cursor-pointer font-semibold">{review.examTitle} · Câu {review.questionNumber} · {review.outcome ? ORAL_OUTCOMES[review.outcome] : 'Chờ hỏi lại'}</summary>
+      <summary className="cursor-pointer font-semibold">{review.examTitle}, câu {review.questionNumber}: {review.outcome ? ORAL_OUTCOMES[review.outcome] : 'Chờ hỏi lại'}</summary>
       <div className="mt-3 grid gap-3">
         <QuestionView q={review.question} />
         <p className="text-sm text-muted">Mời học sinh giải thích một bước, rồi thử đổi một dữ kiện.</p>

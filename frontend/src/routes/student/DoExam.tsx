@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowsOut, CheckCircle, CloudArrowUp, PauseCircle, PlayCircle, ShieldCheck, Timer, WarningCircle } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowsOut, CaretLeft, CaretRight, CheckCircle, CloudArrowUp, PauseCircle, PlayCircle, ShieldCheck, Timer, WarningCircle } from '../../components/icons';
 import { INTEGRITY_LABELS, emptyAnswer, isAnswered, type AttemptStart, type IntegrityKind, type QuestionForStudent, type QuestionType, type StudentAnswer } from '@toan12/shared';
 import { api, ApiError } from '../../lib/api';
 import { fmtClock, fmtDuration } from '../../lib/format';
 import { useNow } from '../../lib/hooks';
 import { clearGuard, useExamGuard } from '../../lib/examGuard';
 import { Button, Card, ErrorState, FormErrors, LinkButton, PageSkeleton, cx } from '../../components/ui';
+import { FILL_SCROLL, NumberStrip } from '../../components/layout';
 import { ConfirmDialog, Dialog } from '../../components/Dialog';
 import { QuestionView } from '../../components/QuestionView';
 import { McqInput, ShortInput, TfInput } from '../../components/inputs';
@@ -320,12 +321,19 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
     };
   }, [remainSec, submit, toast]);
 
-  const goTo = (id: string) => document.getElementById('q-' + id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  // Mỗi lần một câu, không phải cuộn cả đề. Vào bài (hoặc làm tiếp) thì mở câu chưa làm đầu tiên.
+  const all = sections.flatMap((s) => s.items.map((x) => ({ ...x, section: s })));
+  const [at, setAt] = useState(() => Math.max(0, all.findIndex((x) => !isAnswered(answersRef.current[x.question.id]))));
+  const cur = all[at];
+  const goTo = (i: number) => {
+    setAt(i);
+    window.scrollTo(0, 0);
+  };
 
   return (
-    <div className="min-h-dvh pb-20">
+    <div className="min-h-dvh fit:flex fit:h-dvh fit:flex-col fit:overflow-hidden">
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2">
           <div className="flex min-w-0 items-center gap-2">
             <a href="/s" aria-label="Thoát về trang chủ (bài được lưu tự động)" className="inline-flex size-10 items-center justify-center rounded-xl hover:bg-primary-soft">
               <ArrowLeft size={22} aria-hidden />
@@ -371,30 +379,22 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
             </Button>
           </div>
         </div>
-        <div className="mx-auto max-w-4xl overflow-x-auto px-4 pb-3">
-          <ul className="flex gap-1.5" aria-label="Danh sách câu hỏi">
-            {sections.flatMap((s) => s.items).map(({ question, number }) => {
+        <div className="mx-auto max-w-6xl px-4 pb-2">
+          <NumberStrip
+            scroll
+            at={at}
+            onAt={goTo}
+            items={all.map(({ question, number }) => {
               const done = isAnswered(answers[question.id]);
-              return (
-                <li key={question.id}>
-                  <button
-                    type="button"
-                    onClick={() => goTo(question.id)}
-                    aria-label={`Câu ${number}${done ? ', đã làm' : ', chưa làm'}`}
-                    className={cx('size-10 pointer-coarse:size-11 rounded-lg border text-sm font-semibold tnum transition active:scale-95', done ? 'border-primary bg-primary-soft text-primary' : 'border-control text-muted hover:text-ink')}
-                  >
-                    {number}
-                  </button>
-                </li>
-              );
+              return { key: question.id, label: String(number), tone: done ? ('primary' as const) : ('none' as const), hint: done ? 'đã làm' : 'chưa làm' };
             })}
-          </ul>
+          />
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-4xl gap-8 px-4 py-6 select-none [&_input]:select-text [&_textarea]:select-text">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-primary-soft px-4 py-3 text-sm">
-          <ShieldCheck size={22} weight="fill" className="shrink-0 text-primary" aria-hidden />
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-3 select-none fit:min-h-0 fit:flex-1 [&_input]:select-text [&_textarea]:select-text">
+        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-primary-soft px-3 py-1.5 text-sm">
+          <ShieldCheck size={20} weight="fill" className="shrink-0 text-primary" aria-hidden />
           <p className="min-w-0 flex-1 basis-64">
             <span className="font-semibold">Bài làm có giám sát.</span> Mỗi lần em chuyển tab, mở ứng dụng khác hoặc sao chép đề, gia sư đều thấy.
           </p>
@@ -404,28 +404,32 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
             </Button>
           )}
         </div>
-        {sections.map((s) => (
-          <section key={s.type} aria-labelledby={`sec-${s.type}`} className="grid gap-4">
-            <div>
-              <h2 id={`sec-${s.type}`} className="text-xl font-bold">
-                {s.title}
-              </h2>
-              <p className="text-muted">{s.hint}</p>
+        {cur && (
+          <Card key={cur.question.id} className="flex min-w-0 flex-col fit:min-h-0 fit:flex-1">
+            <p className="mb-2 shrink-0 text-sm text-muted">
+              <b className="font-semibold text-ink">{cur.section.title}.</b> {cur.section.hint}
+            </p>
+            <div className={FILL_SCROLL}>
+              <QuestionView q={cur.question} index={cur.number} hideMeta hideOptions />
+              <div className="mt-3">
+                <AnswerInput question={cur.question} value={answers[cur.question.id]} onChange={(a) => change(cur.question.id, a)} />
+              </div>
             </div>
-            {s.items.map(({ question, number }) => (
-              <Card key={question.id} id={'q-' + question.id} className="scroll-mt-40">
-                <QuestionView q={question} index={number} hideMeta hideOptions />
-                <div className="mt-4">
-                  <AnswerInput question={question} value={answers[question.id]} onChange={(a) => change(question.id, a)} />
-                </div>
-              </Card>
-            ))}
-          </section>
-        ))}
-        <div className="flex justify-center">
-          <Button onClick={() => setConfirm(true)} loading={submitting} className="min-w-48">
-            Nộp bài
+          </Card>
+        )}
+        <div className="flex shrink-0 items-center justify-between gap-3">
+          <Button variant="secondary" disabled={at <= 0} onClick={() => goTo(at - 1)}>
+            <CaretLeft size={18} aria-hidden /> Câu trước
           </Button>
+          {at < all.length - 1 ? (
+            <Button onClick={() => goTo(at + 1)}>
+              Câu sau <CaretRight size={18} aria-hidden />
+            </Button>
+          ) : (
+            <Button onClick={() => setConfirm(true)} loading={submitting}>
+              Nộp bài
+            </Button>
+          )}
         </div>
       </main>
 

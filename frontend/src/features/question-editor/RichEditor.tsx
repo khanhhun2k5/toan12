@@ -4,7 +4,7 @@
 // DOM KHÔNG do React quản lý: React chỉ dựng lại khi `value` đổi từ bên ngoài. Nhờ vậy bộ gõ tiếng Việt
 // (Unikey, Telex của hệ điều hành) không bị ngắt giữa chừng khi đang ghép dấu.
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
-import { Function as FunctionIcon, ImageSquare, TextB, TextItalic, TextUnderline } from '@phosphor-icons/react';
+import { FunctionIcon, ImageSquare, TextB, TextItalic, TextUnderline } from '../../components/icons';
 import katex from 'katex';
 import { parseRich, serializeRich, tikzHash, type FigureMap, type Marks, type RichNode } from '@toan12/shared';
 import { renderContent } from '../../components/MathText';
@@ -484,7 +484,7 @@ export function RichEditor({ value, onChange, label, figures, placeholder, compa
           aria-describedby={describedBy}
           data-placeholder={empty ? placeholder : undefined}
           spellCheck={false}
-          className={cx('rich-editor min-w-0 px-3.5 py-2.5 text-[17px] leading-8 break-words whitespace-pre-wrap outline-none', compact ? 'min-h-11 flex-1 !py-1.5' : 'min-h-32')}
+          className={cx('rich-editor min-w-0 px-3.5 py-2.5 text-[17px] leading-8 break-words whitespace-pre-wrap outline-none', compact ? 'min-h-11 flex-1 !py-1.5' : 'min-h-32 fit:min-h-24')}
           onInput={() => {
             if (!composing.current && !autoFormula()) emit();
           }}

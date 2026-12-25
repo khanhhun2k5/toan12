@@ -8,7 +8,7 @@ const dfLong = new Intl.DateTimeFormat('vi-VN', { timeZone: TZ, weekday: 'long',
 
 export const fmtDateTime = (iso: string | null | undefined) => (iso ? dtf.format(new Date(iso)) : '');
 export const fmtDate = (iso: string | null | undefined) => (iso ? df.format(new Date(iso)) : '');
-export const fmtDateShort = (iso: string | null | undefined) => (iso ? dfShort.format(new Date(iso)) : '');
+export const fmtDateShort = (iso: string | null | undefined) => (iso ? dfShort.format(new Date(iso)).replace('-', '/') : '');
 /** Ngày YYYY-MM-DD -> "Thứ ba, 25/11" */
 export const fmtDayLong = (ymd: string) => dfLong.format(new Date(ymd + 'T12:00:00+07:00'));
 /** Ngày YYYY-MM-DD -> dd/MM/yyyy */

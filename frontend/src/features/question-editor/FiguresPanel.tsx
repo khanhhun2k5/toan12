@@ -1,9 +1,9 @@
 // Danh sách hình TikZ của một câu: render ngay trên trình duyệt hoặc dán SVG làm sẵn.
 import { useEffect, useRef, useState } from 'react';
-import { ImageSquare, Warning } from '@phosphor-icons/react';
+import { ImageSquare, Warning } from '../../components/icons';
 import type { FigureMap } from '@toan12/shared';
 import { renderTikz } from '../../lib/tikz';
-import { Button, Card, Chip, TextArea } from '../../components/ui';
+import { Button, Chip, TextArea } from '../../components/ui';
 import { sanitizeSvg } from '../../components/MathText';
 
 export function FiguresPanel({ tikz, figures, onChange }: { tikz: { hash: string; code: string }[]; figures: FigureMap; onChange: (f: FigureMap) => void }) {
@@ -40,9 +40,9 @@ export function FiguresPanel({ tikz, figures, onChange }: { tikz: { hash: string
   };
 
   return (
-    <Card className="grid gap-4">
+    <div className="grid grid-cols-1 gap-3">
       <div>
-        <h2 className="flex items-center gap-2 text-lg font-semibold">
+        <h2 className="flex items-center gap-2 font-semibold">
           <ImageSquare size={22} aria-hidden /> Hình TikZ ({tikz.length})
         </h2>
         <p className="text-sm text-muted">Mỗi hình cần được render thành SVG để học sinh nhìn thấy. Nếu không render được, dán SVG làm sẵn.</p>
@@ -86,6 +86,6 @@ export function FiguresPanel({ tikz, figures, onChange }: { tikz: { hash: string
           </div>
         );
       })}
-    </Card>
+    </div>
   );
 }

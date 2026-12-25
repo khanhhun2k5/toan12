@@ -1,10 +1,10 @@
 // Khung "Sinh bằng AI" (Gemini) trong trang Nhập: câu sinh ra được đưa vào khung xem trước để gia sư kiểm tra.
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Sparkle, WarningCircle } from '@phosphor-icons/react';
+import { Sparkle, WarningCircle } from '../../components/icons';
 import { LEVEL_LABELS, type Level, type QuestionInput } from '@toan12/shared';
 import { api } from '../../lib/api';
-import { Button, Card, Field, FormErrors, Select, TextArea, TextInput } from '../../components/ui';
+import { Button, Field, FormErrors, Select, TextArea, TextInput } from '../../components/ui';
 
 const MAX = 20;
 
@@ -39,28 +39,25 @@ export function AiPanel({ defaultTopic, onGenerated }: { defaultTopic: string; o
 
   if (s && !s.configured)
     return (
-      <Card className="grid gap-2">
+      <div className="grid gap-2">
         <h2 className="flex items-center gap-2 text-lg font-bold">
           <Sparkle size={22} weight="fill" className="text-primary" aria-hidden /> Sinh câu hỏi bằng AI
         </h2>
         <p>Chưa bật: cần khoá Gemini (miễn phí tại Google AI Studio). Chạy lệnh sau trong thư mục backend rồi deploy lại:</p>
         <code className="rounded-lg bg-bg px-3 py-2 font-mono text-sm">npx wrangler secret put GEMINI_API_KEY</code>
-      </Card>
+      </div>
     );
 
   return (
-    <Card className="grid gap-4">
+    <div className="grid grid-cols-1 gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-lg font-bold">
-          <Sparkle size={22} weight="fill" className="text-primary" aria-hidden /> Sinh câu hỏi bằng AI
-        </h2>
         {s && (
           <span className="text-sm text-muted tnum">
             {s.model}, còn {left}/{s.limit} lượt hôm nay
           </span>
         )}
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Chủ đề">
           <TextInput list="ai-topic-list" value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={120} placeholder="Ví dụ: Phương trình mặt cầu" />
           <datalist id="ai-topic-list">
@@ -74,7 +71,7 @@ export function AiPanel({ defaultTopic, onGenerated }: { defaultTopic: string; o
           </datalist>
         </Field>
       </div>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {count('Trắc nghiệm', mcq, setMcq)}
         {count('Đúng/sai', tf, setTf)}
         {count('Trả lời ngắn', short, setShort)}
@@ -103,6 +100,6 @@ export function AiPanel({ defaultTopic, onGenerated }: { defaultTopic: string; o
         {total > MAX && <span className="text-sm text-bad">Mỗi lần tối đa {MAX} câu.</span>}
         {gen.isPending && <span className="text-sm text-muted">AI đang soạn, thường mất 20 đến 60 giây...</span>}
       </div>
-    </Card>
+    </div>
   );
 }

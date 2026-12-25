@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ClipboardText, FileArrowUp, FilePlus, Lightning, PaperPlaneTilt, Plus, Printer, Sparkle, X } from '@phosphor-icons/react';
+import { ClipboardText, FileArrowUp, FilePlus, Lightning, PaperPlaneTilt, Plus, Printer, Sparkle, X } from '../../components/icons';
 import { LEVEL_LABELS, type Level, type Session, type SessionSheet } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fmtYmd } from '../../lib/format';
@@ -65,7 +65,7 @@ export function SessionSheets({ s }: { s: Session }) {
   );
 
   return (
-    <div className="mt-1 grid gap-2 md:grid-cols-2">
+    <div className="mt-1 grid gap-2 md:grid-cols-2 fit:grid-cols-1">
       {slot('class', s.classSheet)}
       {slot('homework', s.homeworkSheet)}
       <AddSheetDialog key={adding ?? 'none'} session={s} slot={adding} onClose={() => setAdding(null)} />
@@ -173,7 +173,7 @@ function AddSheetDialog({ session, slot, onClose }: { session: Session; slot: Sh
       />
 
       {way === 'auto' && (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <Field label="Tên phiếu">
             <TextInput value={title} onChange={(e) => setTitle(e.target.value)} placeholder={defaultTitle} maxLength={200} />
           </Field>

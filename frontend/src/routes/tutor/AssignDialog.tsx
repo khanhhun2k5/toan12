@@ -39,6 +39,7 @@ export function AssignDialog({ exam, onClose, preset }: { exam: { id: string; ti
     <Dialog
       open={!!exam}
       onClose={onClose}
+      wide
       title={`Giao bài: ${exam?.title ?? ''}`}
       footer={
         <>
@@ -51,8 +52,12 @@ export function AssignDialog({ exam, onClose, preset }: { exam: { id: string; ti
         </>
       }
     >
-      <StudentPicker picked={picked} onChange={setPicked} enabled={!!exam} />
-      <AssignFields value={opts} onChange={setOpts} />
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        <StudentPicker picked={picked} onChange={setPicked} enabled={!!exam} />
+        <div className="grid gap-3">
+          <AssignFields value={opts} onChange={setOpts} />
+        </div>
+      </div>
       <FormErrors error={send.error} />
     </Dialog>
   );

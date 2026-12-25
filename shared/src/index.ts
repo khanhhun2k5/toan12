@@ -6,3 +6,4 @@ export * from './rewards';
 export * from './money';
 export * from './validate';
 export * from './search';
+export * from './analytics';

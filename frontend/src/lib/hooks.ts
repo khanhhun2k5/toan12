@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 
 export function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
@@ -19,6 +20,55 @@ export function useMediaQuery(query: string): boolean {
     return () => mq.removeEventListener('change', on);
   }, [query]);
   return m;
+}
+
+/** Kích thước thật của khung: danh sách và biểu đồ tự tính theo số này để vừa khít màn hình. */
+export function useSize<T extends HTMLElement>(width = 0, height = 0) {
+  const ref = useRef<T>(null);
+  const [size, setSize] = useState({ width, height });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => setSize((s) => (s.width === el.clientWidth && s.height === el.clientHeight ? s : { width: el.clientWidth, height: el.clientHeight }));
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return { ref, ...size };
+}
+
+/** Màn hình đủ lớn để mọi thứ nằm trong một khung hình (cùng điều kiện với biến thể `fit:` trong index.css). */
+export const useNoScroll = () => useMediaQuery('(min-width: 1024px) and (min-height: 540px)');
+
+/** Một lựa chọn lưu trên địa chỉ trang, để quay lại vẫn đúng chỗ đang xem. */
+export function useParamState(key: string, fallback = ''): [string, (v: string) => void] {
+  const [params, setParams] = useSearchParams();
+  const set = (v: string) =>
+    setParams(
+      (old) => {
+        const next = new URLSearchParams(old);
+        if (v === fallback) next.delete(key);
+        else next.set(key, v);
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+  return [params.get(key) ?? fallback, set];
+}
+
+/** Xoá nhiều lựa chọn khỏi địa chỉ trong một lần (nút Bỏ lọc). */
+export function useClearParams(...keys: string[]): () => void {
+  const [, setParams] = useSearchParams();
+  return () =>
+    setParams(
+      (old) => {
+        const next = new URLSearchParams(old);
+        keys.forEach((k) => next.delete(k));
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
 }
 
 export function usePrefersReducedMotion(): boolean {

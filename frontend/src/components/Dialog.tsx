@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { X } from '@phosphor-icons/react';
+import { X } from './icons';
 import { Button, IconButton, cx } from './ui';
 
 /** Hộp thoại dựa trên <dialog> gốc: tự có focus trap, Esc, backdrop. */

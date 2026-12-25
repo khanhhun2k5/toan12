@@ -1,15 +1,16 @@
-// Buổi học: chọn tháng, danh sách theo ngày, form ghi / sửa buổi học.
-import { useEffect, useMemo, useState } from 'react';
+// Buổi học: lịch cả tháng, chi tiết buổi đang chọn, form ghi / sửa buổi học.
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { PencilSimple, Plus, Star, Trash } from '@phosphor-icons/react';
+import { PencilSimple, Plus, Star, Trash, CalendarCheck } from '../../components/icons';
 import { validateSession, vnDate, vnMonth, type Session, type SessionInput } from '@toan12/shared';
 import { api } from '../../lib/api';
-import { fmtDayLong } from '../../lib/format';
-import { Async, Button, EmptyState, ErrorState, Field, FormErrors, IconButton, ListSkeleton, PageHeader, Segmented, Select, TextArea, TextInput, cx } from '../../components/ui';
+import { useClearParams, useParamState } from '../../lib/hooks';
+import { Async, Button, EmptyState, ErrorState, Field, FormErrors, IconButton, ListSkeleton, Segmented, Select, TextArea, TextInput, cx } from '../../components/ui';
 import { ConfirmDialog, Dialog } from '../../components/Dialog';
 import { MonthPicker } from '../../components/MonthPicker';
-import { SessionCard } from '../../components/lists';
+import { Page, Slicer } from '../../components/layout';
+import { SessionMonth } from '../../components/SessionMonth';
 import { useToast } from '../../components/Toast';
 import { SessionSheets } from './SessionSheets';
 
@@ -17,7 +18,10 @@ export function Sessions() {
   const qc = useQueryClient();
   const toast = useToast();
   const [params, setParams] = useSearchParams();
-  const [month, setMonth] = useState(vnMonth());
+  const [month, setMonth] = useParamState('thang', vnMonth());
+  const [student, setStudent] = useParamState('hs');
+  const [status, setStatus] = useParamState('tt');
+  const clear = useClearParams('hs', 'tt');
   const [form, setForm] = useState<{ edit: Session | null } | null>(null);
   const [del, setDel] = useState<Session | null>(null);
 
@@ -25,11 +29,13 @@ export function Sessions() {
   useEffect(() => {
     if (params.get('new')) {
       setForm({ edit: null });
-      setParams({}, { replace: true });
+      setParams((old) => { const n = new URLSearchParams(old); n.delete('new'); return n; }, { replace: true });
     }
   }, [params, setParams]);
 
   const q = useQuery({ queryKey: ['sessions', { studentId: '', month }], queryFn: () => api.sessions.list({ month }) });
+  const all = q.data?.sessions ?? [];
+  const names = [...new Map(all.map((s) => [s.studentId, s.studentName]))];
   const remove = useMutation({
     mutationFn: (id: string) => api.sessions.remove(id),
     onSuccess: () => {
@@ -42,60 +48,60 @@ export function Sessions() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const grouped = useMemo(() => {
-    const m = new Map<string, Session[]>();
-    for (const s of q.data?.sessions ?? []) m.set(s.date, [...(m.get(s.date) ?? []), s]);
-    return [...m].sort((a, b) => (a[0] < b[0] ? 1 : -1));
-  }, [q.data]);
-
   return (
-    <div>
-      <PageHeader
-        title="Buổi học"
-        subtitle="Nhật ký các buổi đã dạy, dùng để tính lương và gửi nhận xét cho phụ huynh."
-        actions={
-          <Button onClick={() => setForm({ edit: null })}>
-            <Plus size={20} aria-hidden /> Ghi buổi học
-          </Button>
-        }
-      />
-      <div className="mb-4">
-        <MonthPicker month={month} onChange={setMonth} />
-      </div>
-      <Async
-        q={q}
-        skeleton={<ListSkeleton rows={3} className="h-28" />}
-        isEmpty={(d) => d.sessions.length === 0}
-        empty={<EmptyState title="Tháng này chưa có buổi học" hint="Ghi buổi học sau mỗi buổi dạy để tính lương và báo phụ huynh." action={<Button onClick={() => setForm({ edit: null })}>Ghi buổi học</Button>} />}
-      >
+    <Page
+      icon={CalendarCheck}
+      title="Buổi học"
+      actions={
+        <Button small onClick={() => setForm({ edit: null })}>
+          <Plus size={18} aria-hidden /> Ghi buổi học
+        </Button>
+      }
+      panel={{
+        active: Number(!!student) + Number(!!status),
+        onClear: clear,
+        children: (
+          <>
+            <MonthPicker month={month} onChange={setMonth} />
+            <Slicer
+              label="Học sinh"
+              value={student}
+              onChange={setStudent}
+              options={[{ value: '', label: 'Tất cả', count: all.length }, ...names.map(([id, name]) => ({ value: id, label: name, count: all.filter((s) => s.studentId === id).length }))]}
+            />
+            <Slicer
+              label="Trạng thái"
+              value={status}
+              onChange={setStatus}
+              options={[
+                { value: '', label: 'Tất cả' },
+                { value: 'done', label: 'Đã học', count: all.filter((s) => s.status === 'done').length },
+                { value: 'cancelled', label: 'Đã huỷ', count: all.filter((s) => s.status === 'cancelled').length },
+              ]}
+            />
+          </>
+        ),
+      }}
+    >
+      <Async q={q} skeleton={<ListSkeleton rows={4} className="h-24" />}>
         {() => (
-          <div className="grid gap-5">
-            {grouped.map(([date, list]) => (
-              <section key={date} aria-label={fmtDayLong(date)}>
-                <h2 className="mb-2 text-base font-semibold capitalize text-muted">{fmtDayLong(date)}</h2>
-                <div className="grid gap-2.5">
-                  {list.map((s) => (
-                    <SessionCard
-                      key={s.id}
-                      s={s}
-                      showStudent
-                      footer={<SessionSheets s={s} />}
-                      actions={
-                        <>
-                          <IconButton label="Sửa buổi học" className="!size-9" onClick={() => setForm({ edit: s })}>
-                            <PencilSimple size={18} aria-hidden />
-                          </IconButton>
-                          <IconButton label="Xoá buổi học" className="!size-9" onClick={() => setDel(s)}>
-                            <Trash size={18} aria-hidden />
-                          </IconButton>
-                        </>
-                      }
-                    />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
+          <SessionMonth
+            month={month}
+            sessions={all.filter((s) => (!student || s.studentId === student) && (!status || s.status === status))}
+            showStudent
+            empty={<EmptyState title="Tháng này chưa có buổi học" hint="Ghi buổi học sau mỗi buổi dạy để tính lương và báo phụ huynh." action={<Button onClick={() => setForm({ edit: null })}>Ghi buổi học</Button>} />}
+            footer={(s) => <SessionSheets key={s.id} s={s} />}
+            actions={(s) => (
+              <>
+                <IconButton label="Sửa buổi học" className="!size-9" onClick={() => setForm({ edit: s })}>
+                  <PencilSimple size={18} aria-hidden />
+                </IconButton>
+                <IconButton label="Xoá buổi học" className="!size-9" onClick={() => setDel(s)}>
+                  <Trash size={18} aria-hidden />
+                </IconButton>
+              </>
+            )}
+          />
         )}
       </Async>
       <SessionForm state={form} onClose={() => setForm(null)} />
@@ -109,7 +115,7 @@ export function Sessions() {
         confirmLabel="Xoá"
         message="Buổi học sẽ không còn được tính vào lương tháng này."
       />
-    </div>
+    </Page>
   );
 }
 

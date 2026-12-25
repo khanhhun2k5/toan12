@@ -2,12 +2,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowsClockwise, Copy, KeyReturn, MagnifyingGlass, PencilSimple, Plus } from '@phosphor-icons/react';
+import { ArrowsClockwise, Copy, PencilSimple, Plus, UsersThree, Key, ChartLineUp } from '../../components/icons';
 import { matchesSearch, searchNormalize, type ParentInfo, type StudentInfo } from '@toan12/shared';
+import { firstName, fmtPct, fmtScore } from '../../lib/format';
 import { api } from '../../lib/api';
-import { useCopy } from '../../lib/hooks';
-import { Async, Button, Card, Chip, EmptyState, Field, FormErrors, IconButton, ListSkeleton, PageHeader, Switch, Tabs, TextArea, TextInput } from '../../components/ui';
+import { useCopy, useNoScroll } from '../../lib/hooks';
+import { Async, Button, Card, Chip, EmptyState, Field, FormErrors, IconButton, LinkButton, ListSkeleton, Switch, TextArea, TextInput } from '../../components/ui';
 import { Dialog } from '../../components/Dialog';
+import { Fit, Page, PanelField, Slicer } from '../../components/layout';
+import { Sparkline } from '../../components/charts/Sparkline';
 import { useToast } from '../../components/Toast';
 
 /** Mật khẩu ngẫu nhiên dễ đọc (bỏ ký tự dễ nhầm như 0/O, 1/l) */
@@ -26,89 +29,215 @@ type Person = StudentInfo | ParentInfo;
 export function Students() {
   const [tab, setTab] = useState<Tab>('student');
   const [text, setText] = useState('');
+  const [state, setState] = useState<'' | 'on' | 'off'>('');
+  const fit = useNoScroll();
   const [dialog, setDialog] = useState<{ mode: 'add' | 'edit'; person?: Person } | null>(null);
   const [reset, setReset] = useState<Person | null>(null);
   const q = useQuery({ queryKey: ['users'], queryFn: () => api.users.list() });
 
   const parents = q.data?.parents ?? [];
   const students = q.data?.students ?? [];
-  const list = (tab === 'student' ? students : parents).filter((p) => matchesSearch(p.displayName + ' ' + p.username, text));
+  const overview = useQuery({ queryKey: ['overview'], queryFn: api.stats.overview });
+  const rowOf = new Map(overview.data?.classRows.map((r) => [r.studentId, r]));
+  const group: Person[] = tab === 'student' ? students : parents;
+  const list = group.filter((p) => matchesSearch(p.displayName + ' ' + p.username, text) && (!state || p.active === (state === 'on')));
+  const actions = (p: Person) => (
+    <div className="flex items-center justify-end gap-0.5">
+      {p.role === 'student' && (
+        <LinkButton small className="fit:!min-h-8" to={`/t/students/${p.id}`} aria-label={`Kết quả học tập của ${p.displayName}`}>
+          <ChartLineUp size={16} aria-hidden /> Kết quả
+        </LinkButton>
+      )}
+      <IconButton label={`Sửa thông tin ${p.displayName}`} className="!size-9 pointer-coarse:!size-11" onClick={() => setDialog({ mode: 'edit', person: p })}>
+        <PencilSimple size={18} aria-hidden />
+      </IconButton>
+      <IconButton label={`Đặt lại mật khẩu ${p.displayName}`} className="!size-9 pointer-coarse:!size-11" onClick={() => setReset(p)}>
+        <Key size={18} aria-hidden />
+      </IconButton>
+    </div>
+  );
+  const avatar = (p: Person) => (
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft font-bold text-primary" aria-hidden>
+      {firstName(p.displayName).charAt(0).toUpperCase()}
+    </span>
+  );
+  const links = (p: Person) => (p.role === 'student' ? p.parentIds : (p as ParentInfo).childIds).map(nameOf).filter(Boolean).join(', ');
   const nameOf = (id: string) => [...students, ...parents].find((x) => x.id === id)?.displayName ?? '';
 
   return (
-    <div>
-      <PageHeader
-        title="Học sinh và phụ huynh"
-        actions={
-          <Button onClick={() => setDialog({ mode: 'add' })}>
-            <Plus size={20} aria-hidden /> Thêm {tab === 'student' ? 'học sinh' : 'phụ huynh'}
-          </Button>
-        }
-      />
-      <Tabs
-        value={tab}
-        onChange={setTab}
-        tabs={[
-          { value: 'student', label: `Học sinh (${students.length})` },
-          { value: 'parent', label: `Phụ huynh (${parents.length})` },
-        ]}
-      />
-      <div className="relative mb-4">
-        <MagnifyingGlass size={20} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
-        <TextInput type="search" aria-label="Tìm theo tên" placeholder="Tìm theo tên hoặc tên đăng nhập" value={text} onChange={(e) => setText(e.target.value)} className="!pl-11" />
-      </div>
+    <Page
+      icon={UsersThree}
+      title="Học sinh và phụ huynh"
+      actions={
+        <Button small onClick={() => setDialog({ mode: 'add' })}>
+          <Plus size={18} aria-hidden /> Thêm {tab === 'student' ? 'học sinh' : 'phụ huynh'}
+        </Button>
+      }
+      panel={{
+        active: Number(!!text) + Number(!!state),
+        onClear: () => {
+          setText('');
+          setState('');
+        },
+        children: (
+          <>
+            <Slicer
+              label="Tài khoản"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: 'student', label: 'Học sinh', count: students.length },
+                { value: 'parent', label: 'Phụ huynh', count: parents.length },
+              ]}
+            />
+            <PanelField label="Tìm theo tên">
+              <TextInput type="search" placeholder="Tên hoặc tên đăng nhập" value={text} onChange={(e) => setText(e.target.value)} />
+            </PanelField>
+            <Slicer
+              label="Đăng nhập"
+              value={state}
+              onChange={setState}
+              options={[
+                { value: '', label: 'Tất cả', count: group.length },
+                { value: 'on', label: 'Đang dùng', count: group.filter((p) => p.active).length },
+                { value: 'off', label: 'Đã khoá', count: group.filter((p) => !p.active).length },
+              ]}
+            />
+          </>
+        ),
+      }}
+    >
       <Async
         q={q}
-        skeleton={<ListSkeleton rows={4} className="h-20" />}
+        skeleton={<ListSkeleton rows={5} className="h-12" />}
         isEmpty={() => list.length === 0}
         empty={
           <EmptyState
-            title={text ? 'Không có ai khớp từ khoá' : tab === 'student' ? 'Chưa có học sinh nào' : 'Chưa có phụ huynh nào'}
-            hint={text ? 'Thử từ khoá khác.' : 'Tạo tài khoản để họ đăng nhập và theo dõi việc học.'}
-            action={!text ? <Button onClick={() => setDialog({ mode: 'add' })}>Thêm {tab === 'student' ? 'học sinh' : 'phụ huynh'}</Button> : undefined}
+            title={group.length ? 'Không có ai khớp bộ lọc' : tab === 'student' ? 'Chưa có học sinh nào' : 'Chưa có phụ huynh nào'}
+            hint={group.length ? 'Thử từ khoá khác hoặc bỏ bớt bộ lọc.' : 'Tạo tài khoản để họ đăng nhập và theo dõi việc học.'}
+            action={!group.length ? <Button onClick={() => setDialog({ mode: 'add' })}>Thêm {tab === 'student' ? 'học sinh' : 'phụ huynh'}</Button> : undefined}
           />
         }
       >
         {() => (
-          <ul className="grid gap-3">
-            {list.map((p) => (
-              <li key={p.id}>
-                <Card className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {p.role === 'student' ? (
-                        <Link to={`/t/students/${p.id}`} className="text-lg font-semibold hover:text-primary hover:underline">
-                          {p.displayName}
-                        </Link>
-                      ) : (
-                        <span className="text-lg font-semibold">{p.displayName}</span>
-                      )}
-                      {!p.active && <Chip tone="bad">Đã khoá</Chip>}
-                    </div>
-                    <p className="text-sm text-muted">
-                      {p.username}
-                      {p.role === 'student' && p.school ? `, ${p.school}` : ''}
-                      {p.role === 'parent' && p.phone ? `, ${p.phone}` : ''}
-                    </p>
-                    {p.role === 'student' && p.parentIds.length > 0 && <p className="text-sm text-muted">Phụ huynh: {p.parentIds.map(nameOf).filter(Boolean).join(', ')}</p>}
-                    {p.role === 'parent' && p.childIds.length > 0 && <p className="text-sm text-muted">Con: {p.childIds.map(nameOf).filter(Boolean).join(', ')}</p>}
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <IconButton label="Sửa thông tin" onClick={() => setDialog({ mode: 'edit', person: p })}>
-                      <PencilSimple size={20} aria-hidden />
-                    </IconButton>
-                    <IconButton label="Đặt lại mật khẩu" onClick={() => setReset(p)}>
-                      <KeyReturn size={20} aria-hidden />
-                    </IconButton>
-                  </div>
-                </Card>
-              </li>
-            ))}
-          </ul>
+          <Card raised={false} className="flex min-w-0 flex-col !border-0 !bg-transparent !p-0 fit:min-h-0 fit:flex-1 fit:!border fit:!bg-surface fit:!px-3 fit:!py-1.5">
+            <Fit items={list} row={54} head={34} mobile={8} resetKey={tab + text + state} unit="người">
+              {(slice) =>
+                !fit ? (
+                  <ul className="grid gap-2.5">
+                    {slice.map((p) => (
+                      <li key={p.id}>
+                        <Card raised={false} className="grid gap-2 !p-3.5">
+                          <div className="flex items-center gap-3">
+                            {avatar(p)}
+                            <div className="min-w-0 flex-1">
+                              <Name p={p} />
+                              {links(p) && (
+                                <p className="text-sm text-muted">
+                                  {p.role === 'student' ? 'Phụ huynh' : 'Con'}: {links(p)}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          {actions(p)}
+                        </Card>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <table className="w-full table-fixed text-left text-sm">
+                    <thead className="text-xs text-muted">
+                      <tr className="h-[34px]">
+                        <th className="w-[26%] font-medium">Họ tên</th>
+                        <th className="font-medium">{tab === 'student' ? 'Phụ huynh' : 'Con'}</th>
+                        {tab === 'student' ? (
+                          <>
+                            <th className="w-36 font-medium">3 bài gần nhất</th>
+                            <th className="w-[20%] font-medium">Chủ đề yếu nhất</th>
+                          </>
+                        ) : (
+                          <th className="w-40 font-medium">Số điện thoại</th>
+                        )}
+                        <th className={tab === 'student' ? 'w-48' : 'w-24'}>
+                          <span className="sr-only">Thao tác</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {slice.map((p) => {
+                        const r = rowOf.get(p.id);
+                        const last = r?.scores.slice(-3) ?? [];
+                        return (
+                          <tr key={p.id} className="h-[54px] border-t border-line">
+                            <td className="pr-3">
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                {avatar(p)}
+                                <Name p={p} />
+                              </div>
+                            </td>
+                            <td className="truncate pr-3" title={links(p)}>
+                              {links(p) || <span className="text-muted">Chưa liên kết</span>}
+                            </td>
+                            {p.role === 'student' ? (
+                              <>
+                                <td>
+                                  {last.length > 0 ? (
+                                    <div className="flex items-center gap-2">
+                                      <span className="w-8 text-lg font-bold tnum">{fmtScore(last.reduce((s, x) => s + x, 0) / last.length, 1)}</span>
+                                      <Sparkline values={r!.scores} width={84} height={28} label={`Điểm ${r!.scores.length} bài gần nhất của ${p.displayName}`} />
+                                    </div>
+                                  ) : (
+                                    <span className="text-muted">Chưa có bài</span>
+                                  )}
+                                </td>
+                                <td className="truncate pr-3" title={r?.weakTopic?.topic}>
+                                  {r?.weakTopic ? (
+                                    <>
+                                      {r.weakTopic.topic} <span className="text-xs text-muted">{fmtPct(r.weakTopic.ratio)}</span>
+                                    </>
+                                  ) : (
+                                    <span className="text-muted">Chưa có</span>
+                                  )}
+                                </td>
+                              </>
+                            ) : (
+                              <td className="tnum">{(p as ParentInfo).phone || <span className="text-muted">Chưa có</span>}</td>
+                            )}
+                            <td>{actions(p)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                )
+              }
+            </Fit>
+          </Card>
         )}
       </Async>
       <PersonDialog state={dialog} role={tab} students={students} parents={parents} onClose={() => setDialog(null)} />
       <ResetDialog person={reset} onClose={() => setReset(null)} />
+    </Page>
+  );
+}
+
+function Name({ p }: { p: Person }) {
+  return (
+    <div className="min-w-0 leading-tight">
+      <div className="flex min-w-0 items-center gap-2">
+        {p.role === 'student' ? (
+          <Link to={`/t/students/${p.id}`} title={p.displayName} className="truncate text-[15px] font-semibold hover:text-primary hover:underline">
+            {p.displayName}
+          </Link>
+        ) : (
+          <span className="truncate text-[15px] font-semibold">{p.displayName}</span>
+        )}
+        {!p.active && <Chip tone="bad">Đã khoá</Chip>}
+      </div>
+      <p className="truncate text-xs text-muted">
+        {p.username}
+        {p.role === 'student' && p.school ? `, ${p.school}` : ''}
+      </p>
     </div>
   );
 }

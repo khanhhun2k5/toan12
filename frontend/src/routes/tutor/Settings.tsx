@@ -1,21 +1,25 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { DownloadSimple } from '@phosphor-icons/react';
+import { DownloadSimple, GearSix } from '../../components/icons';
 import { toExTest, type Question } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { downloadText } from '../../lib/hooks';
-import { Async, Button, Card, Field, FormErrors, PageHeader, Skeleton, TextInput, TextArea } from '../../components/ui';
+import { Async, Button, Card, Field, FormErrors, Skeleton, TextInput, TextArea } from '../../components/ui';
+import { Page } from '../../components/layout';
 import { useToast } from '../../components/Toast';
 
 export function Settings() {
   return (
-    <div className="grid max-w-2xl gap-5">
-      <PageHeader title="Cài đặt" />
-      <FeeCard />
-      <PaymentInfoCard />
-      <PasswordCard />
-      <ExportCard />
-    </div>
+    <Page icon={GearSix} title="Cài đặt">
+      <div className="grid items-start gap-3 lg:grid-cols-3">
+        <div className="grid gap-3">
+          <FeeCard />
+          <ExportCard />
+        </div>
+        <PaymentInfoCard />
+        <PasswordCard />
+      </div>
+    </Page>
   );
 }
 
@@ -37,7 +41,7 @@ function FeeCard() {
   const valid = fee !== null && fee !== '' && Number.isFinite(Number(fee)) && Number(fee) >= 0;
   return (
     <Card>
-      <h2 className="mb-3 text-lg font-semibold">Đơn giá mỗi buổi</h2>
+      <h2 className="mb-2 font-semibold">Đơn giá mỗi buổi</h2>
       <Async q={q} skeleton={<Skeleton className="h-24" />}>
         {() => (
           <form
@@ -80,7 +84,7 @@ function PaymentInfoCard() {
   });
   return (
     <Card>
-      <h2 className="mb-3 text-lg font-semibold">Thông tin chuyển khoản</h2>
+      <h2 className="mb-2 font-semibold">Thông tin chuyển khoản</h2>
       <Async q={q} skeleton={<Skeleton className="h-24" />}>
         {() => (
           <form
@@ -123,7 +127,7 @@ function PasswordCard() {
   const mismatch = again !== '' && again !== newPassword;
   return (
     <Card>
-      <h2 className="mb-3 text-lg font-semibold">Đổi mật khẩu</h2>
+      <h2 className="mb-2 font-semibold">Đổi mật khẩu</h2>
       <form
         className="grid gap-3"
         onSubmit={(e) => {
@@ -178,10 +182,10 @@ function ExportCard() {
   };
   return (
     <Card>
-      <h2 className="mb-1 text-lg font-semibold">Sao lưu câu hỏi</h2>
-      <p className="mb-3 text-muted">Tải toàn bộ câu hỏi về máy dưới dạng file ex_test (.tex). Hình TikZ được giữ nguyên mã gốc.</p>
+      <h2 className="mb-1 font-semibold">Sao lưu câu hỏi</h2>
+      <p className="mb-2.5 text-sm text-muted">Tải toàn bộ câu hỏi về máy dưới dạng file ex_test (.tex). Hình TikZ được giữ nguyên mã gốc.</p>
       <Button variant="secondary" onClick={() => void run()} loading={busy}>
-        <DownloadSimple size={20} aria-hidden /> Xuất toàn bộ câu hỏi (ex_test .tex)
+        <DownloadSimple size={20} aria-hidden /> Xuất câu hỏi
       </Button>
     </Card>
   );

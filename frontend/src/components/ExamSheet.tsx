@@ -1,7 +1,7 @@
 // Tờ đề khổ A4 dùng chung cho gia sư (/t/print) và phụ huynh (/p/print): thanh công cụ + nội dung in.
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowLeft, Printer } from '@phosphor-icons/react';
+import { ArrowLeft, Printer } from './icons';
 import { toPlainText, type PrintableQuestion, type QuestionType } from '@toan12/shared';
 import { Button, cx } from './ui';
 import { MathText } from './MathText';
@@ -104,7 +104,7 @@ export function ExamSheet({ title, description, durationMin, kicker, studentName
           <section key={sec.type} className="mb-5">
             <h2 className="font-bold">{sec.title}</h2>
             <p className="mb-3 text-sm italic">{sec.hint}</p>
-            <ol className="grid gap-4">
+            <ol className="grid grid-cols-1 gap-4">
               {sec.items.map(({ q, n }) => (
                 <li key={q.id} className="print-avoid">
                   <PrintQuestion q={q} n={n} workspace={workspace} />

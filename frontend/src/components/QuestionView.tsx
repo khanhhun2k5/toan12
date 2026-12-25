@@ -1,6 +1,6 @@
 import type { AnswerKey, FigureMap, Level, QuestionType } from '@toan12/shared';
 import { LEVEL_LABELS, TYPE_LABELS } from '@toan12/shared';
-import { Check } from '@phosphor-icons/react';
+import { Check, CheckSquare, ListChecks, TextCursor, type Icon } from './icons';
 import { MathText } from './MathText';
 import { Chip, cx } from './ui';
 
@@ -17,6 +17,19 @@ export interface QView {
 export const OPTION_LABELS = ['A', 'B', 'C', 'D'] as const;
 export const TF_LABELS = ['a', 'b', 'c', 'd'] as const;
 
+const TYPE_ICONS: Record<QuestionType, Icon> = { mcq: ListChecks, tf: CheckSquare, short: TextCursor };
+/** Tên ngắn cho bảng, danh sách và bộ lọc */
+export const TYPE_SHORT: Record<QuestionType, string> = { mcq: 'Trắc nghiệm', tf: 'Đúng sai', short: 'Trả lời ngắn' };
+/** Nhãn dạng câu kèm icon */
+export function TypeChip({ type }: { type: QuestionType }) {
+  const I = TYPE_ICONS[type];
+  return (
+    <Chip tone="primary">
+      <I size={15} aria-hidden /> {TYPE_LABELS[type]}
+    </Chip>
+  );
+}
+
 /** Hiển thị đề: số câu, nhãn dạng/mức độ, nội dung, phương án. `answer` để đánh dấu đáp án đúng. */
 export function QuestionView({ q, index, answer, size = 'normal', hideMeta, hideOptions }: { q: QView; index?: number; answer?: AnswerKey | null; size?: 'normal' | 'large'; hideMeta?: boolean; hideOptions?: boolean }) {
   const large = size === 'large';
@@ -27,7 +40,7 @@ export function QuestionView({ q, index, answer, size = 'normal', hideMeta, hide
           {index !== undefined && <span className={cx('font-bold text-primary', large ? 'text-2xl' : 'text-lg')}>Câu {index}</span>}
           {!hideMeta && (
             <>
-              <Chip tone="primary">{TYPE_LABELS[q.type]}</Chip>
+              <TypeChip type={q.type} />
               {q.level && <Chip>{LEVEL_LABELS[q.level]}</Chip>}
               {q.topic && <Chip>{q.topic}</Chip>}
             </>

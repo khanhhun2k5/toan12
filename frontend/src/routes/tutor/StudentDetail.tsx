@@ -1,69 +1,91 @@
-// Hồ sơ một học sinh: tiến độ, huy hiệu, gửi lời khen, biểu đồ, bài đã giao, buổi học.
+// Hồ sơ một học sinh: kết quả, bài đã giao, buổi học, khích lệ. Mỗi mục gọn trong một màn hình, đổi học sinh ở dải trái.
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CaretLeft, Heart } from '@phosphor-icons/react';
+import { CalendarCheck, ChartLineUp, ClipboardText, Heart, Lightning, Medal, Question as ChatIcon } from '../../components/icons';
 import { api, type PraiseSticker } from '../../lib/api';
-import { Async, Button, Card, Field, FormErrors, LinkButton, PageHeader, PageSkeleton, TextArea, cx } from '../../components/ui';
+import { Button, Field, FormErrors, LinkButton, Select, Tabs, TextArea, cx } from '../../components/ui';
 import { Dialog } from '../../components/Dialog';
 import { OralReviews } from './OralReviews';
-import { BadgesCard, Charts, ProgressCard } from '../../components/StudentInsights';
-import { StudentAssignments, StudentSessions } from '../../components/lists';
-import { PraiseList, STICKERS } from '../../components/Rewards';
+import { LearningDashboard } from '../../features/learning/LearningDashboard';
+import { StudentPanel, usePanelState } from '../../features/learning/StudentPanel';
+import { Page, PanelField } from '../../components/layout';
+import { RewardsBoard } from '../../components/StudentInsights';
+import { StudentAssignments } from '../../components/lists';
+import { StudentSessions } from '../../components/StudentSessions';
+import { STICKERS } from '../../components/Rewards';
 import { useToast } from '../../components/Toast';
+
+const TABS = [
+  { value: 'overview', label: 'Kết quả', icon: ChartLineUp },
+  { value: 'homework', label: 'Bài đã giao', icon: ClipboardText },
+  { value: 'sessions', label: 'Buổi học', icon: CalendarCheck },
+  { value: 'rewards', label: 'Khích lệ', icon: Medal },
+  { value: 'oral', label: 'Hỏi lại', icon: ChatIcon },
+] as const;
+type Tab = (typeof TABS)[number]['value'];
 
 export default function StudentDetail() {
   const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = TABS.find((t) => t.value === params.get('tab'))?.value ?? 'overview';
+  const setTab = (t: Tab) => setParams(t === 'overview' ? {} : { tab: t }, { replace: true });
   const [praise, setPraise] = useState(false);
   const users = useQuery({ queryKey: ['users'], queryFn: () => api.users.list() });
-  const progress = useQuery({ queryKey: ['progress', id], queryFn: () => api.progress(id) });
+  const oral = useQuery({ queryKey: ['oral-reviews', id], queryFn: () => api.oralReviews.list(id) });
   const student = users.data?.students?.find((s) => s.id === id);
+  const state = usePanelState(tab);
+  const asked = oral.data?.reviews.length ?? 0;
 
   return (
-    <div className="grid gap-5">
-      <div>
-        <Link to="/t/students" className="mb-2 inline-flex items-center gap-1 font-semibold text-primary hover:underline">
-          <CaretLeft size={16} aria-hidden /> Danh sách học sinh
-        </Link>
-        <PageHeader
-          title={student?.displayName ?? 'Học sinh'}
-          subtitle={[student?.school, student?.note].filter(Boolean).join(', ') || undefined}
-          actions={
-            <>
-              <LinkButton to={`/t/quick?student=${id}`}>Ra đề cho học sinh này</LinkButton>
-              <Button onClick={() => setPraise(true)}>
-                <Heart size={20} weight="fill" aria-hidden /> Gửi lời khen
-              </Button>
-            </>
-          }
-        />
-      </div>
-      <OralReviews studentId={id} />
-      <ProgressCard studentId={id} />
-      <Charts studentId={id} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <BadgesCard studentId={id} />
-        <Card>
-          <h2 className="mb-3 text-lg font-semibold">Lời khen đã gửi</h2>
-          <Async q={progress} skeleton={<PageSkeleton />}>
-            {(p) => <PraiseList praises={p.praises} limit={5} />}
-          </Async>
-        </Card>
-      </div>
-      <section aria-labelledby="hw">
-        <h2 id="hw" className="mb-3 text-lg font-semibold">
-          Bài đã giao
-        </h2>
-        <StudentAssignments studentId={id} resultPath={(a) => `/t/result/${a}`} />
-      </section>
-      <section aria-labelledby="ss">
-        <h2 id="ss" className="mb-3 text-lg font-semibold">
-          Các buổi học
-        </h2>
-        <StudentSessions studentId={id} />
-      </section>
+    <Page
+      title={student?.displayName ?? 'Học sinh'}
+      back={{ to: '/t/students', label: 'Danh sách học sinh' }}
+      // Chưa có câu nào để hỏi lại thì không hiện mục này
+      tabs={<Tabs value={tab} onChange={setTab} label="Hồ sơ học sinh" tabs={TABS.filter((t) => t.value !== 'oral' || asked > 0 || tab === 'oral')} />}
+      actions={
+        <>
+          <Button small variant="secondary" onClick={() => setPraise(true)}>
+            <Heart size={18} aria-hidden /> Khen
+          </Button>
+          <LinkButton small variant="primary" to={`/t/quick?student=${id}`}>
+            <Lightning size={18} aria-hidden /> Ra đề
+          </LinkButton>
+        </>
+      }
+      panel={{
+        ...state,
+        children: (
+          <>
+            <PanelField label="Học sinh">
+              <Select value={id} onChange={(e) => navigate(`/t/students/${e.target.value}${tab === 'overview' ? '' : `?tab=${tab}`}`)}>
+                {!student && <option value={id}>Học sinh</option>}
+                {users.data?.students?.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.displayName}
+                  </option>
+                ))}
+              </Select>
+            </PanelField>
+            <StudentPanel tab={tab} studentId={id} />
+            {(student?.school || student?.note) && (
+              <div className="grid gap-0.5 border-t border-line pt-2.5 text-xs text-muted short:hidden">
+                {student.school && <p>{student.school}</p>}
+                {student.note && <p>{student.note}</p>}
+              </div>
+            )}
+          </>
+        ),
+      }}
+    >
+      {tab === 'overview' && <LearningDashboard key={id} studentId={id} viewer="tutor" resultPath={(a) => `/t/result/${a}`} />}
+      {tab === 'homework' && <StudentAssignments studentId={id} resultPath={(a) => `/t/result/${a}`} />}
+      {tab === 'sessions' && <StudentSessions studentId={id} />}
+      {tab === 'rewards' && <RewardsBoard studentId={id} praiseTitle="Lời khen đã gửi" />}
+      {tab === 'oral' && <OralReviews studentId={id} />}
       <PraiseDialog open={praise} studentId={id} onClose={() => setPraise(false)} />
-    </div>
+    </Page>
   );
 }
 

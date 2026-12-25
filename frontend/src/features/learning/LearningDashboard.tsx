@@ -1,0 +1,416 @@
+// Dashboard kết quả học tập, dùng chung cho gia sư, học sinh, phụ huynh.
+// Mạch đọc: đang ở đâu (dải số liệu, xu hướng) -> mất điểm ở đâu (chủ đề, dạng câu) -> làm gì tiếp (trọng tâm).
+// Cả dashboard nằm trong một màn hình; bộ lọc ở dải trái (LearningFilters).
+import { useMemo, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import {
+  LEVEL_LABELS,
+  TARGET_SCORE,
+  averageScore,
+  focusTopic,
+  learningGaps,
+  onTimeRate,
+  scoreTrend,
+  skillGrid,
+  sliceLearning,
+  type AssignmentKind,
+  type GapRow,
+  type LearningData,
+  type LearningFact,
+  type LearningSlice,
+  type QuestionType,
+  type Trend,
+} from '@toan12/shared';
+import { api } from '../../lib/api';
+import { fmtDate, fmtPct, fmtScore } from '../../lib/format';
+import { Async, Card, Delta, EmptyState, IconTile, LinkButton, SectionTitle, Select, Skeleton, Stat, cx } from '../../components/ui';
+import { CalendarCheck, CalendarStats, CaretRight, ChartLineUp, CheckCircle, Files, Flag, Grid, House, Lightning, Target, TrendDown, TrendUp, Minus } from '../../components/icons';
+import { Sparkline } from '../../components/charts/Sparkline';
+import { Fit, PanelField, Slicer } from '../../components/layout';
+import { useClearParams, useParamState } from '../../lib/hooks';
+import { ScoreTrend, TrendLegend } from './ScoreTrend';
+import { CalendarLegend, StudyCalendar } from './StudyCalendar';
+import { TYPE_SHORT } from '../../components/QuestionView';
+import { topicIcon } from './topicIcon';
+
+export type Viewer = 'tutor' | 'student' | 'parent';
+const PERIODS = [
+  { value: '30', label: '30 ngày' },
+  { value: '90', label: '3 tháng' },
+  { value: '180', label: '6 tháng' },
+  { value: '365', label: '12 tháng' },
+];
+const KINDS: { value: AssignmentKind | 'all'; label: string }[] = [
+  { value: 'all', label: 'Tất cả bài' },
+  { value: 'homework', label: 'Về nhà' },
+  { value: 'classwork', label: 'Trên lớp' },
+];
+const one = (n: number) => fmtScore(n, 1);
+
+/** Bộ lọc nằm trên địa chỉ: mở một bài rồi quay lại vẫn đúng chỗ đang xem */
+export function useLearningFilters() {
+  const [ky, setPeriod] = useParamState('ky', '90');
+  const [loai, setKind] = useParamState('loai', 'all');
+  const [topic, setTopic] = useParamState('cd');
+  const clear = useClearParams('ky', 'loai', 'cd');
+  const period = PERIODS.some((p) => p.value === ky) ? ky : '90';
+  const kind = KINDS.find((k) => k.value === loai)?.value ?? 'all';
+  return { period, setPeriod, kind, setKind, topic, setTopic, clear, active: Number(period !== '90') + Number(kind !== 'all') + Number(topic !== '') };
+}
+const useStats = (studentId: string) => useQuery({ queryKey: ['stats', studentId], queryFn: () => api.stats.student(studentId), enabled: !!studentId });
+
+/** Nội dung dải lọc của dashboard */
+export function LearningFilters({ studentId }: { studentId: string }) {
+  const f = useLearningFilters();
+  const q = useStats(studentId);
+  const topics = useMemo(() => (q.data ? learningGaps(sliceLearning(q.data, Number(f.period), f.kind).cur.facts) : []), [q.data, f.period, f.kind]);
+  return (
+    <>
+      <Slicer cols={2} label="Kỳ xem" value={f.period} onChange={f.setPeriod} options={PERIODS} />
+      <Slicer label="Loại bài" value={f.kind} onChange={f.setKind} options={KINDS} />
+      <PanelField label="Chủ đề">
+        <Select value={topics.some((t) => t.label === f.topic) ? f.topic : ''} onChange={(e) => f.setTopic(e.target.value)}>
+          <option value="">Tất cả chủ đề</option>
+          {topics.map((t) => (
+            <option key={t.label} value={t.label}>
+              {t.label}
+            </option>
+          ))}
+        </Select>
+      </PanelField>
+      {q.data && <p className="text-xs leading-relaxed text-muted">Tính đến {fmtDate(q.data.asOf)}. Mũi tên so với kỳ liền trước.</p>}
+    </>
+  );
+}
+
+export function LearningDashboard({ studentId, viewer, resultPath }: { studentId: string; viewer: Viewer; resultPath: (attemptId: string) => string }) {
+  const q = useStats(studentId);
+  return (
+    <Async
+      q={q}
+      skeleton={
+        <div className="grid gap-3 fit:min-h-0 fit:flex-1 fit:grid-rows-[76px_1fr] lg:grid-cols-4" role="status" aria-label="Đang tải">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-19" />
+          ))}
+          <Skeleton className="h-80 fit:h-full lg:col-span-3" />
+          <Skeleton className="h-80 fit:h-full" />
+        </div>
+      }
+      isEmpty={(d) => d.attempts.length === 0 && d.sessions.length === 0}
+      empty={<EmptyState icon={<ChartLineUp size={34} aria-hidden />} title="Chưa có dữ liệu học tập" hint="Dashboard sẽ hiện sau khi bài đầu tiên được nộp." />}
+    >
+      {(d) => <Board data={d} viewer={viewer} resultPath={resultPath} />}
+    </Async>
+  );
+}
+
+const CELL = 'flex min-w-0 flex-col fit:min-h-0';
+
+function Board({ data, viewer, resultPath }: { data: LearningData; viewer: Viewer; resultPath: (id: string) => string }) {
+  const navigate = useNavigate();
+  const { period, kind, topic: picked, setTopic } = useLearningFilters();
+  const { cur, prev } = useMemo(() => sliceLearning(data, Number(period), kind), [data, period, kind]);
+  const gaps = useMemo(() => learningGaps(cur.facts), [cur]);
+  const trend = useMemo(() => scoreTrend(cur.attempts.map((a) => a.score10)), [cur]);
+  const topic = gaps.some((g) => g.label === picked) ? picked : null;
+  const focus = focusTopic(gaps);
+  const onTopic = (t: string | null) => setTopic(t ?? '');
+
+  return (
+    <>
+      <Kpis cur={cur} prev={prev} gaps={gaps} kind={kind} />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
+          <Card className={CELL}>
+            <SectionTitle icon={ChartLineUp} info="Đường xu hướng tính từ tối đa 12 bài gần nhất trong kỳ, cần ít nhất 5 bài." action={<TrendLegend trend={!!trend} />}>
+              Điểm từng bài
+            </SectionTitle>
+            <ScoreTrend attempts={cur.attempts} trend={trend} onOpen={(id) => navigate(resultPath(id))} />
+          </Card>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:grid-cols-2">
+            <GapCard cur={cur} gaps={gaps} focus={focus} topic={topic} onTopic={onTopic} />
+            <SkillCard facts={topic ? cur.facts.filter((x) => x.topic === topic) : cur.facts} topic={topic} />
+          </div>
+        </div>
+        <div className="flex min-w-0 flex-col gap-3 fit:min-h-0">
+          <FocusCard cur={cur} focus={focus} trend={trend} data={data} viewer={viewer} resultPath={resultPath} onTopic={onTopic} />
+          {topic ? (
+            <SourceCard cur={cur} topic={topic} resultPath={resultPath} />
+          ) : (
+            <Card className={cx(CELL, 'fit:flex-1')}>
+              <SectionTitle icon={CalendarStats} info="Mỗi cột là một tuần. Thanh bên phải là tổng số hoạt động theo thứ." action={<CalendarLegend />}>
+                Nhịp học
+              </SectionTitle>
+              <StudyCalendar data={data} weeks={Math.max(8, Math.ceil(Number(period) / 7))} />
+            </Card>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ---------- 1. Dải số liệu ----------
+function Kpis({ cur, prev, gaps, kind }: { cur: LearningSlice; prev: LearningSlice; gaps: GapRow[]; kind: string }) {
+  const avg = averageScore(cur);
+  const avgOld = averageScore(prev);
+  const hw = onTimeRate(cur);
+  const hwOld = onTimeRate(prev);
+  const known = gaps.filter((g) => g.enough);
+  const passed = known.filter((g) => g.ratio * 10 >= TARGET_SCORE).length;
+  const step = (a: number, b: number, k: number) => Math.round((a - b) * k) / k;
+  const dAvg = avg !== null && avgOld !== null ? step(avg, avgOld, 10) : null;
+  const dHw = hw && hwOld ? step(hw.rate * 100, hwOld.rate * 100, 1) : null;
+  const dN = prev.attempts.length ? cur.attempts.length - prev.attempts.length : null;
+  const timed = cur.attempts.filter((a) => a.durationSec);
+  const minutes = timed.length ? Math.round(timed.reduce((s, a) => s + a.durationSec!, 0) / timed.length / 60) : null;
+  return (
+    <div className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
+      <Stat icon={Target} label="Điểm trung bình" value={avg === null ? 'Chưa có' : one(avg)} unit={avg === null ? undefined : '/10'} delta={dAvg !== null && <Delta value={dAvg} text={one(Math.abs(dAvg))} />}>
+        {cur.attempts.length > 0 && <Sparkline width={96} values={cur.attempts.slice(-12).map((a) => a.score10)} label="Điểm các bài gần nhất" />}
+      </Stat>
+      <Stat icon={CalendarCheck} label="Nộp đúng hạn" info="Số bài về nhà nộp đúng hạn chia cho số bài đã nộp hoặc đã quá hạn. Bài còn hạn chưa tính. Mũi tên là chênh lệch điểm phần trăm so với kỳ trước." value={kind === 'classwork' || !hw ? 'Chưa có' : fmtPct(hw.rate)} hint={kind !== 'classwork' && hw ? `${hw.onTime} đúng hạn, ${hw.late} trễ, ${hw.missed} chưa nộp` : undefined} delta={kind !== 'classwork' && dHw !== null && <Delta value={dHw} text={`${Math.abs(dHw)}%`} />}>
+        {kind !== 'classwork' && hw && (
+          <>
+            <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+              {([[hw.onTime, 'bg-primary'], [hw.late, 'bg-reward'], [hw.missed, 'bg-bad']] as const).map(([v, c]) => v > 0 && <span key={c} className={c} style={{ flexGrow: v }} />)}
+            </div>
+          </>
+        )}
+      </Stat>
+      <Stat icon={Files} label="Bài đã nộp" value={cur.attempts.length} delta={dN !== null && <Delta value={dN} text={String(Math.abs(dN))} />} hint={minutes !== null ? `Khoảng ${minutes} phút mỗi bài` : undefined} />
+      <Stat icon={Flag} label="Chủ đề đạt mục tiêu" info={`Chủ đề đúng từ ${TARGET_SCORE * 10}% số điểm trở lên. Chỉ tính chủ đề đã làm ít nhất 3 câu trong kỳ.`} value={known.length ? passed : 'Chưa có'} unit={known.length ? `/${known.length}` : undefined}>
+        {known.length > 0 && (
+          <div className="flex gap-1" aria-hidden>
+            {known.map((_, i) => (
+              <span key={i} className={cx('h-2.5 max-w-8 flex-1 rounded-full', i < passed ? 'bg-primary' : 'bg-line')} />
+            ))}
+          </div>
+        )}
+      </Stat>
+    </div>
+  );
+}
+
+// ---------- 2. Trọng tâm: hiện trạng, nguyên nhân, việc tiếp theo ----------
+function Step({ icon, tone, children }: { icon: typeof Flag; tone: 'primary' | 'good' | 'warn' | 'bad'; children: ReactNode }) {
+  return (
+    <li className="flex gap-2.5">
+      <IconTile icon={icon} tone={tone} />
+      <div className="min-w-0 flex-1 text-sm">{children}</div>
+    </li>
+  );
+}
+
+function FocusCard({ cur, focus, trend, data, viewer, resultPath, onTopic }: { cur: LearningSlice; focus: GapRow | null; trend: Trend | null; data: LearningData; viewer: Viewer; resultPath: (id: string) => string; onTopic: (t: string) => void }) {
+  const avg = averageScore(cur);
+  const dir = trend?.direction;
+  const latest = focus && [...cur.attempts].reverse().find((a) => cur.facts.some((f) => f.attemptId === a.id && f.topic === focus.label && f.lost > 0));
+  return (
+    <Card className="shrink-0">
+      <SectionTitle icon={Lightning}>Trọng tâm</SectionTitle>
+      {avg === null ? (
+        <p className="text-muted">Chưa có bài nào trong kỳ này.</p>
+      ) : (
+        <ol className="grid gap-2.5">
+          <Step icon={dir === 'up' ? TrendUp : dir === 'down' ? TrendDown : Minus} tone={dir === 'up' ? 'good' : dir === 'down' ? 'bad' : 'primary'}>
+            <p className="font-semibold">{dir === 'up' ? 'Điểm đang tăng' : dir === 'down' ? 'Điểm đang giảm' : dir === 'flat' ? 'Điểm đi ngang' : 'Chưa đủ bài để thấy xu hướng'}</p>
+            <div className="relative my-1 h-2 rounded-full bg-line" role="img" aria-label={`Điểm trung bình ${one(avg)}, mục tiêu ${TARGET_SCORE}`}>
+              <div className="h-full rounded-full bg-primary" style={{ width: `${avg * 10}%` }} />
+              <span className="absolute -inset-y-0.5 w-1 rounded bg-focus" style={{ left: `${TARGET_SCORE * 10}%` }} />
+            </div>
+            <p className="text-xs text-muted">{avg >= TARGET_SCORE ? `Đã đạt mục tiêu ${TARGET_SCORE} điểm` : `Còn ${one(TARGET_SCORE - avg)} điểm tới mục tiêu ${TARGET_SCORE}`}</p>
+          </Step>
+          <Step icon={focus ? topicIcon(focus.label) : CheckCircle} tone={focus ? 'warn' : 'good'}>
+            {focus ? (
+              <>
+                <p className="truncate">
+                  <span className="text-muted">Yếu nhất: </span>
+                  <button type="button" onClick={() => onTopic(focus.label)} className="font-semibold text-primary hover:underline">
+                    {focus.label}
+                  </button>
+                </p>
+                <p className="truncate text-xs text-muted" title={`${focus.lostCount}/${focus.count} câu chưa trọn điểm`}>
+                  {fmtPct(focus.share)} tổng điểm mất, sai {focus.lostCount}/{focus.count} câu
+                </p>
+              </>
+            ) : (
+              <p className="font-semibold">Không có chủ đề nào dưới mục tiêu</p>
+            )}
+          </Step>
+          <li>
+            {viewer === 'tutor' ? (
+              <LinkButton small variant="primary" className="w-full" to={`/t/quick?student=${data.studentId}${focus ? `&topic=${encodeURIComponent(focus.label)}` : ''}`}>
+                <Lightning size={18} aria-hidden /> {focus ? 'Ra đề ôn chủ đề này' : 'Ra đề mới'}
+              </LinkButton>
+            ) : latest ? (
+              <LinkButton small variant="primary" className="w-full" to={`${resultPath(latest.id)}?loc=sai`}>
+                <CheckCircle size={18} aria-hidden /> {viewer === 'student' ? 'Xem lại câu sai' : 'Xem câu con làm sai'}
+              </LinkButton>
+            ) : (
+              <p className="text-sm font-semibold">Giữ nhịp học đều đặn</p>
+            )}
+          </li>
+        </ol>
+      )}
+    </Card>
+  );
+}
+
+// ---------- 3. Điểm mất theo chủ đề, bấm để xem dạng bài ----------
+function GapCard({ cur, gaps, focus, topic, onTopic }: { cur: LearningSlice; gaps: GapRow[]; focus: GapRow | null; topic: string | null; onTopic: (t: string | null) => void }) {
+  const rows = topic ? learningGaps(cur.facts, topic) : gaps;
+  const max = Math.max(0.01, ...rows.map((r) => r.lostPoints));
+  return (
+    <Card className={CELL}>
+      <SectionTitle icon={Target} info="Điểm mất là số điểm tối đa trừ số điểm đạt được, cộng qua các bài trong kỳ. Cột cuối là phần trăm điểm đạt được. Mục trên cùng là nơi ôn sẽ lấy lại nhiều điểm nhất.">
+        {topic ? 'Điểm mất theo dạng bài' : 'Điểm mất theo chủ đề'}
+      </SectionTitle>
+      {topic && (
+        <nav aria-label="Cấp đang xem" className="-mt-1 flex shrink-0 items-center gap-1 text-sm">
+          <button type="button" onClick={() => onTopic(null)} className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 font-semibold text-primary hover:bg-primary-soft pointer-coarse:min-h-11">
+            <House size={16} aria-hidden /> Tất cả
+          </button>
+          <CaretRight size={14} className="shrink-0 text-muted" aria-hidden />
+          <span className="truncate font-semibold">{topic}</span>
+        </nav>
+      )}
+      {rows.length === 0 ? (
+        <p className="py-6 text-center text-muted">Chưa có câu nào trong kỳ này.</p>
+      ) : (
+        <Fit items={rows} row={30} resetKey={topic ?? ''} unit={topic ? 'dạng bài' : 'chủ đề'}>
+          {(slice) => (
+            <ul>
+              {slice.map((r) => {
+                const hot = topic ? r === rows[0] && r.lostPoints > 0 : r.label === focus?.label;
+                const I = topicIcon(topic ?? r.label);
+                const full = `${r.label}: mất ${fmtScore(r.lostPoints, 1)} điểm, đạt ${fmtPct(r.ratio)} trên ${r.count} câu${r.enough ? '' : ', còn ít câu để kết luận'}`;
+                const body = (
+                  <>
+                    <I size={18} className={cx('shrink-0', hot ? 'text-focus' : 'text-muted')} aria-hidden />
+                    <span className="w-[36%] shrink-0 truncate font-medium">{r.label}</span>
+                    <span className="h-2.5 min-w-0 flex-1 rounded-full bg-bg">
+                      <span className={cx('block h-full rounded-full', hot ? 'bg-focus' : 'bg-primary/55')} style={{ width: `${(r.lostPoints / max) * 100}%` }} />
+                    </span>
+                    <span className={cx('w-11 shrink-0 text-right font-bold tnum', hot && 'text-focus')}>{fmtScore(r.lostPoints, r.lostPoints < 10 ? 1 : 0)}</span>
+                    <span className="w-10 shrink-0 text-right text-xs text-muted tnum">{fmtPct(r.ratio)}</span>
+                  </>
+                );
+                const cls = 'flex h-[30px] w-full items-center gap-2 rounded-lg px-1 text-left text-[13px] pointer-coarse:h-11';
+                return (
+                  <li key={r.label} title={full}>
+                    {topic ? (
+                      <div className={cls}>{body}</div>
+                    ) : (
+                      <button type="button" onClick={() => onTopic(r.label)} aria-label={`${full}. Xem theo dạng bài`} className={cx(cls, 'transition hover:bg-primary-soft')}>
+                        {body}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Fit>
+      )}
+    </Card>
+  );
+}
+
+/** Các bài có câu mất điểm ở chủ đề đang xem: bấm để mở đúng các câu sai */
+function SourceCard({ cur, topic, resultPath }: { cur: LearningSlice; topic: string; resultPath: (id: string) => string }) {
+  const sources = cur.attempts
+    .map((a) => ({ a, lost: cur.facts.filter((x) => x.attemptId === a.id && x.topic === topic).reduce((s, x) => s + x.lost, 0) }))
+    .filter((x) => x.lost > 0)
+    .reverse();
+  return (
+    <Card className={cx(CELL, 'fit:flex-1')}>
+      <SectionTitle icon={Files}>Bài có câu mất điểm</SectionTitle>
+      {sources.length === 0 ? (
+        <p className="text-sm text-muted">Chủ đề này chưa mất điểm.</p>
+      ) : (
+        <Fit items={sources} row={42} resetKey={topic} unit="bài">
+          {(slice) => (
+            <ul>
+              {slice.map(({ a, lost }) => (
+                <li key={a.id}>
+                  <Link to={`${resultPath(a.id)}?loc=sai`} title={a.title} className="flex h-[42px] items-center gap-2 rounded-lg px-1 text-sm hover:bg-primary-soft">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium leading-tight">{a.title}</span>
+                      <span className="block text-xs text-muted">
+                        {lost} câu, {fmtDate(a.date)}
+                      </span>
+                    </span>
+                    <CaretRight size={16} className="shrink-0 text-muted" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Fit>
+      )}
+    </Card>
+  );
+}
+
+// ---------- 4. Dạng câu x mức độ ----------
+function SkillCard({ facts, topic }: { facts: LearningFact[]; topic: string | null }) {
+  const cells = skillGrid(facts);
+  const solid = cells.filter((c) => c.ratio !== null && c.count >= 3);
+  const weakest = solid.length > 1 ? solid.reduce((a, b) => (b.ratio! < a.ratio! ? b : a)) : null;
+  return (
+    <Card className={CELL}>
+      <SectionTitle icon={Grid} info="Mỗi ô là phần trăm số điểm đạt được. Màu càng đậm là càng chắc. Ô viền cam là chỗ yếu nhất có từ 3 câu trở lên.">
+        Dạng câu và mức độ{topic && <span className="sr-only">, chủ đề {topic}</span>}
+      </SectionTitle>
+      <div className="relative fit:min-h-0 fit:flex-1">
+      <table className="w-full table-fixed border-separate border-spacing-0.5 text-center text-[13px] fit:absolute fit:inset-0 fit:h-full">
+        <thead>
+          <tr>
+            <th className="w-20 short:w-16">
+              <span className="sr-only">Dạng câu</span>
+            </th>
+            {([1, 2, 3, 4] as const).map((l) => (
+              <th key={l} scope="col" className="h-5 text-xs font-medium leading-tight text-muted short:text-[11px]">
+                {LEVEL_LABELS[l]}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {(['mcq', 'tf', 'short'] as QuestionType[]).map((t) => (
+            <tr key={t}>
+              <th scope="row" className="pr-1 text-left font-medium leading-tight short:text-xs">
+                {TYPE_SHORT[t]}
+              </th>
+              {cells
+                .filter((c) => c.type === t)
+                .map((c) => (
+                  <td
+                    key={c.level}
+                    className={cx('h-12 rounded-lg leading-none fit:h-auto', c === weakest && 'outline-2 -outline-offset-2 outline-focus')}
+                    style={{ background: c.ratio === null ? 'var(--bg)' : `color-mix(in srgb, var(--primary) ${Math.round(6 + c.ratio * 36)}%, var(--surface))` }}
+                  >
+                    {c.ratio === null ? (
+                      <span className="text-muted">
+                        <Minus size={16} className="mx-auto" aria-hidden />
+                        <span className="sr-only">Chưa làm</span>
+                      </span>
+                    ) : (
+                      <>
+                        <span className="block text-sm font-bold tnum">{fmtPct(c.ratio)}</span>
+                        <span className="mt-0.5 block text-[11px] short:hidden">{c.count} câu</span>
+                      </>
+                    )}
+                  </td>
+                ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      </div>
+    </Card>
+  );
+}

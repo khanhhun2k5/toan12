@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { AssignmentKind } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fromLocalInput, toLocalInput } from '../../lib/format';
-import { Button, EmptyState, ErrorState, Field, FilterChip, LinkButton, ListSkeleton, Segmented, TextArea, TextInput } from '../../components/ui';
+import { EmptyState, ErrorState, Field, InfoTip, LinkButton, ListSkeleton, Segmented, TextInput, cx } from '../../components/ui';
 
 export interface AssignOptions {
   kind: AssignmentKind;
@@ -22,14 +22,15 @@ function evening(days: number): string {
   d.setHours(21, 0, 0, 0);
   return toLocalInput(d.toISOString());
 }
+/** Nút chọn nhanh, đều là 21:00 của ngày đó */
 const duePresets = () => {
   const toSunday = (7 - new Date().getDay()) % 7 || 7;
   return [
     { label: 'Không hạn', value: '' },
-    { label: '21:00 ngày mai', value: evening(1) },
-    { label: '21:00 sau 3 ngày', value: evening(3) },
-    { label: '21:00 Chủ nhật', value: evening(toSunday) },
-    { label: '21:00 sau 1 tuần', value: evening(7) },
+    { label: 'Ngày mai', value: evening(1) },
+    { label: '3 ngày', value: evening(3) },
+    { label: 'Chủ nhật', value: evening(toSunday) },
+    { label: '1 tuần', value: evening(7) },
   ].filter((p, i, all) => all.findIndex((x) => x.value === p.value) === i);
 };
 export const dueError = (due: string): string | null => {
@@ -37,17 +38,20 @@ export const dueError = (due: string): string | null => {
   return iso && Date.parse(iso) < Date.now() ? 'Hạn nộp đã qua, thầy/cô chọn thời điểm khác.' : null;
 };
 
+const PILL = 'inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2 text-[13px] font-medium transition pointer-coarse:min-h-11 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary';
+const pill = (on: boolean) => cx(PILL, on ? 'border-primary bg-primary-soft text-primary' : 'border-control bg-surface text-ink hover:border-primary');
+
 export function DueField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-1.5">
       <Field label="Hạn nộp" error={dueError(value)}>
         <TextInput type="datetime-local" value={value} onChange={(e) => onChange(e.target.value)} invalid={!!dueError(value)} />
       </Field>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Chọn nhanh hạn nộp">
+      <div className="flex flex-wrap gap-1" role="group" aria-label="Chọn nhanh hạn nộp lúc 21:00">
         {duePresets().map((p) => (
-          <FilterChip key={p.label} active={value === p.value} onClick={() => onChange(p.value)}>
+          <button key={p.label} type="button" aria-pressed={value === p.value} title={p.value ? '21:00' : undefined} onClick={() => onChange(p.value)} className={cx(pill(value === p.value), '!px-1.5')}>
             {p.label}
-          </FilterChip>
+          </button>
         ))}
       </div>
     </div>
@@ -56,13 +60,13 @@ export function DueField({ value, onChange }: { value: string; onChange: (v: str
 
 export function CheckRow({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1.5">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-[var(--primary)]" />
-      <span>
+    <div className="flex items-center gap-0.5">
+      <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm pointer-coarse:min-h-11">
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-5 shrink-0 accent-[var(--primary)]" />
         {label}
-        {hint && <span className="block text-sm text-muted">{hint}</span>}
-      </span>
-    </label>
+      </label>
+      {hint && <InfoTip text={hint} />}
+    </div>
   );
 }
 
@@ -70,8 +74,9 @@ export function AssignFields({ value, onChange }: { value: AssignOptions; onChan
   const set = <K extends keyof AssignOptions>(k: K, v: AssignOptions[K]) => onChange({ ...value, [k]: v });
   return (
     <>
-      <Field label="Loại bài" group>
+      <div>
         <Segmented
+          small
           label="Loại bài"
           value={value.kind}
           onChange={(v) => set('kind', v)}
@@ -80,15 +85,13 @@ export function AssignFields({ value, onChange }: { value: AssignOptions; onChan
             { value: 'classwork', label: 'Làm trên lớp' },
           ]}
         />
-      </Field>
-      <DueField value={value.due} onChange={(v) => set('due', v)} />
-      <div>
-        <CheckRow checked={value.allowPause} onChange={(v) => set('allowPause', v)} label="Cho phép tạm dừng khi làm bài" hint="Khi tạm dừng, đề bị ẩn và đồng hồ dừng. Nên tắt với bài kiểm tra." />
-        <CheckRow checked={value.oralReview} onChange={(v) => set('oralReview', v)} label="Hỏi lại một câu đã làm đúng vào đầu buổi sau" />
       </div>
-      <Field label="Ghi chú cho học sinh">
-        <TextArea rows={2} value={value.note} onChange={(e) => set('note', e.target.value)} maxLength={500} />
-      </Field>
+      <DueField value={value.due} onChange={(v) => set('due', v)} />
+      <div className="flex flex-wrap justify-between">
+        <CheckRow checked={value.allowPause} onChange={(v) => set('allowPause', v)} label="Cho phép tạm dừng" hint="Khi tạm dừng, đề bị ẩn và đồng hồ dừng. Nên tắt với bài kiểm tra." />
+        <CheckRow checked={value.oralReview} onChange={(v) => set('oralReview', v)} label="Hỏi lại một câu" hint="Đầu buổi sau, thầy/cô chọn một câu em đã làm đúng và nhờ em giải thích lại cách làm." />
+      </div>
+      <TextInput aria-label="Lời nhắn cho học sinh" placeholder="Lời nhắn cho học sinh" value={value.note} onChange={(e) => set('note', e.target.value)} maxLength={500} />
     </>
   );
 }
@@ -103,7 +106,15 @@ export function StudentPicker({ picked, onChange, enabled = true }: { picked: Re
   };
   const all = list.length > 0 && picked.size === list.length;
   return (
-    <Field label="Học sinh" group>
+    <div role="group" aria-label="Học sinh">
+      <div className="mb-1 flex items-center justify-between">
+        <span className="text-sm font-medium">Học sinh</span>
+        {list.length > 1 && (
+          <button type="button" className="min-h-6 rounded px-1 text-[13px] font-semibold text-primary hover:underline pointer-coarse:min-h-11" onClick={() => onChange(all ? new Set() : new Set(list.map((s) => s.id)))}>
+            {all ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
+          </button>
+        )}
+      </div>
       {students.isPending ? (
         <ListSkeleton rows={3} className="h-10" />
       ) : students.isError ? (
@@ -112,24 +123,18 @@ export function StudentPicker({ picked, onChange, enabled = true }: { picked: Re
         <EmptyState title="Chưa có học sinh" hint="Thêm học sinh trước khi giao bài." action={<LinkButton to="/t/students">Đến mục Học sinh</LinkButton>} />
       ) : (
         <>
-          <ul className="grid max-h-56 gap-1 overflow-y-auto rounded-xl border border-control p-1.5">
+          <ul className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto p-0.5">
             {list.map((s) => (
               <li key={s.id}>
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 hover:bg-primary-soft">
-                  <input type="checkbox" checked={picked.has(s.id)} onChange={() => toggle(s.id)} className="size-5 accent-[var(--primary)]" />
-                  <span className="font-medium">{s.displayName}</span>
-                  {s.school && <span className="text-sm text-muted">{s.school}</span>}
+                <label className={pill(picked.has(s.id))} title={s.school ?? undefined}>
+                  <input type="checkbox" checked={picked.has(s.id)} onChange={() => toggle(s.id)} className="size-4 accent-[var(--primary)]" />
+                  {s.displayName}
                 </label>
               </li>
             ))}
           </ul>
-          {list.length > 1 && (
-            <Button variant="ghost" small className="mt-1" onClick={() => onChange(all ? new Set() : new Set(list.map((s) => s.id)))}>
-              {all ? 'Bỏ chọn tất cả' : 'Chọn tất cả'}
-            </Button>
-          )}
         </>
       )}
-    </Field>
+    </div>
   );
 }

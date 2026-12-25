@@ -25,7 +25,7 @@ import type {
   SessionInput,
   StudentAnswer,
   StudentInfo,
-  StudentStats,
+  LearningData,
   TopicInfo,
   TutorOverview,
   User,
@@ -299,7 +299,7 @@ export const api = {
   },
   progress: (studentId: string) => get<Progress>(`/progress/${studentId}`),
   stats: {
-    student: (id: string, months = 6) => get<StudentStats>(`/stats/student/${id}` + qs({ months })),
+    student: (id: string) => get<LearningData>(`/stats/student/${id}`),
     overview: () => get<TutorOverview>('/stats/overview'),
   },
   parentChildren: () => get<{ children: ParentChild[] }>('/parent/children'),
