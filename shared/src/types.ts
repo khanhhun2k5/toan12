@@ -230,6 +230,8 @@ export interface AttemptStart {
 export interface PrintableQuestion extends QuestionForStudent {
   answer?: AnswerKey;
   solution?: string;
+  /** Số dòng kẻ cần chừa để trình bày, xem workspaceLines */
+  workLines?: number;
 }
 export interface PrintableAssignment {
   assignmentId: string;
@@ -412,16 +414,19 @@ export interface SalaryHistory {
 
 // ---------- Khích lệ ----------
 
+export type BadgeFamilyId = 'submit' | 'streak' | 'early' | 'perfect' | 'form' | 'comeback' | 'mcq' | 'tf' | 'short' | 'level';
+
 export type BadgeId =
-  | 'first_submit'
-  | 'perfect_10'
-  | 'streak_3'
-  | 'streak_7'
-  | 'ten_homeworks'
-  | 'early_bird'
-  | 'comeback'
-  | 'tf_master'
-  | 'short_sniper';
+  | 'first_submit' | 'ten_homeworks' | 'submit_25' | 'submit_50' | 'submit_100'
+  | 'streak_3' | 'streak_7' | 'streak_15' | 'streak_30' | 'streak_50'
+  | 'early_bird' | 'early_5' | 'early_20' | 'early_50'
+  | 'perfect_10' | 'perfect_x3' | 'perfect_x10' | 'perfect_x25'
+  | 'form_3' | 'form_5' | 'form_10' | 'form_20'
+  | 'comeback' | 'comeback_3' | 'comeback_5'
+  | 'mcq_50' | 'mcq_200' | 'mcq_500' | 'mcq_1000'
+  | 'tf_master' | 'tf_25' | 'tf_100' | 'tf_250'
+  | 'short_sniper' | 'short_25' | 'short_100' | 'short_250'
+  | 'level_5' | 'level_10' | 'level_20' | 'level_30';
 
 export interface Praise {
   id: string;
@@ -439,6 +444,8 @@ export interface Progress {
   /** Số bài về nhà liên tiếp nộp đúng hạn */
   streak: number;
   badges: { id: BadgeId; earnedAt: string }[];
+  /** Số đo tốt nhất của từng nhóm thành tựu, để hiện còn bao nhiêu tới mốc sau */
+  best: Record<BadgeFamilyId, number>;
   praises: Praise[];
 }
 

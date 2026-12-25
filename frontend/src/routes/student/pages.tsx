@@ -1,6 +1,6 @@
 // Trang chủ, danh sách bài tập, thống kê của học sinh. Mỗi trang gọn trong một màn hình.
 import { useQuery } from '@tanstack/react-query';
-import { ChartLineUp, CheckCircle, Clock, Fire, Heart, House, ListChecks, Medal, Notebook, PlayCircle, Star } from '../../components/icons';
+import { ChartLineUp, CheckCircle, Clock, Fire, Heart, House, ListChecks, Notebook, PlayCircle, Star } from '../../components/icons';
 import type { Assignment } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { useNoScroll } from '../../lib/hooks';
@@ -10,7 +10,7 @@ import { Async, Card, Chip, EmptyState, IconTile, LinkButton, ListSkeleton, Sect
 import { StatusChip } from '../../components/badges';
 import { LearningDashboard, LearningFilters, useLearningFilters } from '../../features/learning/LearningDashboard';
 import { Fit, Page } from '../../components/layout';
-import { BadgeGrid, PraiseList } from '../../components/Rewards';
+import { AchievementCard, PraiseList } from '../../components/Rewards';
 import { AssignmentFilters, AssignmentRow, useAssignmentFilters } from '../../components/lists';
 
 const TODO = new Set(['pending', 'in_progress', 'overdue']);
@@ -107,10 +107,7 @@ export function StudentHome() {
           <Async q={pr} skeleton={<ListSkeleton rows={2} className="h-32" />}>
             {(d) => (
               <>
-                <Card className="shrink-0">
-                  <SectionTitle icon={Medal}>{`Huy hiệu (${d.badges.length})`}</SectionTitle>
-                  <BadgeGrid earned={d.badges} compact />
-                </Card>
+                <AchievementCard progress={d} compact className="shrink-0" />
                 <Card className="flex min-w-0 flex-col fit:min-h-0 fit:flex-1">
                   <SectionTitle icon={Heart}>Lời khen của thầy/cô</SectionTitle>
                   <PraiseList praises={d.praises} />

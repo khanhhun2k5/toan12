@@ -11,3 +11,8 @@ graphify-out/.graphify*
 !graphify-out/.graphify_labels.json
 !graphify-out/.graphify_root
 graphify-out/cost.json
+
+# Font có bản quyền, không được đưa lên kho mã
+*MTPro2*.otf
+*MTPro2*.ttf
+mt2*.pfb

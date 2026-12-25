@@ -19,6 +19,8 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
+    // Đổi thư mục để bỏ các tệp mà trình duyệt lỡ lưu nhầm trang HTML trong lần cập nhật ngày 25/12/2026
+    assetsDir: 'assets/v2',
     sourcemap: false,
     rollupOptions: {
       output: {

@@ -65,17 +65,66 @@ export interface MonthSlice extends LearningSlice {
   sessions: LearningData['sessions'];
 }
 /** Cắt dữ liệu theo tháng YYYY-MM (giờ Việt Nam) để in báo cáo; prev là tháng liền trước, recent là tối đa 10 bài gần nhất tính tới hết tháng. */
-export function monthLearning(d: LearningData, month: string): { cur: MonthSlice; prev: MonthSlice; recent: LearningAttempt[] } {
+export function monthLearning(d: LearningData, month: string): { cur: MonthSlice; prev: MonthSlice; recent: LearningAttempt[]; quarter: LearningAttempt[] } {
   const monthOf = (iso: string) => vnDay(Date.parse(iso)).slice(0, 7);
   const pick = (m: string): MonthSlice => {
     const attempts = d.attempts.filter((a) => monthOf(a.date) === m);
     const ids = new Set(attempts.map((a) => a.id));
     return { attempts, facts: d.facts.filter((f) => ids.has(f.attemptId)), homework: d.homework.filter((h) => monthOf(h.assignedAt) === m), sessions: d.sessions.filter((s) => s.date.startsWith(m)) };
   };
-  return { cur: pick(month), prev: pick(lastMonths(month, 2)[0]!), recent: d.attempts.filter((a) => monthOf(a.date) <= month).slice(-10) };
+  return { cur: pick(month), prev: pick(lastMonths(month, 2)[0]!), recent: d.attempts.filter((a) => monthOf(a.date) <= month).slice(-10), quarter: d.attempts.filter((a) => monthOf(a.date) <= month && monthOf(a.date) >= lastMonths(month, 3)[0]!) };
 }
 
 export const averageScore = (s: LearningSlice): number | null => (s.attempts.length ? mean(s.attempts.map((a) => a.score10)) : null);
+
+export interface ScoreSummary {
+  count: number;
+  mean: number;
+  median: number;
+  q1: number;
+  q3: number;
+  min: number;
+  max: number;
+  /** Khoảng biến thiên */
+  range: number;
+  /** Khoảng tứ phân vị */
+  iqr: number;
+  /** Độ lệch chuẩn của mẫu số liệu (chia cho n, như sách giáo khoa) */
+  sd: number;
+  /** Số bài đạt mục tiêu */
+  passed: number;
+}
+/** Các số đặc trưng của mẫu điểm. Tứ phân vị tính như sách Toán: trung vị của nửa dưới và nửa trên. */
+export function scoreSummary(scores: number[]): ScoreSummary | null {
+  const n = scores.length;
+  if (!n) return null;
+  const s = [...scores].sort((a, b) => a - b);
+  const mid = (a: number[]) => (a.length % 2 ? a[(a.length - 1) / 2]! : (a[a.length / 2 - 1]! + a[a.length / 2]!) / 2);
+  const half = Math.floor(n / 2);
+  const m = mean(s);
+  const q1 = half ? mid(s.slice(0, half)) : s[0]!;
+  const q3 = half ? mid(s.slice(n - half)) : s[0]!;
+  return {
+    count: n,
+    mean: m,
+    median: mid(s),
+    q1,
+    q3,
+    min: s[0]!,
+    max: s[n - 1]!,
+    range: s[n - 1]! - s[0]!,
+    iqr: q3 - q1,
+    sd: Math.sqrt(mean(s.map((v) => (v - m) ** 2))),
+    passed: s.filter((v) => v >= TARGET_SCORE).length,
+  };
+}
+
+/** Tần số theo 10 nhóm [0;1), [1;2), ..., [9;10]; điểm 10 thuộc nhóm cuối. */
+export function scoreBins(scores: number[]): number[] {
+  const bins = new Array<number>(10).fill(0);
+  for (const v of scores) bins[clamp(Math.floor(v), 0, 9)]!++;
+  return bins;
+}
 
 /** Bài đã có kết cục (nộp đúng hạn, nộp trễ, quá hạn). Bài còn hạn chưa tính. */
 export function onTimeRate(s: LearningSlice): { rate: number; onTime: number; late: number; missed: number; total: number } | null {

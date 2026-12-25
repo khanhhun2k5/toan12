@@ -6,6 +6,7 @@ import {
   type AttemptResult,
   type AttemptStart,
   type BadgeId,
+  type Level,
   type FigureMap,
   type QuestionForStudent,
   type QuestionResult,
@@ -25,6 +26,8 @@ export interface SnapItem {
   answer: AnswerKey;
   solution: string;
   topic: string;
+  /** Chỉ có khi đọc từ kho câu hỏi hoặc bài bắt đầu sau khi thêm trường này */
+  level?: Level;
 }
 
 export const ATTEMPT_SELECT = `SELECT t.*, a.kind, a.due_at, a.oral_review, a.allow_pause, a.deleted AS assignment_deleted, e.title AS exam_title, e.duration_min
@@ -40,7 +43,7 @@ export async function loadExamItems(db: D1Database, examId: string): Promise<Sna
   const list = await rows(
     db
       .prepare(
-        `SELECT eq.points AS eq_points, q.id, q.type, q.content, q.options, q.figures, q.answer, q.solution, q.topic
+        `SELECT eq.points AS eq_points, q.id, q.type, q.content, q.options, q.figures, q.answer, q.solution, q.topic, q.level
          FROM exam_questions eq JOIN questions q ON q.id = eq.question_id WHERE eq.exam_id = ? ORDER BY eq.position`,
       )
       .bind(examId),
@@ -55,6 +58,7 @@ export async function loadExamItems(db: D1Database, examId: string): Promise<Sna
     answer: parseJson<SnapItem['answer']>(r.answer, { type: 'short', value: '' }),
     solution: r.solution as string,
     topic: r.topic as string,
+    level: num(r.level) as Level,
   }));
 }
 

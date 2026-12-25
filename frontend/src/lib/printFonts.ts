@@ -10,6 +10,7 @@ import '@fontsource/arimo/700.css';
 import '@fontsource/arimo/700-italic.css';
 import '../assets/print-fonts/print-fonts.css';
 import type { MathEngine } from '../components/MathText';
+import { OWN_MATH_FAMILY, chooseOwnFont, restoreOwnFont } from './ownMathFont';
 
 interface FontOption {
   id: string;
@@ -20,9 +21,9 @@ interface FontOption {
 // Tên quen thuộc cho người dùng; font thật là bản mở tương đương (xem assets/print-fonts/README.md)
 export const TEXT_FONTS: FontOption[] = [
   { id: 'be-vietnam', label: 'Be Vietnam Pro (mặc định)', family: 'Be Vietnam Pro' },
-  { id: 'times', label: 'Times New Roman', family: 'Tinos' },
+  { id: 'times', label: 'Times New Roman', family: "Print Times', 'Tinos" },
   { id: 'latex', label: 'LaTeX (Latin Modern)', family: 'Print Latin Modern' },
-  { id: 'arial', label: 'Arial', family: 'Arimo' },
+  { id: 'arial', label: 'Arial', family: "Print Arial', 'Arimo" },
   { id: 'palatino', label: 'Palatino', family: 'Print Pagella' },
   { id: 'schoolbook', label: 'Century Schoolbook', family: 'Print Schola' },
 ];
@@ -35,6 +36,8 @@ export const MATH_FONTS: FontOption[] = [
   { id: 'palatino', label: 'Palatino', family: 'Print Pagella Math' },
   { id: 'fira', label: 'Không chân (Fira Math)', family: 'Print Fira Math' },
 ];
+/** Chỉ hiện với gia sư: cần tệp font có giấy phép trên máy */
+const OWN_FONT: FontOption = { id: 'own', label: 'MTPro2 (tệp trên máy)', family: OWN_MATH_FAMILY };
 
 const KEY = 'toan12.print-fonts';
 interface Choice {
@@ -44,14 +47,14 @@ interface Choice {
 
 const pick = (list: FontOption[], id: unknown): FontOption => list.find((f) => f.id === id) ?? list[0]!;
 
-function load(): Choice {
+function load(mathFonts: FontOption[]): Choice {
   let saved: Partial<Choice> = {};
   try {
     saved = (JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Choice> | null) ?? {};
   } catch {
     /* dữ liệu hỏng hoặc trình duyệt chặn lưu: dùng mặc định */
   }
-  return { text: pick(TEXT_FONTS, saved.text).id, math: pick(MATH_FONTS, saved.math).id };
+  return { text: pick(TEXT_FONTS, saved.text).id, math: pick(mathFonts, saved.math).id };
 }
 
 async function loadTemml(): Promise<MathEngine> {
@@ -63,12 +66,17 @@ async function loadTemml(): Promise<MathEngine> {
 }
 
 /** Lựa chọn font của bản in (nhớ trên trình duyệt) và bộ dựng công thức tương ứng */
-export function usePrintFonts() {
-  const [choice, setChoice] = useState(load);
+export function usePrintFonts(allowOwn = false) {
+  const mathFonts = allowOwn ? [...MATH_FONTS, OWN_FONT] : MATH_FONTS;
+  const [choice, setChoice] = useState(() => load(mathFonts));
+  /** undefined: đang tìm font đã lưu; null: chưa có */
+  const [ownName, setOwnName] = useState<string | null | undefined>(undefined);
+  const [ownError, setOwnError] = useState('');
   const [engine, setEngine] = useState<MathEngine | null>(null);
   const [failed, setFailed] = useState(false);
   const text = pick(TEXT_FONTS, choice.text);
-  const math = pick(MATH_FONTS, choice.math);
+  const math = pick(mathFonts, choice.math);
+  const own = math.id === OWN_FONT.id;
   const mathml = math.id !== 'latex';
 
   useEffect(() => {
@@ -84,6 +92,27 @@ export function usePrintFonts() {
     };
   }, [mathml, engine]);
 
+  useEffect(() => {
+    if (!own || ownName !== undefined) return;
+    let on = true;
+    restoreOwnFont().then(
+      (name) => on && setOwnName(name),
+      () => on && setOwnName(null),
+    );
+    return () => {
+      on = false;
+    };
+  }, [own, ownName]);
+
+  const chooseOwn = async (file: File) => {
+    setOwnError('');
+    try {
+      setOwnName(await chooseOwnFont(file));
+    } catch (e) {
+      setOwnError((e as Error).message);
+    }
+  };
+
   const set = (next: Partial<Choice>) => {
     const c = { ...choice, ...next };
     setChoice(c);
@@ -97,9 +126,11 @@ export function usePrintFonts() {
   return {
     text,
     math,
+    mathFonts,
     set,
+    own: own ? { name: ownName, error: ownError, choose: chooseOwn } : null,
     engine: mathml ? engine : null,
-    loading: mathml && !engine && !failed,
+    loading: (mathml && !engine && !failed) || (own && ownName === undefined),
     failed: mathml && failed,
     style: { '--print-text': `'${text.family}', 'Be Vietnam Pro', KaTeX_Main, sans-serif`, '--print-math': `'${math.family}'` } as React.CSSProperties,
   };

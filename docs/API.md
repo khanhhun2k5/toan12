@@ -76,7 +76,7 @@ Cột `plain` = `searchNormalize(toPlainText(content) + options + solution + top
 | POST | `/assignments` | gia sư | `{ examId, studentIds: string[], kind, dueAt: string\|null, note?, oralReview?, allowPause? }` (`allowPause` mặc định `true`) → `{ assignments: Assignment[] }` |
 | GET | `/assignments?studentId=&status=&kind=` | gia sư (mọi HS), PH/HS (chỉ HS được xem; HS bỏ qua studentId) | → `{ assignments: Assignment[] }` mới nhất trước, tối đa 200 |
 | PATCH | `/assignments/:id` | gia sư | `{ dueAt?, allowPause? }` → `{ assignment }`. Gia hạn / đổi quyền tạm dừng. Đã nộp → 409. |
-| GET | `/assignments/:id/print` | gia sư, PH của học sinh (học sinh → 403) | → `PrintableAssignment`. PH chỉ nhận `answer`/`solution` khi con đã nộp. Đã bắt đầu làm thì in theo snapshot. |
+| GET | `/assignments/:id/print` | gia sư, PH của học sinh (học sinh → 403) | → `PrintableAssignment`. PH chỉ nhận `answer`/`solution` khi con đã nộp. `workLines` là số dòng chừa chỗ làm bài, tính từ độ dài lời giải hoặc mức độ (`shared/src/workspace.ts`). Đã bắt đầu làm thì in theo snapshot. |
 | DELETE | `/assignments/:id` | gia sư | → `{ ok: true }` (xoá mềm) |
 | POST | `/assignments/:id/start` | học sinh sở hữu | → `AttemptStart`. Lần đầu tạo attempt + snapshot; lần sau trả lại bài làm dở. Đã nộp → 409 kèm `attemptId`. |
 
@@ -125,7 +125,7 @@ Có giới hạn thời gian: nộp muộn hơn `started_at + duration + 2 phút
 | Method | Path | Ai | Body → Response |
 |---|---|---|---|
 | POST | `/praises` | gia sư | `{ studentId, message (≤ 300), sticker: 'star'\|'rocket'\|'medal'\|'heart'\|'fire' }` → `{ praise }` |
-| GET | `/progress/:studentId` | canViewStudent | → `Progress` (XP, cấp, chuỗi, huy hiệu, 20 lời khen gần nhất) |
+| GET | `/progress/:studentId` | canViewStudent | → `Progress` (XP, cấp, chuỗi, thành tựu, `best` là số đo tốt nhất từng nhóm, 20 lời khen gần nhất) |
 
 ## Thống kê — `/api/stats`
 

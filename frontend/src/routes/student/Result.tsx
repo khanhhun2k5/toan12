@@ -1,11 +1,11 @@
-// Kết quả sau khi nộp: điểm đếm lên, lời khích lệ, XP, huy hiệu mới, pháo giấy nếu >= 8, xem lại từng câu.
+// Kết quả sau khi nộp: điểm đếm lên, lời khích lệ, XP, thành tựu mới, pháo giấy nếu >= 8, xem lại từng câu.
 // Trang này dùng chung cho gia sư và phụ huynh xem bài làm (prop backTo).
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { animate, motion } from 'motion/react';
 import { AppWindow, ArrowSquareOut, ArrowsIn, Clock, Copy, Lightning, ListChecks, Notebook, PauseCircle, ShieldCheck, ShieldWarning, type Icon } from '../../components/icons';
-import { BADGES, INTEGRITY_LABELS, TF_RATIO, encouragement, type AttemptResult, type IntegrityKind, type IntegrityReport } from '@toan12/shared';
+import { INTEGRITY_LABELS, TF_RATIO, encouragement, type AttemptResult, type IntegrityKind, type IntegrityReport } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fmtDateTime, fmtDuration, fmtScore } from '../../lib/format';
 import { usePrefersReducedMotion } from '../../lib/hooks';
@@ -15,7 +15,8 @@ import { Dialog } from '../../components/Dialog';
 import { QuestionView, TF_LABELS } from '../../components/QuestionView';
 import { MathText } from '../../components/MathText';
 import { ResultBadge } from '../../components/badges';
-import { BadgeIcon } from '../../components/Rewards';
+import { AchievementShow } from '../../components/AchievementShow';
+import { useAuth } from '../../lib/auth';
 
 export default function Result({ backTo = '/s/assignments', backLabel = 'Về danh sách bài tập', celebrate = true }: { backTo?: string; backLabel?: string; celebrate?: boolean }) {
   const { attemptId = '' } = useParams();
@@ -38,6 +39,10 @@ function ResultBody({ r, backTo, backLabel, celebrate }: { r: AttemptResult; bac
   const [shown, setShown] = useState(reduced ? r.score10 : 0);
   const [unlock, setUnlock] = useState(false);
   const [search] = useSearchParams();
+  const { user } = useAuth();
+  const progress = useQuery({ queryKey: ['progress', user?.id], queryFn: () => api.progress(user!.id), enabled: celebrate && !!user && r.newBadges.length > 0 });
+  const orders = r.newBadges.map((id) => progress.data?.badges.findIndex((b) => b.id === id) ?? -1);
+  const firstOrder = orders.length && !orders.includes(-1) ? Math.min(...orders) + 1 : null;
   const [onlyWrong, setOnlyWrong] = useState<'all' | 'wrong'>(search.get('loc') === 'sai' ? 'wrong' : 'all');
 
   useEffect(() => {
@@ -125,7 +130,7 @@ function ResultBody({ r, backTo, backLabel, celebrate }: { r: AttemptResult; bac
             <p className="text-xs text-muted">Nộp lúc {fmtDateTime(r.submittedAt)}</p>
             {celebrate && r.newBadges.length > 0 && (
               <Button variant="secondary" small onClick={() => setUnlock(true)}>
-                Xem {r.newBadges.length} huy hiệu mới
+                Xem {r.newBadges.length} thành tựu mới
               </Button>
             )}
             <Slicer
@@ -148,27 +153,7 @@ function ResultBody({ r, backTo, backLabel, celebrate }: { r: AttemptResult; bac
     >
       {!cur ? <Card className="text-center text-lg">Không có câu sai. Em làm đúng hết rồi!</Card> : <Review key={cur.question.id} r={r} {...cur} />}
 
-      <Dialog open={unlock} onClose={() => setUnlock(false)} title="Huy hiệu mới" footer={<Button onClick={() => setUnlock(false)}>Tuyệt vời</Button>}>
-        <ul className="grid gap-3">
-          {r.newBadges.map((id, i) => (
-            <motion.li
-              key={id}
-              initial={reduced ? false : { scale: 0.6, opacity: 0, rotate: -6 }}
-              animate={{ scale: 1, opacity: 1, rotate: 0 }}
-              transition={{ delay: reduced ? 0 : 0.15 * i, type: 'spring', stiffness: 260, damping: 16 }}
-              className="flex items-center gap-4 rounded-2xl border border-reward/60 bg-reward/10 p-4"
-            >
-              <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-reward/30">
-                <BadgeIcon id={id} size={34} />
-              </span>
-              <div>
-                <p className="text-lg font-bold">{BADGES[id].name}</p>
-                <p className="text-muted">{BADGES[id].description}</p>
-              </div>
-            </motion.li>
-          ))}
-        </ul>
-      </Dialog>
+      {unlock && <AchievementShow ids={r.newBadges} firstOrder={firstOrder} onClose={() => setUnlock(false)} />}
     </Page>
   );
 }

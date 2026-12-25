@@ -107,6 +107,7 @@ export function toProgress(studentId: string, state: RewardState, praises: Prais
     xpToNext: state.xpToNext,
     streak: state.streak,
     badges: state.badges.map((b) => ({ id: b.id, earnedAt: b.earnedAt })),
+    best: state.best,
     praises,
   };
 }

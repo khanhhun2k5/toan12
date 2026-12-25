@@ -28,6 +28,7 @@ export default function PrintExam() {
       questions={e.questions.map((x) => x.question)}
       backTo={sessionId ? '/t/sessions' : '/t/exams'}
       canShowAnswers
+      allowOwnFont
       defaultAnswers={params.get('answers') === '1'}
     />
   );

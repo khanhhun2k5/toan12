@@ -2,14 +2,16 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowLeft, Printer } from './icons';
-import { toPlainText, type PrintableQuestion, type QuestionType } from '@toan12/shared';
+import { toPlainText, workspaceLines, type Level, type PrintableQuestion, type QuestionType } from '@toan12/shared';
 import { Button, Select, cx } from './ui';
 import { MathEngineContext, MathText, defaultMathEngine } from './MathText';
-import { MATH_FONTS, TEXT_FONTS, printWhenReady, usePrintFonts } from '../lib/printFonts';
+import { TEXT_FONTS, printWhenReady, usePrintFonts } from '../lib/printFonts';
 import { OPTION_LABELS, TF_LABELS } from './QuestionView';
 
 /** Câu để in; `answer`/`solution` chỉ có khi người xem được phép thấy đáp án */
-export type SheetQuestion = Omit<PrintableQuestion, 'points'>;
+export type SheetQuestion = Omit<PrintableQuestion, 'points'> & { level?: Level };
+/** Khoảng cách một dòng viết tay */
+const LINE_MM = 8;
 
 const SECTIONS: { type: QuestionType; title: string; hint: string }[] = [
   { type: 'mcq', title: 'PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn', hint: 'Mỗi câu chỉ chọn một phương án.' },
@@ -41,12 +43,14 @@ interface Props {
   answersNote?: string;
   defaultAnswers?: boolean;
   defaultWorkspace?: boolean;
+  /** Cho dùng font công thức riêng (MTPro2) lấy từ tệp trên máy */
+  allowOwnFont?: boolean;
 }
 
-export function ExamSheet({ title, description, durationMin, kicker, studentName, aside, subject, questions, backTo, canShowAnswers, answersNote, defaultAnswers = false, defaultWorkspace = false }: Props) {
+export function ExamSheet({ title, description, durationMin, kicker, studentName, aside, subject, questions, backTo, canShowAnswers, answersNote, defaultAnswers = false, defaultWorkspace = false, allowOwnFont = false }: Props) {
   const [withAnswers, setWithAnswers] = useState(defaultAnswers);
   const [workspace, setWorkspace] = useState(defaultWorkspace);
-  const fonts = usePrintFonts();
+  const fonts = usePrintFonts(allowOwnFont);
   // Tên trang chính là tên file PDF trình duyệt gợi ý
   useEffect(() => {
     document.title = title;
@@ -79,8 +83,33 @@ export function ExamSheet({ title, description, durationMin, kicker, studentName
         </div>
         <div className="mx-auto flex max-w-[210mm] flex-wrap gap-x-5 gap-y-2 px-4 pb-2">
           <FontSelect label="Font chữ" value={fonts.text.id} options={TEXT_FONTS} onChange={(text) => fonts.set({ text })} />
-          <FontSelect label="Font công thức" value={fonts.math.id} options={MATH_FONTS} onChange={(math) => fonts.set({ math })} />
+          <FontSelect label="Font công thức" value={fonts.math.id} options={fonts.mathFonts} onChange={(math) => fonts.set({ math })} />
         </div>
+        {fonts.own && fonts.own.name !== undefined && (
+          <div className="mx-auto flex max-w-[210mm] flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-2 text-sm">
+            <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-control px-3 font-semibold focus-within:outline-2 focus-within:outline-primary">
+              {fonts.own.name ? 'Đổi tệp font' : 'Chọn tệp font'}
+              <input
+                type="file"
+                accept=".otf,.ttf"
+                className="sr-only"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) void fonts.own?.choose(f);
+                }}
+              />
+            </label>
+            <p className="min-w-0 flex-1 basis-72 text-muted">
+              {fonts.own.name ? `Đang dùng ${fonts.own.name}.` : 'Chưa có tệp nên đang dùng font gần giống.'} Tệp chỉ lưu trong trình duyệt này, không gửi lên website.
+            </p>
+            {fonts.own.error && (
+              <p role="alert" className="basis-full text-bad">
+                {fonts.own.error}
+              </p>
+            )}
+          </div>
+        )}
         {fonts.failed && (
           <p role="alert" className="mx-auto max-w-[210mm] px-4 pb-2 text-sm text-bad">
             Chưa tải được font công thức này nên đề đang dùng font LaTeX. Hãy kiểm tra mạng rồi tải lại trang.
@@ -191,7 +220,7 @@ function PrintQuestion({ q, n, workspace }: { q: SheetQuestion; n: number; works
           ))}
         </div>
       )}
-      {workspace && <div className="mt-2 ml-6 h-28 rounded border border-dashed border-gray-400" aria-hidden />}
+      {workspace && <div className="mt-2 ml-6 rounded border border-dashed border-gray-400" style={{ height: `${(q.workLines ?? workspaceLines(q)) * LINE_MM}mm` }} aria-hidden />}
     </div>
   );
 }

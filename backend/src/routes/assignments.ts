@@ -1,6 +1,6 @@
 // /api/assignments — giao bài, danh sách, xoá mềm, học sinh bắt đầu làm.
 import { Hono } from 'hono';
-import type { AssignmentKind, AssignmentStatus, PrintableAssignment } from '@toan12/shared';
+import { workspaceLines, type AssignmentKind, type AssignmentStatus, type PrintableAssignment } from '@toan12/shared';
 import type { AppEnv } from '../env';
 import { badRequest, conflict, forbidden, notFound, readJson, str } from '../lib/http';
 import { multiInsert, nowIso, num, strOrNull, type Row } from '../lib/db';
@@ -129,7 +129,8 @@ assignmentRoutes.get('/:id/print', requireRole('tutor', 'parent'), async (c) => 
     kind: row.kind as AssignmentKind,
     dueAt: strOrNull(row.due_at),
     hasAnswers,
-    questions: items.map((s) => ({ ...toStudentQuestion(s), ...(hasAnswers ? { answer: s.answer, solution: s.solution } : {}) })),
+    // Phụ huynh chưa được xem lời giải nên máy chủ tính sẵn độ dài ô làm bài
+    questions: items.map((s) => ({ ...toStudentQuestion(s), workLines: workspaceLines(s), ...(hasAnswers ? { answer: s.answer, solution: s.solution } : {}) })),
   };
   return c.json(out);
 });

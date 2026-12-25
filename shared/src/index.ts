@@ -1,6 +1,7 @@
 export * from './types';
 export * from './grading';
 export * from './latex';
+export * from './workspace';
 export * from './richText';
 export * from './rewards';
 export * from './money';

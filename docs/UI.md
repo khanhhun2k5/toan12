@@ -7,7 +7,7 @@
 
 - React 19 + Vite + TypeScript, `react-router` v7 (chế độ thư viện, `createBrowserRouter`), `@tanstack/react-query` v5 (staleTime 30 s, cache giúp chuyển trang tức thì).
 - Tailwind v4 qua `@tailwindcss/vite` (KHÔNG dùng postcss plugin cũ). Token màu định nghĩa bằng `@theme` trong `src/index.css`.
-- Icon: `@tabler/icons-react` (MIT, nét mảnh, có sẵn icon toán). Chỉ import từ `src/components/icons.tsx`; icon mới thì thêm vào `components/tabler.ts` rồi bọc ở `icons.tsx`. `weight`: "regular" mặc định, "fill" cho trạng thái chọn, "duotone" cho huy hiệu. Không vẽ SVG icon tay.
+- Icon: `@tabler/icons-react` (MIT, nét mảnh, có sẵn icon toán). Chỉ import từ `src/components/icons.tsx`; icon mới thì thêm vào `components/tabler.ts` rồi bọc ở `icons.tsx`. `weight`: "regular" mặc định, "fill" cho trạng thái chọn, "duotone" cho hình trang trí. Không vẽ SVG icon tay.
 - Font: `@fontsource/be-vietnam-pro` (400/500/600/700) — thiết kế riêng cho dấu tiếng Việt, tránh lỗi dấu chồng của Inter/Geist. Số liệu dùng `font-variant-numeric: tabular-nums`.
 - Công thức: `katex` (`renderToString`, `throwOnError: false`, `trust: false`, `strict: 'ignore'`). Chỉ import CSS KaTeX trong component MathText (tách chunk).
 - SVG TikZ: `dompurify` với `USE_PROFILES: { svg: true, svgFilters: true }` trước khi `dangerouslySetInnerHTML`.
@@ -83,7 +83,10 @@ Token `nav`, `hero`, `focus` (thanh menu trên, khung hình trang đăng nhập,
 | `ShortInput` | **4 ô vuông** 56×64px, mỗi ô 1 ký tự trong `0-9 , -`; tự nhảy ô, Backspace lùi ô, dán chuỗi tự chia; trên mobile hiện bàn phím ảo nhỏ gồm 0–9, "-", ",", xoá (vì bàn phím số điện thoại không có dấu "-"). |
 | `ResultBadge` | đúng/sai/một phần với màu ngữ nghĩa + icon. |
 | `StatusChip(status)` | màu theo `STATUS_LABELS`: pending=muted, in_progress=warn, submitted=good, late=warn, overdue=bad. |
-| `XpBar`, `StreakFlame`, `BadgeGrid`, `PraiseList` | khu khích lệ. Huy hiệu chưa đạt hiển thị xám + mô tả cách đạt. |
+| `XpBar`, `StreakFlame`, `AchievementCard`, `PraiseList` | khu khích lệ. 10 nhóm thành tựu, mỗi nhóm hiện huy chương cao nhất đã đạt và tiến độ tới mốc sau; chưa đạt thì xám. Nút "Xem tất cả" mở đủ 41 mốc. |
+| `Medal` | huy chương 2D, khung cầu kỳ dần theo 5 bậc: Đồng, Bạc, Vàng, Bạch kim, Huyền thoại. Luôn kèm tên bậc bằng chữ, không chỉ dựa vào màu. Hình ở giữa lấy từ `icons.tsx`. |
+| `AchievementShow` | màn chúc mừng toàn màn hình, chiếu lần lượt từ bậc thấp tới cao, cái sau luôn lớn hơn cái trước. Tắt chuyển động khi người dùng chọn giảm chuyển động. |
+| `ScoreDistribution` | biểu đồ tần số theo khoảng 1 điểm, hộp tứ phân vị và bảng số đặc trưng. `Histogram` dùng chung cho dashboard và báo cáo tháng. |
 | `ConfirmDialog`, `Toast` | tự viết, nhẹ. |
 
 ## 5. Biểu đồ (thư mục `src/components/charts`, SVG tự vẽ, không thư viện)
@@ -104,6 +107,7 @@ Dùng chung cho gia sư, học sinh, phụ huynh; khác nhau ở nút hành đ�
 | Bộ lọc | Kỳ nào, loại bài nào | Lưu trên địa chỉ: `ky`, `loai`, `cd` |
 | 4 chỉ số | Đang ở đâu | Mũi tên so với kỳ liền trước |
 | Điểm từng bài | Đang lên hay xuống | Tooltip; bấm điểm để mở bài |
+| Phân phối điểm | Điểm tập trung ở khoảng nào, có đều không | Tooltip; đủ trung bình, trung vị, Q1, Q3, thấp nhất, cao nhất, khoảng biến thiên, khoảng tứ phân vị, độ lệch chuẩn, số bài từ 8 điểm |
 | Trọng tâm | Cần làm gì | Nút: gia sư ra đề ôn, học sinh / phụ huynh xem câu sai |
 | Điểm mất theo chủ đề | Mất điểm ở đâu | Bấm chủ đề xem dạng bài, rồi mở bài chỉ hiện câu sai |
 | Dạng câu và mức độ | Yếu ở kiểu câu nào | Tooltip |
@@ -139,16 +143,16 @@ Quy ước số: mục tiêu 8 điểm; chủ đề dưới 3 câu không kết 
 - `/t/settings`: đơn giá mỗi buổi, đổi mật khẩu, "Xuất toàn bộ câu hỏi (ex_test .tex)" (tạo file ở client bằng `toExTest`).
 
 ### Học sinh `/s`
-- `/s` Trang chủ: lời chào theo giờ ("Chào buổi tối, Minh"), thẻ cấp độ + `XpBar` + `StreakFlame`, "Bài cần làm" (sắp xếp theo hạn, hạn < 24 h tô warn, nút "Làm bài"), lời khen mới nhất của thầy/cô, lưới huy hiệu.
+- `/s` Trang chủ: lời chào theo giờ ("Chào buổi tối, Minh"), thẻ cấp độ + `XpBar` + `StreakFlame`, "Bài cần làm" (sắp xếp theo hạn, hạn < 24 h tô warn, nút "Làm bài"), lời khen mới nhất của thầy/cô, thẻ thành tựu.
 - `/s/do/:assignmentId`: trang làm bài tập trung, mỗi lần một câu; đầu trang có đồng hồ, số câu đã làm, dãy số câu; tự lưu nháp. Vào lại thì mở câu chưa làm đầu tiên.
   Nút "Tạm dừng" (nếu gia sư cho phép): đề bị ẩn, đồng hồ dừng, không giám sát; bấm "Làm tiếp" để quay lại.
-- `/s/result/:attemptId`: dải trái có điểm, XP, lọc câu sai, dãy số câu tô đúng/sai; giữa là câu đang xem và đáp án; phải là lời giải. Huy hiệu mới mở trong hộp thoại, pháo giấy nếu từ 8 điểm.
+- `/s/result/:attemptId`: dải trái có điểm, XP, lọc câu sai, dãy số câu tô đúng/sai; giữa là câu đang xem và đáp án; phải là lời giải. Thành tựu mới mở màn chúc mừng toàn màn hình (`AchievementShow`), pháo giấy nếu từ 8 điểm.
 - `/s/stats`: dashboard kết quả của chính em.
 
 ### Phụ huynh `/p`
 - `/p`: thẻ từng con (tên, điểm gần nhất, BTVN chưa làm, chuỗi, cấp).
 - `/p/print/:assignmentId`: in đề của con (A4 / PDF). Đáp án chỉ có sau khi con nộp.
-- Trang in đề (gia sư và phụ huynh) chọn được font chữ và font công thức, nhớ trên trình duyệt. Font do website tự phục vụ nên bản in giống nhau trên mọi máy: danh sách ở `lib/printFonts.ts`, tệp và giấy phép ở `assets/print-fonts/`. LaTeX dùng KaTeX, các font công thức khác dùng Temml (MathML).
+- Trang in đề (gia sư và phụ huynh) chọn được font chữ và font công thức, nhớ trên trình duyệt. Font do website tự phục vụ nên bản in giống nhau trên mọi máy: danh sách ở `lib/printFonts.ts`, tệp và giấy phép ở `assets/print-fonts/`. LaTeX dùng KaTeX, các font công thức khác dùng Temml (MathML). Gia sư có thể dùng tệp MTPro2 của mình (`lib/ownMathFont.ts`), tệp chỉ lưu trong trình duyệt.
 - Báo cáo gửi phụ huynh chia cột theo bề ngang tờ báo cáo (`@container`, `@lg:`), không theo màn hình. Lưới chứa chữ phải khai báo `grid-cols-1` hoặc `minmax(0,1fr)` để tên chủ đề dài tự xuống dòng thay vì tràn lề.
 - `/p/child/:id`: tab Kết quả, Bài tập, Buổi học, Khích lệ, Học phí (số tiền, trạng thái và lịch các buổi trong tháng).
 

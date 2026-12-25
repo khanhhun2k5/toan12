@@ -112,12 +112,63 @@
   font-display: block;
 }
 
+/* Times New Roman, Arial: máy có font gốc thì dùng đúng font gốc, không có thì dùng Tinos, Arimo.
+   Hai cặp font có cùng bề rộng từng chữ nên bản in xuống dòng, sang trang như nhau trên mọi máy. */
+@font-face {
+  font-family: 'Print Times';
+  src: local('Times New Roman'), local('TimesNewRomanPSMT');
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Print Times';
+  src: local('Times New Roman Italic'), local('TimesNewRomanPS-ItalicMT');
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: 'Print Times';
+  src: local('Times New Roman Bold'), local('TimesNewRomanPS-BoldMT');
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Print Times';
+  src: local('Times New Roman Bold Italic'), local('TimesNewRomanPS-BoldItalicMT');
+  font-weight: 700;
+  font-style: italic;
+}
+@font-face {
+  font-family: 'Print Arial';
+  src: local('Arial'), local('ArialMT');
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Print Arial';
+  src: local('Arial Italic'), local('Arial-ItalicMT');
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: 'Print Arial';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Print Arial';
+  src: local('Arial Bold Italic'), local('Arial-BoldItalicMT');
+  font-weight: 700;
+  font-style: italic;
+}
+
 /* Tờ đề: --print-text là font chữ, --print-math là font công thức (MathML) */
 .print-sheet {
   font-family: var(--print-text);
 }
 .print-sheet .math-content math {
-  font-family: var(--print-math), math;
+  font-family: var(--print-math), 'Print Termes Math', math;
   font-size: 1.05em;
 }
 /* Chữ tiếng Việt trong công thức (\text{...}) theo font chữ của đề */

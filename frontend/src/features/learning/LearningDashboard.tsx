@@ -25,10 +25,11 @@ import {
 import { api } from '../../lib/api';
 import { fmtDate, fmtPct, fmtScore } from '../../lib/format';
 import { Async, Card, Delta, EmptyState, IconTile, LinkButton, SectionTitle, Select, Skeleton, Stat, cx } from '../../components/ui';
-import { CalendarCheck, CalendarStats, CaretRight, ChartLineUp, CheckCircle, Files, Flag, Grid, House, Lightning, Target, TrendDown, TrendUp, Minus } from '../../components/icons';
+import { CalendarCheck, CalendarStats, CaretRight, ChartLine, ChartLineUp, CheckCircle, Files, Flag, Grid, House, Lightning, Target, TrendDown, TrendUp, Minus } from '../../components/icons';
 import { Sparkline } from '../../components/charts/Sparkline';
 import { Fit, PanelField, Slicer } from '../../components/layout';
 import { useClearParams, useMediaQuery, useNoScroll, useParamState } from '../../lib/hooks';
+import { ScoreDistribution } from './ScoreDistribution';
 import { ScoreTrend, TrendLegend } from './ScoreTrend';
 import { CalendarLegend, StudyCalendar } from './StudyCalendar';
 import { TYPE_SHORT } from '../../components/QuestionView';
@@ -106,6 +107,7 @@ export function LearningDashboard({ studentId, viewer, resultPath }: { studentId
   );
 }
 
+const SWAP = 'inline-flex min-h-7 items-center gap-1 rounded-lg px-1.5 text-sm font-semibold text-primary hover:bg-primary-soft pointer-coarse:-my-2 pointer-coarse:min-h-11';
 const CELL = 'flex min-w-0 flex-col fit:min-h-0';
 
 function Board({ data, viewer, resultPath }: { data: LearningData; viewer: Viewer; resultPath: (id: string) => string }) {
@@ -121,8 +123,14 @@ function Board({ data, viewer, resultPath }: { data: LearningData; viewer: Viewe
   const fit = useNoScroll();
   const narrow = !useMediaQuery('(min-width: 1280px)') && fit;
   const [table, setTable] = useState<'gap' | 'skill'>('gap');
+  const [chart, setChart] = useState<'trend' | 'spread'>('trend');
+  const swapChart = narrow && (
+    <button type="button" onClick={() => setChart(chart === 'trend' ? 'spread' : 'trend')} className={SWAP}>
+      {chart === 'trend' ? 'Xem phân phối điểm' : 'Xem điểm từng bài'} <CaretRight size={14} aria-hidden />
+    </button>
+  );
   const swap = narrow && (
-    <button type="button" onClick={() => setTable(table === 'gap' ? 'skill' : 'gap')} className="inline-flex min-h-7 items-center gap-1 rounded-lg px-1.5 text-sm font-semibold text-primary hover:bg-primary-soft pointer-coarse:-my-2 pointer-coarse:min-h-11">
+    <button type="button" onClick={() => setTable(table === 'gap' ? 'skill' : 'gap')} className={SWAP}>
       {table === 'gap' ? 'Xem dạng câu' : 'Xem điểm mất'} <CaretRight size={14} aria-hidden />
     </button>
   );
@@ -132,12 +140,28 @@ function Board({ data, viewer, resultPath }: { data: LearningData; viewer: Viewe
       <Kpis cur={cur} prev={prev} gaps={gaps} kind={kind} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">
-          <Card className={CELL}>
-            <SectionTitle icon={ChartLineUp} info="Đường xu hướng tính từ tối đa 12 bài gần nhất trong kỳ, cần ít nhất 5 bài." action={<TrendLegend trend={!!trend} />}>
-              Điểm từng bài
-            </SectionTitle>
-            <ScoreTrend attempts={cur.attempts} trend={trend} onOpen={(id) => navigate(resultPath(id))} />
-          </Card>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 xl:fit:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] 2xl:fit:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+            {(!narrow || chart === 'trend') && (
+              <Card className={CELL}>
+                <SectionTitle icon={ChartLine} info={`Đường đậm là xu hướng, tính từ tối đa 12 bài gần nhất trong kỳ, cần ít nhất 5 bài. Đường chấm là mục tiêu ${TARGET_SCORE} điểm.`} action={swapChart || (!fit && <TrendLegend trend={!!trend} />)}>
+                  Điểm từng bài
+                </SectionTitle>
+                <ScoreTrend attempts={cur.attempts} trend={trend} onOpen={(id) => navigate(resultPath(id))} />
+              </Card>
+            )}
+            {(!narrow || chart === 'spread') && (
+              <Card className={CELL}>
+                <SectionTitle
+                  icon={ChartLineUp}
+                  info={`Mỗi cột là số bài có điểm trong khoảng 1 điểm, cột đậm là từ ${TARGET_SCORE} điểm. Hộp phía trên trải từ Q1 tới Q3, vạch cam là trung vị. Q1, Q3 là trung vị của nửa dưới và nửa trên; độ lệch chuẩn cho biết điểm dao động quanh trung bình nhiều hay ít.`}
+                  action={swapChart}
+                >
+                  Phân phối điểm
+                </SectionTitle>
+                <ScoreDistribution scores={cur.attempts.map((a) => a.score10)} />
+              </Card>
+            )}
+          </div>
           <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 xl:fit:grid-cols-2">
             {(!narrow || table === 'gap') && <GapCard cur={cur} gaps={gaps} focus={focus} topic={topic} onTopic={onTopic} action={swap} />}
             {(!narrow || table === 'skill') && <SkillCard facts={topic ? cur.facts.filter((x) => x.topic === topic) : cur.facts} topic={topic} action={swap} />}

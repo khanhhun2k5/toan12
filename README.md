@@ -38,7 +38,7 @@
 | Ngân hàng câu hỏi LaTeX, hình TikZ, nhập từ `ex_test` | Làm bài từng câu, tự lưu nháp, tạm dừng khi được phép | Kết quả học tập của con |
 | Ra đề nhanh: chọn nội dung, nhận gợi ý, đổi từng câu, giao bài | Xem điểm, đáp án và lời giải ngay sau khi nộp | Bài đã giao, bài quá hạn |
 | Trình chiếu khi dạy, in đề ra A4 hoặc PDF với font chữ, font công thức tuỳ chọn | Biết chủ đề nào mất nhiều điểm nhất | Lịch và nhận xét từng buổi học |
-| Lịch dạy cố định, nhật ký buổi học kèm phiếu | XP, huy hiệu và lời khen của thầy/cô | Học phí từng tháng |
+| Lịch dạy cố định, nhật ký buổi học kèm phiếu | XP, 41 thành tựu và lời khen của thầy/cô | Học phí từng tháng |
 | Học phí 12 tháng, báo cáo tháng có mã QR nhận tiền | | In đề của con |
 
 **Ba dạng câu trắc nghiệm, chấm tự động:** bốn phương án, Đúng/Sai, trả lời ngắn 4 ô.

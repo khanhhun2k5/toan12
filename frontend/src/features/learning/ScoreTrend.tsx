@@ -23,7 +23,7 @@ export function ScoreTrend({ attempts, trend, onOpen }: { attempts: LearningAtte
   const y = (v: number) => T + (1 - v / 10) * (H - T - B);
   const path = (p: [number, number][]) => p.map(([i, v], k) => `${k ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');
   const last = attempts[n - 1]!;
-  const every = Math.max(1, Math.ceil(n / Math.max(3, Math.floor(W / 95))));
+  const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(W / 100))));
   const dot = n > 40 ? 3 : 4.5;
 
   const nearest = (e: { clientX: number; currentTarget: Element }) => {

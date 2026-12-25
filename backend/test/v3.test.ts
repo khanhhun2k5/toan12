@@ -98,6 +98,7 @@ describe('in đề', () => {
   it('phụ huynh in được bài của con, chưa nộp thì không có đáp án; người ngoài và học sinh bị chặn', async () => {
     const a = await assign();
     const before = await ph.get(`/api/assignments/${a}/print`);
+    expect(before.json.questions[0].workLines).toBeGreaterThan(0); // ô làm bài tính sẵn, không kèm lời giải
     expect(before.status).toBe(200);
     expect(before.json).toMatchObject({ examTitle: 'Đề 1', studentName: 'Học sinh A', hasAnswers: false });
     expect(before.json.questions).toHaveLength(2);

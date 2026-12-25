@@ -77,10 +77,13 @@ describe('hạ tầng chung', () => {
     expect(big.status).toBe(413);
   });
 
-  it('request không phải /api chuyển cho ASSETS; index.ts chỉ export default (workerd bắt buộc)', async () => {
+  it('đường dẫn SPA trả trang gốc, tệp /assets thiếu trả 404 không lưu cache; index.ts chỉ export default (workerd bắt buộc)', async () => {
     expect(Object.keys(entry)).toEqual(['default']);
     const res = await worker.fetch(new Request('http://localhost/bai-tap/123'), env, {} as ExecutionContext);
-    expect(await res.text()).toBe('asset:/bai-tap/123');
+    expect(await res.text()).toBe('asset:/'); // mọi đường dẫn của SPA dùng chung trang gốc
+    const missing = await worker.fetch(new Request('http://localhost/assets/v2/khong-co.woff2'), env, {} as ExecutionContext);
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get('cache-control')).toBe('no-store');
     const api = await worker.fetch(new Request('http://localhost/api/auth/setup-status'), env, {} as ExecutionContext);
     expect(api.status).toBe(200);
   });

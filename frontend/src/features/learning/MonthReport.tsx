@@ -1,8 +1,9 @@
 // Tình hình học tập một tháng trong báo cáo gửi phụ huynh. Màu cố định (nền trắng) để ảnh và bản in giống nhau.
 // Chia cột theo bề ngang tờ báo cáo (@lg:), không theo màn hình; cột luôn là minmax(0,1fr) để chữ dài không đẩy khung ra ngoài lề.
 import type { ReactNode } from 'react';
-import { TARGET_SCORE, averageScore, focusTopic, learningGaps, monthLearning, onTimeRate, type LearningAttempt, type LearningData } from '@toan12/shared';
+import { TARGET_SCORE, averageScore, focusTopic, learningGaps, monthLearning, onTimeRate, scoreSummary, type LearningAttempt, type LearningData } from '@toan12/shared';
 import { fmtDate, fmtPct, fmtScore } from '../../lib/format';
+import { Histogram, summaryRows } from './ScoreDistribution';
 import { ArrowDown, ArrowUp, CheckCircle, ClipboardText, Star, Target, type Icon } from '../../components/icons';
 
 const BLUE = '#1d4ed8';
@@ -12,7 +13,7 @@ const GREY = '#525252';
 const mean = (a: number[]) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
 
 export function MonthReport({ data, month }: { data: LearningData; month: string }) {
-  const { cur, prev, recent } = monthLearning(data, month);
+  const { cur, prev, recent, quarter } = monthLearning(data, month);
   const avg = averageScore(cur);
   const before = averageScore(prev);
   const onTime = onTimeRate(cur);
@@ -20,6 +21,8 @@ export function MonthReport({ data, month }: { data: LearningData; month: string
   const gaps = learningGaps(cur.facts);
   const focus = focusTopic(gaps);
   const topics = gaps.slice(0, 6); // mất nhiều điểm nhất lên trước
+  const spread = quarter.map((a) => a.score10);
+  const stats = scoreSummary(spread);
   const inMonth = new Set(cur.attempts.map((a) => a.id));
   return (
     <section className="mb-6">
@@ -53,6 +56,25 @@ export function MonthReport({ data, month }: { data: LearningData; month: string
             ) : (
               <p className="text-sm text-neutral-600">Tháng này chưa có bài nào được chấm.</p>
             )}
+          </Panel>
+        </div>
+      )}
+      {stats && stats.count >= 3 && (
+        <div className="print-avoid mt-3 grid grid-cols-1 gap-3 @lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+          <Panel title="Phân phối điểm 3 tháng gần đây">
+            <svg viewBox="0 0 280 130" width="100%" role="img" aria-label={`Phân phối điểm của ${stats.count} bài, trung vị ${fmtScore(stats.median)}`}>
+              <Histogram scores={spread} w={280} h={130} colors={{ low: FAINT, high: BLUE, axis: GREY, text: '#171717', mark: FOCUS }} />
+            </svg>
+          </Panel>
+          <Panel title={`Số đặc trưng của ${stats.count} bài`}>
+            <dl className="grid grid-cols-2 gap-x-5 text-[13px]">
+              {summaryRows(stats).map((r) => (
+                <div key={r.label} className="flex items-baseline justify-between gap-2 border-b border-neutral-200 py-0.5">
+                  <dt className="text-neutral-600">{r.label}</dt>
+                  <dd className="font-bold tnum">{r.value}</dd>
+                </div>
+              ))}
+            </dl>
           </Panel>
         </div>
       )}
