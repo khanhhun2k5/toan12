@@ -1,7 +1,7 @@
 // Hộp thoại giao một đề có sẵn: chọn học sinh (nhiều), loại, hạn nộp, ghi chú.
 import { t } from '@toan12/shared';
 import { useEffect, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AssignmentKind } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fromLocalInput } from '../../lib/format';
@@ -22,6 +22,8 @@ export function AssignDialog({ exam, onClose, preset }: { exam: { id: string; ti
       setOpts((o) => ({ ...o, kind: preset.kind }));
     }
   }, [exam?.id, preset?.studentId, preset?.kind]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const given = useQuery({ queryKey: ['assignments', { examId: exam?.id }], queryFn: () => api.assignments.list({ examId: exam!.id }), enabled: !!exam });
 
   const send = useMutation({
     mutationFn: () =>
@@ -55,7 +57,7 @@ export function AssignDialog({ exam, onClose, preset }: { exam: { id: string; ti
       }
     >
       <div className="grid items-start gap-4 md:grid-cols-2">
-        <StudentPicker picked={picked} onChange={setPicked} enabled={!!exam} />
+        <StudentPicker picked={picked} onChange={setPicked} enabled={!!exam} given={given.data?.assignments} />
         <div className="grid gap-3">
           <AssignFields value={opts} onChange={setOpts} />
         </div>

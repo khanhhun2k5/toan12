@@ -164,6 +164,10 @@ Quy ước số: mục tiêu 8 điểm; chủ đề dưới 3 câu không kết 
 - Vùng chạm ≥ 44px trên màn hình cảm ứng (`pointer-coarse:`). Thanh dưới điện thoại tối đa 5 ô, mục ít dùng đặt `more: true`.
 - Trang có form dài dùng `useUnsavedGuard`. Lỗi hiện 12 giây và luôn đóng được.
 - Bảng nhiều cột phải có dạng thẻ dưới 768px. Mỗi trang có tiêu đề riêng (`Page` tự đặt).
+- **Không mất chữ đang gõ:** trang có form dài dùng `useUnsavedGuard`; rời trang, đóng tab hay đăng xuất đều hỏi lại.
+- **Hoàn tác thay cho hỏi trước** với việc bỏ câu, sinh đề khác, đóng khung ghi buổi: `toast.success(text, undo)`, nút hiện 8 giây.
+- **Báo trùng, không chặn:** ghi hai buổi cùng ngày cho một em, giao lại đề đã giao.
+- **Quay lại đúng chỗ:** trang Kết quả về trang vừa xem kèm bộ lọc (`lib/place.ts`); danh sách truyền `remember` cho `Fit` để giữ số trang.
 
 ## 7. Hiệu năng
 

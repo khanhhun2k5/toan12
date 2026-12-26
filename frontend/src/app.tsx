@@ -25,7 +25,7 @@ const queryClient = new QueryClient({
 setUnauthorizedHandler(() => {
   queryClient.setQueryData(ME_KEY, null);
   const p = window.location.pathname;
-  if (p !== '/login' && p !== '/setup') void router.navigate('/login', { replace: true });
+  if (p !== '/login' && p !== '/setup') void router.navigate('/login', { replace: true, state: { from: p + window.location.search } });
 });
 
 createRoot(document.getElementById('root')!).render(

@@ -116,7 +116,11 @@ function Builder({ exam, seedItems, openAssign }: { exam?: Exam; seedItems: Item
     onError: (e: Error) => toast.error(e.message),
   });
   const picker = <ExamPicker exams={exams} value={from?.id} onChange={(e) => chooseExam(e.id)} />;
-  const remove = (i: number) => setItems((l) => l.filter((_, j) => j !== i));
+  const remove = (i: number) => {
+    const gone = items[i]!;
+    setItems((l) => l.filter((_, j) => j !== i));
+    toast.success(t('Đã bỏ câu {0}.', i + 1), () => setItems((l) => (l.some((x) => x.question.id === gone.question.id) ? l : [...l.slice(0, i), gone, ...l.slice(i)])));
+  };
   const move = (from: number, to: number) =>
     setItems((l) => {
       if (to < 0 || to >= l.length || from === to) return l;

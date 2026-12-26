@@ -1,6 +1,6 @@
 // Buổi học: lịch cả tháng bên trái; khung bên phải để ghi buổi mới, sửa buổi đang chọn và đặt lịch cố định.
 // Dải trái chỉ có bộ lọc.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarStats, Plus, CalendarCheck, X } from '../../components/icons';
@@ -14,6 +14,7 @@ import { Page, Slicer } from '../../components/layout';
 import { SessionMonth, type PickedDay } from '../../components/SessionMonth';
 import { ScheduleForm, scheduleText, useSettings } from '../../features/schedule';
 import { useToast } from '../../components/Toast';
+import { useUnsavedGuard } from '../../lib/unsaved';
 import { SessionCreate, blankSession } from './SessionCreate';
 import { SessionEditor } from './SessionEditor';
 
@@ -30,6 +31,27 @@ export function Sessions() {
   /** Khung bên phải: đang ghi buổi mới, đặt lịch cố định, hay xem ngày đang chọn (null) */
   const [side, setSide] = useState<'create' | 'plan' | null>(null);
   const [draft, setDraft] = useState<SessionInput | null>(null);
+  /** Gia sư đã tự sửa giờ hoặc số phút: không tự điền đè lên nữa */
+  const ownTime = useRef(false);
+  const typed = !!draft && !!(draft.topic.trim() || draft.content.trim() || draft.tutorNote.trim());
+  const guard = useUnsavedGuard(typed);
+  const drop = () => {
+    ownTime.current = false;
+    setDraft(null);
+    setSide(null);
+  };
+  /** Đóng khung ghi: chữ đã gõ còn lấy lại được */
+  const discard = () => {
+    const old = draft;
+    const own = ownTime.current;
+    drop();
+    if (typed)
+      toast.success(t('Đã bỏ buổi đang ghi.'), () => {
+        ownTime.current = own;
+        setDraft(old);
+        setSide('create');
+      });
+  };
   const [picked, setPicked] = useState<PickedDay | null>(null);
   const [del, setDel] = useState<Session | null>(null);
 
@@ -76,11 +98,15 @@ export function Sessions() {
     );
     if (to === month) qc.setQueriesData<{ sessions: Session[] }>({ queryKey: ['sessions'] }, (d) => d && { sessions: d.sessions.map((x) => (x.id === n.id ? n : x)) });
   };
-  const created = async (n: Session) => {
+  /** next: ghi tiếp em khác cùng ngày */
+  const created = async (n: Session, next: boolean) => {
     await saved(n, () => setPicked({ date: n.date, id: n.id }), true);
     await qc.invalidateQueries({ queryKey: ['sessions'] });
-    setDraft(null);
-    setSide(null);
+    drop();
+    if (next) {
+      setDraft({ ...blankSession(days ?? [], n.date), durationMin: n.durationMin });
+      setSide('create');
+    }
   };
 
   // ?new=1: lối tắt ở Trang chủ, chờ lịch cố định để điền đúng ngày dạy gần nhất. ?buoi=<mã>: mở từ ô tìm kiếm.
@@ -110,7 +136,14 @@ export function Sessions() {
 
   const sidePane =
     side === 'create' && draft ? (
-      <SessionCreate value={draft} onChange={setDraft} onCreated={(n) => void created(n)} onClose={() => { setDraft(null); setSide(null); }} />
+      <SessionCreate value={draft} onChange={setDraft} onCreated={created}
+        ownTime={ownTime}
+        onOpen={(s) => {
+          setPicked({ date: s.date, id: s.id });
+          setSide(null);
+        }}
+        onClose={discard}
+      />
     ) : side === 'plan' ? (
       <>
         <div className="flex items-center justify-between gap-2">
@@ -183,6 +216,7 @@ export function Sessions() {
           />
         )}
       </Async>
+      {guard.dialog}
       <ConfirmDialog
         open={!!del}
         onClose={() => setDel(null)}

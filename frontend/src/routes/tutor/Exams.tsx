@@ -94,7 +94,7 @@ export function Exams() {
           if (!list.length) return <EmptyState title={t('Không có đề nào khớp')} hint={t('Thử từ khoá hoặc bộ lọc khác.')} />;
           return (
             <Card raised={false} className="flex min-w-0 flex-col !border-0 !bg-transparent !p-0 fit:min-h-0 fit:flex-1 fit:!border fit:!bg-surface fit:!px-3 fit:!py-1.5">
-              <Fit items={list} row={46} head={34} mobile={8} resetKey={text + time + sort} unit={t('đề')}>
+              <Fit remember="de" items={list} row={46} head={34} mobile={8} resetKey={text + time + sort} unit={t('đề')}>
                 {(slice) =>
                   !fit ? (
                     <ul className="grid grid-cols-[minmax(0,1fr)] gap-2.5">

@@ -77,7 +77,7 @@ export function Homework() {
           if (!list.length) return <EmptyState title={t('Không có bài nào khớp bộ lọc')} hint={t('Chọn trạng thái hoặc loại bài khác.')} />;
           return (
             <Card className="flex min-w-0 flex-col !border-0 !bg-transparent !p-0 !shadow-none fit:min-h-0 fit:flex-1 fit:!border fit:!bg-surface fit:!px-3 fit:!py-1.5" raised={false}>
-              <Fit items={list} row={46} head={34} mobile={8} resetKey={studentId + filters.kind + filters.status} unit={t('bài')}>
+              <Fit remember="bai" items={list} row={46} head={34} mobile={8} resetKey={studentId + filters.kind + filters.status} unit={t('bài')}>
                 {(slice) =>
                   !fit ? (
                     <ul className="grid grid-cols-[minmax(0,1fr)] gap-2.5">

@@ -121,9 +121,12 @@ export function emptyAnswer(type: QuestionType): StudentAnswer {
 /** Câu đã được trả lời (ít nhất 1 phần)? Dùng cho thanh tiến độ làm bài. */
 export function isAnswered(a: StudentAnswer | undefined): boolean {
   if (!a) return false;
-  if (a.type === 'tf') return a.value.some((v) => v !== null);
+  if (a.type === 'tf') return a.value.every((v) => v !== null); // thiếu một mệnh đề là chưa xong câu
   return a.value !== null && a.value !== '';
 }
+
+/** Câu đúng/sai mới chọn một phần các mệnh đề */
+export const isPartial = (a: StudentAnswer | undefined): boolean => a?.type === 'tf' && !isAnswered(a) && a.value.some((v) => v !== null);
 
 /** Kiểm tra đầu vào câu trả lời từ client (không tin client). */
 export function sanitizeAnswer(type: QuestionType, raw: unknown): StudentAnswer {

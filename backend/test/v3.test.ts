@@ -153,3 +153,19 @@ describe('gợi ý câu', () => {
 
   it('không vượt giới hạn truy vấn của Workers', () => expect(Client.maxQueries).toBeLessThanOrEqual(50));
 });
+
+describe('danh sách bài đã giao', () => {
+  it('lọc theo đề, học sinh khác không xem được', async () => {
+    const other = (await tutor.post('/api/exams', { title: 'Đề lọc', description: '', durationMin: null, questions: [{ questionId: ids.q[3], points: 1 }] })).json.exam.id;
+    expect((await tutor.get(`/api/assignments?examId=${other}`)).json.assignments).toEqual([]);
+    const a = await assign({ examId: other });
+    expect((await tutor.get(`/api/assignments?examId=${other}`)).json.assignments.map((x: { id: string }) => x.id)).toEqual([a]);
+    expect((await hs2.get(`/api/assignments?examId=${other}`)).json.assignments).toEqual([]);
+  });
+
+  it('không cắt mất bài khi có hơn 200 bài', async () => {
+    const before = (await tutor.get('/api/assignments')).json.assignments.length;
+    for (let i = 0; i < 5; i++) await d1.asD1().batch(Array.from({ length: 45 }, (_, j) => d1.asD1().prepare("INSERT INTO assignments (id, exam_id, student_id, kind, assigned_at) VALUES (?, ?, ?, 'homework', ?)").bind(`nhieu-${i}-${j}`, ids.exam, ids.hs, minutesAgo(i))));
+    expect((await tutor.get('/api/assignments')).json.assignments).toHaveLength(before + 225);
+  });
+});

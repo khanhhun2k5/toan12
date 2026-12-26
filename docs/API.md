@@ -74,7 +74,7 @@ Cột `plain` = `searchNormalize(toPlainText(content) + options + solution + top
 | Method | Path | Ai | Body → Response |
 |---|---|---|---|
 | POST | `/assignments` | gia sư | `{ examId, studentIds: string[], kind, dueAt: string\|null, note?, oralReview?, allowPause? }` (`allowPause` mặc định `true`) → `{ assignments: Assignment[] }` |
-| GET | `/assignments?studentId=&status=&kind=` | gia sư (mọi HS), PH/HS (chỉ HS được xem; HS bỏ qua studentId) | → `{ assignments: Assignment[] }` mới nhất trước, tối đa 200 |
+| GET | `/assignments?studentId=&examId=&status=&kind=` | gia sư (mọi HS), PH/HS (chỉ HS được xem; HS bỏ qua studentId) | → `{ assignments: Assignment[] }` mới nhất trước, tối đa 1000 |
 | PATCH | `/assignments/:id` | gia sư | `{ dueAt?, allowPause? }` → `{ assignment }`. Gia hạn / đổi quyền tạm dừng. Đã nộp → 409. |
 | GET | `/assignments/:id/print` | gia sư, PH của học sinh (học sinh → 403) | → `PrintableAssignment`. PH chỉ nhận `answer`/`solution` khi con đã nộp. `workLines` là số dòng chừa chỗ làm bài, tính từ độ dài lời giải hoặc mức độ (`shared/src/workspace.ts`). Đã bắt đầu làm thì in theo snapshot. |
 | DELETE | `/assignments/:id` | gia sư | → `{ ok: true }` (xoá mềm) |

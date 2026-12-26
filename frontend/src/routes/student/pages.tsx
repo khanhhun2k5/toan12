@@ -133,7 +133,7 @@ export function Assignments() {
           if (!list.length) return <EmptyState title={t('Không có bài nào khớp bộ lọc')} hint={t('Chọn trạng thái hoặc loại bài khác.')} />;
           const sorted = [...list.filter((a) => TODO.has(a.status)).sort(byDue), ...list.filter((a) => !TODO.has(a.status))];
           return (
-            <Fit items={sorted} row={60} gap={8} minCol={520} resetKey={f.kind + f.status} unit={t('bài')}>
+            <Fit remember="bai" items={sorted} row={60} gap={8} minCol={520} resetKey={f.kind + f.status} unit={t('bài')}>
               {(slice, { cols }) => (
                 <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
                   {slice.map((a) => (TODO.has(a.status) ? <TodoCard key={a.id} a={a} /> : <AssignmentRow key={a.id} a={a} viewTo={a.attemptId ? `/s/result/${a.attemptId}` : null} />))}

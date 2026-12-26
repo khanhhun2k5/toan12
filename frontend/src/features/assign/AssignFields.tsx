@@ -1,8 +1,8 @@
 // Các ô dùng chung khi giao bài: chọn học sinh, loại bài, hạn nộp (có nút chọn nhanh), tuỳ chọn, lời nhắn.
 import { useQuery } from '@tanstack/react-query';
-import { addDays, nearestTeachingDate, teachingOn, vnDate, weekdayOf, type AssignmentKind, type TeachingDay, t } from '@toan12/shared';
+import { addDays, nearestTeachingDate, teachingOn, vnDate, weekdayOf, type Assignment, type AssignmentKind, type TeachingDay, t } from '@toan12/shared';
 import { api } from '../../lib/api';
-import { fmtDayLong, fmtYmd, fromLocalInput, leftText } from '../../lib/format';
+import { fmtDate, fmtDayLong, fmtScore, fmtYmd, fromLocalInput, leftText } from '../../lib/format';
 import { CalendarBlank, WarningCircle } from '../../components/icons';
 import { useSettings } from '../schedule';
 import { EmptyState, ErrorState, Field, InfoTip, LinkButton, ListSkeleton, Segmented, TextInput, cx } from '../../components/ui';
@@ -22,7 +22,7 @@ export const defaultAssignOptions = (kind: AssignmentKind = 'homework'): AssignO
 function evening(days: number): string {
   return `${addDays(vnDate(), days)}T21:00`;
 }
-/** Nút chọn nhanh: 21:00 của ngày đó, riêng Buổi tới là giờ vào học theo lịch cố định */
+/** Nút chọn nhanh: 21:00 của ngày đó. Buổi tới là giờ vào học theo lịch cố định; lịch chưa đặt giờ thì lấy 21:00 tối hôm trước. */
 const duePresets = (days: TeachingDay[]) => {
   const next = nearestTeachingDate(days, addDays(vnDate(), 1));
   const time = next && teachingOn(days, next)?.time;
@@ -30,11 +30,12 @@ const duePresets = (days: TeachingDay[]) => {
   return [
     { label: t('Không hạn'), value: '' },
     ...(next && time ? [{ label: t('Buổi tới'), value: `${next}T${time}` }] : []),
+    ...(next && !time ? [{ label: t('Trước buổi tới'), value: `${addDays(next, -1)}T21:00` }] : []),
     { label: t('Ngày mai'), value: evening(1) },
     { label: t('3 ngày'), value: evening(3) },
     { label: t('Chủ nhật'), value: evening(toSunday) },
     { label: t('1 tuần'), value: evening(7) },
-  ].filter((p, i, all) => all.findIndex((x) => x.value === p.value) === i);
+  ].filter((p, i, all) => !dueError(p.value) && all.findIndex((x) => x.value === p.value) === i);
 };
 export const dueError = (due: string): string | null => {
   const iso = fromLocalInput(due);
@@ -122,7 +123,7 @@ export function AssignFields({ value, onChange }: { value: AssignOptions; onChan
   );
 }
 
-export function StudentPicker({ picked, onChange, enabled = true }: { picked: ReadonlySet<string>; onChange: (v: Set<string>) => void; enabled?: boolean }) {
+export function StudentPicker({ picked, onChange, enabled = true, given }: { /** Các lần đã giao chính đề này, để không giao trùng */ given?: Assignment[]; picked: ReadonlySet<string>; onChange: (v: Set<string>) => void; enabled?: boolean }) {
   const students = useQuery({ queryKey: ['students'], queryFn: api.users.students, enabled });
   const list = (students.data ?? []).filter((s) => s.active);
   const toggle = (id: string) => {
@@ -130,6 +131,8 @@ export function StudentPicker({ picked, onChange, enabled = true }: { picked: Re
     if (!n.delete(id)) n.add(id);
     onChange(n);
   };
+  // Mỗi em một dòng, lấy lần giao mới nhất (máy chủ trả mới nhất trước)
+  const twice = list.filter((s) => picked.has(s.id)).flatMap((s) => given?.find((a) => a.studentId === s.id) ?? []);
   const all = list.length > 0 && picked.size === list.length;
   return (
     <div role="group" aria-label={t('Học sinh')}>
@@ -155,10 +158,24 @@ export function StudentPicker({ picked, onChange, enabled = true }: { picked: Re
                 <label className={pill(picked.has(s.id))} title={s.school ?? undefined}>
                   <input type="checkbox" checked={picked.has(s.id)} onChange={() => toggle(s.id)} className="size-4 accent-[var(--primary)]" />
                   {s.displayName}
+                  {given?.some((a) => a.studentId === s.id) && <span className="text-xs text-warn">{t('đã giao')}</span>}
                 </label>
               </li>
             ))}
           </ul>
+          {twice.length > 0 && (
+            <p role="status" className="mt-1.5 flex gap-2 rounded-lg bg-warn-soft px-2.5 py-1.5 text-sm text-warn">
+              <WarningCircle size={18} className="mt-px shrink-0" aria-hidden />
+              <span>
+                {twice.map((a) => (
+                  <span key={a.id} className="block">
+                    {a.score10 !== null ? t('{0} đã làm đề này, {1} điểm.', a.studentName, fmtScore(a.score10)) : t('{0} đã được giao đề này ngày {1}, chưa nộp.', a.studentName, fmtDate(a.assignedAt))}
+                  </span>
+                ))}
+                {t('Giao nữa thì các em có thêm một bài mới.')}
+              </span>
+            </p>
+          )}
         </>
       )}
     </div>

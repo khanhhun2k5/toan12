@@ -2,7 +2,7 @@
 // Danh sách dài không cuộn: Fit tự tính số dòng vừa khung rồi chia trang.
 import { t } from '@toan12/shared';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation, useNavigationType } from 'react-router';
 import { CaretLeft, CaretRight, FunnelSimple, SidebarCollapse, SidebarExpand, X, type Icon } from './icons';
 import { Button, IconButton, IconTile, cx, rovingKeys } from './ui';
 import { useNoScroll, useSize } from '../lib/hooks';
@@ -124,7 +124,7 @@ export function Page({ title, icon, back, tabs, actions, stickyActions, panel, c
       <header className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 phone:min-h-11 phone:gap-x-2 [grid-area:head] fit:min-h-13 fit:flex-nowrap fit:px-4 fit:pt-2">
         <div className="flex min-w-0 items-center gap-2.5 phone:flex-1">
           {back ? (
-            <Link to={back.to} aria-label={back.label} title={back.label} className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-control bg-surface text-primary hover:bg-primary-soft">
+            <Link to={back.to} state={{ back: true }} aria-label={back.label} title={back.label} className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-control bg-surface text-primary hover:bg-primary-soft">
               <CaretLeft size={20} aria-hidden />
             </Link>
           ) : (
@@ -221,20 +221,32 @@ export function useFitRows(row: number, gap = 0, mobile = 10) {
   return { ref, rows: fit ? (height ? rowsIn(height, row, gap) : 0) : mobile };
 }
 
+const pagesSeen = new Map<string, number>();
 /**
  * Danh sách vừa khít khung chứa. `row` là chiều cao một dòng, `head` là phần cố định phía trên (đầu bảng).
  * Đổi `resetKey` để về trang đầu; `reveal` là vị trí cần nhìn thấy (vd: câu vừa thêm).
  */
-export function Fit<T>({ items, row, gap = 0, head = 0, minCol, mobile = 8, resetKey, reveal, unit = t('mục'), children }: { items: T[]; row: number; gap?: number; head?: number; minCol?: number; mobile?: number; resetKey?: string; reveal?: number; unit?: string; children: (slice: T[], info: { cols: number; start: number }) => ReactNode }) {
+export function Fit<T>({ items, row, gap = 0, head = 0, minCol, mobile = 8, resetKey, reveal, remember, unit = t('mục'), children }: { /** Tên danh sách: quay lại từ trang chi tiết thì mở đúng trang đang xem */ remember?: string; items: T[]; row: number; gap?: number; head?: number; minCol?: number; mobile?: number; resetKey?: string; reveal?: number; unit?: string; children: (slice: T[], info: { cols: number; start: number }) => ReactNode }) {
   const fit = useNoScroll();
   const { ref, width, height } = useSize<HTMLDivElement>();
-  const [page, setPage] = useState(1);
+  const loc = useLocation();
+  const returning = useNavigationType() === 'POP' || !!(loc.state as { back?: boolean } | null)?.back;
+  const place = remember && `${remember} ${loc.pathname}${loc.search}`;
+  const [page, setPage] = useState(() => (place && returning && pagesSeen.get(place)) || 1);
+  useEffect(() => {
+    if (place) pagesSeen.set(place, page);
+  }, [place, page]);
   const cols = fit && minCol ? Math.max(1, Math.floor((width + gap) / (minCol + gap))) : 1;
   const whole = rowsIn(height - head, row, gap) * cols;
   const per = !fit ? mobile : items.length <= whole ? whole : rowsIn(height - head - PAGER, row, gap) * cols;
   const pages = Math.max(1, Math.ceil(items.length / per));
   const at = Math.min(page, pages);
-  useEffect(() => setPage(1), [resetKey]);
+  const lastReset = useRef(resetKey);
+  useEffect(() => {
+    if (lastReset.current === resetKey) return;
+    lastReset.current = resetKey;
+    setPage(1);
+  }, [resetKey]);
   useEffect(() => {
     if (reveal !== undefined && reveal >= 0) setPage(Math.floor(reveal / per) + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -251,10 +263,10 @@ export function Fit<T>({ items, row, gap = 0, head = 0, minCol, mobile = 8, rese
 export interface NumberItem {
   key: string;
   label: string;
-  tone?: 'good' | 'bad' | 'primary' | 'none';
+  tone?: 'good' | 'bad' | 'warn' | 'primary' | 'none';
   hint?: string;
 }
-const NUM = { good: 'border-good/50 bg-good-soft text-good', bad: 'border-bad/50 bg-bad-soft text-bad', primary: 'border-primary bg-primary-soft text-primary', none: 'border-control bg-surface text-muted hover:text-ink' };
+const NUM = { good: 'border-good/50 bg-good-soft text-good', bad: 'border-bad/50 bg-bad-soft text-bad', warn: 'border-warn bg-warn-soft text-warn', primary: 'border-primary bg-primary-soft text-primary', none: 'border-control bg-surface text-muted hover:text-ink' };
 /** Dãy số câu: xem từng câu một thay vì cuộn cả đề */
 export function NumberStrip({ items, at, onAt, scroll }: { items: NumberItem[]; at: number; onAt: (i: number) => void; scroll?: boolean }) {
   const list = useRef<HTMLUListElement>(null);
@@ -298,7 +310,8 @@ export function StepButtons({ at, count, onAt }: { at: number; count: number; on
 }
 /** Lớp dùng cho thẻ lấp đầy khung; nội dung quá dài (hình lớn) thì chỉ thẻ đó cuộn */
 export const FILL_CARD = 'flex flex-col fit:min-h-0 fit:flex-1';
-export const FILL_SCROLL = 'min-w-0 fit:min-h-0 fit:flex-1 fit:overflow-y-auto';
+/** relative: phần tử đặt tuyệt đối trong công thức phải cuộn theo khung, nếu không cả trang bị cuộn thừa */
+export const FILL_SCROLL = 'relative min-w-0 fit:min-h-0 fit:flex-1 fit:overflow-y-auto';
 
 const itemId = (i: number) => `scroll-item-${i}`;
 export const scrollToItem = (i: number) => document.getElementById(itemId(i))?.scrollIntoView({ block: 'start' });

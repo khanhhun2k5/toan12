@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowsOut, CaretLeft, CaretRight, CheckCircle, CloudArrowUp, PauseCircle, PlayCircle, ShieldCheck, Timer, WarningCircle } from '../../components/icons';
-import { INTEGRITY_LABELS, emptyAnswer, isAnswered, type AttemptStart, type IntegrityKind, type QuestionForStudent, type QuestionType, type StudentAnswer, t } from '@toan12/shared';
+import { INTEGRITY_LABELS, emptyAnswer, isAnswered, isPartial, type AttemptStart, type IntegrityKind, type QuestionForStudent, type QuestionType, type StudentAnswer, t } from '@toan12/shared';
 import { api, ApiError } from '../../lib/api';
 import { fmtClock, fmtDuration } from '../../lib/format';
 import { useNow } from '../../lib/hooks';
@@ -336,6 +336,7 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
   const all = sections.flatMap((s) => s.items.map((x) => ({ ...x, section: s })));
   const [at, setAt] = useState(() => Math.max(0, all.findIndex((x) => !isAnswered(answersRef.current[x.question.id]))));
   const cur = all[at];
+  const undone = all.filter((x) => !isAnswered(answers[x.question.id]));
   const goTo = (i: number) => {
     setAt(i);
     if (view === 'all') document.getElementById(`q-${i}`)?.scrollIntoView();
@@ -423,20 +424,22 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
             onAt={goTo}
             items={all.map(({ question, number }) => {
               const done = isAnswered(answers[question.id]);
-              return { key: question.id, label: String(number), tone: done ? ('primary' as const) : ('none' as const), hint: done ? t('đã làm') : t('chưa làm') };
+              const part = isPartial(answers[question.id]);
+              return { key: question.id, label: String(number), tone: done ? ('primary' as const) : part ? ('warn' as const) : ('none' as const), hint: done ? t('đã làm') : part ? t('làm dở') : t('chưa làm') };
             })}
           />
         </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-3 select-none flex-1 fit:min-h-0 [&_input]:select-text [&_textarea]:select-text">
-        <div className="flex shrink-0 items-center gap-x-3 rounded-xl max-sm:text-[13px] max-sm:leading-snug bg-primary-soft px-3 py-1.5 text-sm">
+        <div className="flex shrink-0 items-center gap-x-3 rounded-xl max-sm:gap-x-2 max-sm:text-[13px] max-sm:leading-snug bg-primary-soft px-3 py-1.5 text-sm">
           <ShieldCheck size={20} weight="fill" className="shrink-0 text-primary" aria-hidden />
           <p className="min-w-0 flex-1">
             <span className="font-semibold">{t('Bài làm có giám sát.')}</span>{t(' Mỗi lần em chuyển tab, mở ứng dụng khác hoặc sao chép đề, gia sư đều thấy.')}
           </p>
-          <Button variant="secondary" small onClick={changeView} className="shrink-0">
-            {view === 'all' ? t('Xem từng câu') : t('Xem cả đề')}
+          <Button variant="secondary" small onClick={changeView} className="shrink-0 max-sm:!px-2.5" aria-label={view === 'all' ? t('Xem từng câu') : t('Xem cả đề')}>
+            <span className="max-sm:hidden">{view === 'all' ? t('Xem từng câu') : t('Xem cả đề')}</span>
+            <span className="sm:hidden">{view === 'all' ? t('Từng câu') : t('Cả đề')}</span>
           </Button>
           {guard.canFullscreen && !guard.fullscreen && (
             <Button variant="secondary" small onClick={guard.enterFullscreen} aria-label={t('Toàn màn hình')} title={t('Toàn màn hình')} className="shrink-0">
@@ -556,9 +559,23 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
         cancelLabel={t('Làm tiếp')}
         message={
           total - doneCount > 0 ? (
-            <p>
-              <span className="font-semibold text-warn">{t('Em còn {0} câu chưa làm.', total - doneCount)}</span>{t(' Sau khi nộp, em không sửa được nữa. Em muốn nộp luôn chứ?')}
-            </p>
+            <div className="grid gap-3">
+              <p>
+                <span className="font-semibold text-warn">{t('Em còn {0} câu chưa làm xong.', total - doneCount)}</span>{t(' Sau khi nộp, em không sửa được nữa. Bấm vào số câu để quay lại làm.')}
+              </p>
+              <NumberStrip
+                at={-1}
+                onAt={(i) => {
+                  setConfirm(false);
+                  // Chờ hộp thoại đóng và trả tiêu điểm xong rồi mới cuộn tới câu đó
+                  setTimeout(() => goTo(all.indexOf(undone[i]!)), 50);
+                }}
+                items={undone.map((x) => {
+                  const part = isPartial(answers[x.question.id]);
+                  return { key: x.question.id, label: String(x.number), tone: part ? ('warn' as const) : ('none' as const), hint: part ? t('làm dở') : t('chưa làm') };
+                })}
+              />
+            </div>
           ) : (
             <p>{t('Em đã làm hết {0} câu. Sau khi nộp, em không sửa được nữa.', total)}</p>
           )

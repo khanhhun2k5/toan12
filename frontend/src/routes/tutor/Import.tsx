@@ -25,6 +25,7 @@ import { FILL_SCROLL, NumberStrip, Page, ScrollItems, scrollToItem } from '../..
 import { MathText } from '../../components/MathText';
 import { QuestionView } from '../../components/QuestionView';
 import { useToast } from '../../components/Toast';
+import { useUnsavedGuard } from '../../lib/unsaved';
 import { AiPanel } from './AiPanel';
 import { PromptPanel } from './PromptPanel';
 import { SheetTargetBanner, useSheetTarget } from './SessionSheets';
@@ -81,6 +82,8 @@ export default function ImportPage() {
   const [progress, setProgress] = useState<{ done: number; total: number; failed: number } | null>(null);
   const cancel = useRef(false);
   const [editing, setEditing] = useState<number | null>(null);
+
+  const guard = useUnsavedGuard(items.length > 0 || savedCount > 0 || (!!src.trim() && src !== EXAMPLE));
 
   const analyze = () => {
     const r = parseExTest(src, { topic: topic.trim(), subtopic: subtopic.trim(), level });
@@ -205,6 +208,7 @@ export default function ImportPage() {
       return { count: saved.current.length, examId: exam.exam.id };
     },
     onSuccess: ({ count, examId }) => {
+      guard.release();
       void qc.invalidateQueries({ queryKey: ['questions'] });
       void qc.invalidateQueries({ queryKey: ['question-topics'] });
       saved.current = [];
@@ -423,6 +427,7 @@ export default function ImportPage() {
           />
         )}
       </Suspense>
+      {guard.dialog}
     </Page>
   );
 }

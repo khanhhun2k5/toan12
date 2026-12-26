@@ -266,7 +266,7 @@ export const api = {
   },
   assignments: {
     create: (b: AssignInput) => post<{ assignments: Assignment[] }>('/assignments', b),
-    list: (p: { studentId?: string; status?: AssignmentStatus | ''; kind?: AssignmentKind | '' } = {}) =>
+    list: (p: { studentId?: string; examId?: string; status?: AssignmentStatus | ''; kind?: AssignmentKind | '' } = {}) =>
       get<{ assignments: Assignment[] }>('/assignments' + qs(p)),
     remove: (id: string) => del<{ ok: true }>(`/assignments/${id}`),
     update: (id: string, b: { dueAt?: string | null; allowPause?: boolean }) => patch<{ assignment: Assignment }>(`/assignments/${id}`, b),

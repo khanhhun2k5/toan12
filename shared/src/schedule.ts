@@ -54,6 +54,13 @@ export function planOf(days: TeachingDay[], busy: ReadonlySet<string>, ymd: stri
   return ymd >= addDays(today, -REMIND_DAYS) ? 'missing' : null;
 }
 
+/** Giờ học quen của một em: buổi gần nhất cùng thứ (tính tới `date`), không có thì buổi gần nhất bất kỳ. */
+export function usualSlot(sessions: { studentId: string; date: string; startTime: string | null; durationMin: number }[], studentId: string, date: string): { startTime: string; durationMin: number } | null {
+  const past = sessions.filter((s) => s.studentId === studentId && s.startTime && s.date <= date).sort((a, b) => b.date.localeCompare(a.date));
+  const s = past.find((x) => weekdayOf(x.date) === weekdayOf(date)) ?? past[0];
+  return s ? { startTime: s.startTime!, durationMin: s.durationMin } : null;
+}
+
 /** Kiểm tra dữ liệu lịch cố định; trả về bản đã xếp theo thứ, hoặc null nếu sai. */
 export function parseTeachingDays(x: unknown): TeachingDay[] | null {
   if (!Array.isArray(x) || x.length > 7) return null;

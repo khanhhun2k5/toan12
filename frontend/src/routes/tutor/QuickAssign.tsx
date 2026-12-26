@@ -69,7 +69,14 @@ export default function QuickAssign() {
   const make = (want: Record<QuestionType, string>, from: { topic: string; subtopic: string }) => {
     const num = (t: QuestionType) => Math.max(0, Math.floor(Number(want[t]) || 0));
     const list = generateQuestions({ ...from, level: level || null, counts: { mcq: num('mcq'), tf: num('tf'), short: num('short') } });
+    const old = items;
+    const oldReused = reused;
     setItems(list.map(asQuestion));
+    if (old.length)
+      toast.success(t('Đã thay {0} câu cũ bằng đề mới.', old.length), () => {
+        setItems(old);
+        setReused(oldReused);
+      });
     setReused(new Set());
     setAt(0);
     requestAnimationFrame(() => scrollToItem(0));
@@ -87,6 +94,10 @@ export default function QuickAssign() {
     setSource(s);
     setSubtopic('');
     if (s === 'new' ? !GEN_TOPICS.has(topic) : !topics.data?.topics.some((t) => t.topic === topic)) setTopic('');
+  };
+  const drop = (q: Question, i: number) => {
+    setItems((l) => l.filter((x) => x.id !== q.id));
+    toast.success(t('Đã bỏ câu {0}.', i + 1), () => setItems((l) => (l.some((x) => x.id === q.id) ? l : [...l.slice(0, i), q, ...l.slice(i)])));
   };
   const swapNew = (q: Question) => {
     const [next] = generateQuestions({ topic: q.topic, subtopic: q.subtopic, level: q.level, counts: { mcq: 0, tf: 0, short: 0, [q.type]: 1 }, exclude: items.map((x) => x.content) });
@@ -203,7 +214,7 @@ export default function QuickAssign() {
                           <Button small variant="ghost" onClick={() => setEditing(q)} aria-label={t('Sửa câu {0}', i + 1)}>
                             <PencilSimple size={18} aria-hidden />{t(' Sửa')}
                           </Button>
-                          <Button small variant="ghost" onClick={() => setItems((l) => l.filter((x) => x.id !== q.id))} aria-label={t('Bỏ câu {0}', i + 1)}>
+                          <Button small variant="ghost" onClick={() => drop(q, i)} aria-label={t('Bỏ câu {0}', i + 1)}>
                             <Trash size={18} aria-hidden />{t(' Bỏ')}
                           </Button>
                         </div>

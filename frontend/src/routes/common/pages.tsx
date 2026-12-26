@@ -30,7 +30,12 @@ export function LoginPage() {
     if (setup.data?.needsSetup) navigate('/setup', { replace: true });
   }, [setup.data, navigate]);
 
-  if (!loading && user) return <Navigate to={homeFor(user.role)} replace />;
+  /** Trang định mở trước khi bị yêu cầu đăng nhập, nếu đúng vai trò */
+  const target = (home: string) => {
+    const from = (loc.state as { from?: string } | null)?.from;
+    return from && (from === home || from.startsWith(home + '/') || from.startsWith(home + '?')) ? from : home;
+  };
+  if (!loading && user) return <Navigate to={target(homeFor(user.role))} replace />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -38,8 +43,7 @@ export function LoginPage() {
     setError(null);
     try {
       const u = await login(username.trim(), password);
-      const from = (loc.state as { from?: string } | null)?.from;
-      navigate(from && from.startsWith(homeFor(u.role)) ? from : homeFor(u.role), { replace: true });
+      navigate(target(homeFor(u.role)), { replace: true });
     } catch (err) {
       setError(err);
       passwordRef.current?.select(); // gõ lại được ngay

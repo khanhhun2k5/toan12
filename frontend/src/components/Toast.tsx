@@ -7,9 +7,11 @@ interface ToastItem {
   id: number;
   text: string;
   tone: 'good' | 'bad';
+  undo?: () => void;
 }
 interface ToastApi {
-  success: (text: string) => void;
+  /** undo: hiện nút Hoàn tác trong thông báo */
+  success: (text: string, undo?: () => void) => void;
   error: (text: string) => void;
 }
 const Ctx = createContext<ToastApi | null>(null);
@@ -18,13 +20,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const seq = useRef(0);
   const close = useCallback((id: number) => setItems((l) => l.filter((t) => t.id !== id)), []);
-  const push = useCallback((text: string, tone: 'good' | 'bad') => {
+  const push = useCallback((text: string, tone: 'good' | 'bad', undo?: () => void) => {
     const id = ++seq.current;
-    setItems((l) => [...l.slice(-2), { id, text, tone }]);
+    setItems((l) => [...l.slice(-2), { id, text, tone, undo }]);
     // Lỗi cần thời gian đọc và xử lý: để lâu hơn, và luôn có nút đóng
-    setTimeout(() => close(id), tone === 'bad' ? 12_000 : 4000);
+    setTimeout(() => close(id), tone === 'bad' ? 12_000 : undo ? 8000 : 4000);
   }, [close]);
-  const api = useMemo<ToastApi>(() => ({ success: (t) => push(t, 'good'), error: (t) => push(t, 'bad') }), [push]);
+  const api = useMemo<ToastApi>(() => ({ success: (t, undo) => push(t, 'good', undo), error: (t) => push(t, 'bad') }), [push]);
   return (
     <Ctx.Provider value={api}>
       {children}
@@ -40,6 +42,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           >
             {item.tone === 'good' ? <CheckCircle size={22} weight="fill" className="shrink-0 text-good" aria-hidden /> : <WarningCircle size={22} weight="fill" className="shrink-0 text-bad" aria-hidden />}
             <span className="min-w-0">{item.text}</span>
+            {item.undo && (
+              <button
+                type="button"
+                className="-my-2 min-h-10 shrink-0 rounded-lg px-2 font-semibold text-primary hover:bg-primary-soft pointer-coarse:min-h-11"
+                onClick={() => {
+                  item.undo!();
+                  close(item.id);
+                }}
+              >
+                {t('Hoàn tác')}
+              </button>
+            )}
             <IconButton label={t('Đóng thông báo')} className="-my-2 -mr-2.5" onClick={() => close(item.id)}>
               <X size={18} aria-hidden />
             </IconButton>

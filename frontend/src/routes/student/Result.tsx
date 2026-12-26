@@ -9,14 +9,15 @@ import { INTEGRITY_LABELS, TF_RATIO, encouragement, type AttemptResult, type Int
 import { api } from '../../lib/api';
 import { fmtDateTime, fmtDuration, fmtScore } from '../../lib/format';
 import { usePrefersReducedMotion } from '../../lib/hooks';
-import { Async, Button, Card, Chip, PageSkeleton, SectionTitle, cx } from '../../components/ui';
+import { Async, Button, Card, Chip, ErrorState, LinkButton, PageSkeleton, SectionTitle, cx } from '../../components/ui';
 import { FILL_SCROLL, NumberStrip, Page, Slicer, StepButtons } from '../../components/layout';
 import { Dialog } from '../../components/Dialog';
 import { QuestionView, TF_LABELS } from '../../components/QuestionView';
 import { MathText } from '../../components/MathText';
 import { ResultBadge } from '../../components/badges';
 import { AchievementShow } from '../../components/AchievementShow';
-import { useAuth } from '../../lib/auth';
+import { homeFor, useAuth } from '../../lib/auth';
+import { lastPlace } from '../../lib/place';
 
 export default function Result({ backTo = '/s/assignments', backLabel = t('Về danh sách bài tập'), celebrate = true }: { backTo?: string; backLabel?: string; celebrate?: boolean }) {
   const { attemptId = '' } = useParams();
@@ -27,14 +28,26 @@ export default function Result({ backTo = '/s/assignments', backLabel = t('Về 
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
+  const { user } = useAuth();
+  const [from] = useState(() => lastPlace(homeFor(user!.role)));
+  const back = from ? { to: from, label: t('Quay lại') } : { to: backTo, label: backLabel };
+  if (q.isError)
+    return (
+      <Page title={t('Kết quả bài làm')} back={back}>
+        <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />
+        <LinkButton to={backTo} className="self-center">
+          {backLabel}
+        </LinkButton>
+      </Page>
+    );
   return (
     <Async q={q} skeleton={<PageSkeleton />}>
-      {(r) => <ResultBody r={r} backTo={backTo} backLabel={backLabel} celebrate={celebrate} />}
+      {(r) => <ResultBody r={r} back={back} celebrate={celebrate} />}
     </Async>
   );
 }
 
-function ResultBody({ r, backTo, backLabel, celebrate }: { r: AttemptResult; backTo: string; backLabel: string; celebrate: boolean }) {
+function ResultBody({ r, back, celebrate }: { r: AttemptResult; back: { to: string; label: string }; celebrate: boolean }) {
   const reduced = usePrefersReducedMotion();
   const [shown, setShown] = useState(reduced ? r.score10 : 0);
   const [unlock, setUnlock] = useState(false);
@@ -93,7 +106,7 @@ function ResultBody({ r, backTo, backLabel, celebrate }: { r: AttemptResult; bac
   return (
     <Page
       title={r.examTitle}
-      back={{ to: backTo, label: backLabel }}
+      back={back}
       stickyActions
       actions={shownItems.length > 1 && <StepButtons at={pos} count={shownItems.length} onAt={setAt} />}
       panel={{

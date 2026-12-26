@@ -77,7 +77,7 @@ export function RequireRole({ role, fallback }: { role: Role; fallback: ReactNod
   const { user, loading } = useAuth();
   const loc = useLocation();
   if (loading) return <>{fallback}</>;
-  if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
+  if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname + loc.search }} />;
   if (user.role !== role) return <Navigate to={homeFor(user.role)} replace />;
   return <Outlet />;
 }

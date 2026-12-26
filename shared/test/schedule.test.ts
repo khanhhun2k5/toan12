@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TEACHING_DAYS as D, addDays, nearestTeachingDate, parseTeachingDays, planOf, weekdayOf, weeksOf } from '../src';
+import { DEFAULT_TEACHING_DAYS as D, addDays, nearestTeachingDate, parseTeachingDays, planOf, usualSlot, weekdayOf, weeksOf } from '../src';
 
 describe('lịch dạy cố định', () => {
   it('thứ, cộng ngày, tuần bắt đầu từ Thứ hai', () => {
@@ -24,6 +24,15 @@ describe('lịch dạy cố định', () => {
     expect(at('2026-12-28')).toBe('planned');
     expect(at('2026-12-03')).toBeNull();
     expect(at('2026-12-26')).toBeNull();
+  });
+  it('giờ học quen: ưu tiên cùng thứ, không lấy buổi sau ngày đang ghi', () => {
+    const s = (date: string, startTime: string | null, studentId = 'an', durationMin = 90) => ({ studentId, date, startTime, durationMin });
+    const list = [s('2026-12-17', '17:30'), s('2026-12-21', '18:00', 'an', 120), s('2026-12-24', '20:00'), s('2026-12-24', '08:00', 'chi'), s('2026-12-10', null)];
+    expect(usualSlot(list, 'an', '2026-12-28')).toEqual({ startTime: '18:00', durationMin: 120 });
+    expect(usualSlot(list, 'an', '2026-12-23')).toEqual({ startTime: '18:00', durationMin: 120 });
+    expect(usualSlot(list, 'an', '2026-12-18')).toEqual({ startTime: '17:30', durationMin: 90 });
+    expect(usualSlot(list, 'an', '2026-12-12')).toBeNull();
+    expect(usualSlot(list, 'dung', '2026-12-28')).toBeNull();
   });
   it('kiểm tra dữ liệu', () => {
     expect(parseTeachingDays([{ day: 4, time: '19:00' }, { day: 1 }])).toEqual([{ day: 1, time: null }, { day: 4, time: '19:00' }]);

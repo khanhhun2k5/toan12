@@ -17,6 +17,8 @@ import {
   validateSession,
   vnDate,
   type AnswerKey,
+  isAnswered,
+  isPartial,
 } from '../src';
 
 describe('chấm trắc nghiệm 4 phương án', () => {
@@ -304,5 +306,16 @@ Câu A \choice{\True 1}{2}{3}{4}\end{ex}`);
   });
   it('validateExam với phần tử null trả lỗi thay vì ném', () => {
     expect(validateExam({ title: 'x', questions: [null] }).ok).toBe(false);
+  });
+});
+
+describe('câu đã làm xong', () => {
+  it('đúng/sai phải chọn đủ bốn mệnh đề', () => {
+    const tf = (...value: (boolean | null)[]) => ({ type: 'tf' as const, value: value as [boolean | null, boolean | null, boolean | null, boolean | null] });
+    expect([isAnswered(tf(true, null, false, true)), isPartial(tf(true, null, false, true))]).toEqual([false, true]);
+    expect([isAnswered(tf(true, false, false, true)), isPartial(tf(true, false, false, true))]).toEqual([true, false]);
+    expect([isAnswered(tf(null, null, null, null)), isPartial(tf(null, null, null, null))]).toEqual([false, false]);
+    expect(isAnswered({ type: 'mcq', value: 'A' })).toBe(true);
+    expect(isPartial(undefined)).toBe(false);
   });
 });

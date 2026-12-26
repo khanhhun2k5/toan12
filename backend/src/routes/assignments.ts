@@ -66,9 +66,11 @@ assignmentRoutes.get('/', async (c) => {
   if (status && !STATUSES.includes(status as AssignmentStatus)) throw badRequest('Trạng thái không hợp lệ.');
   if (kind && kind !== 'homework' && kind !== 'classwork') throw badRequest('Loại bài không hợp lệ.');
   const scope = await studentScope(c, c.req.query('studentId') || undefined, 'a.student_id');
+  const examId = c.req.query('examId');
   const assignments = await listAssignments(c.env.DB, {
-    where: scope.where,
-    params: scope.params,
+    where: examId ? `${scope.where} AND a.exam_id = ?` : scope.where,
+    params: examId ? [...scope.params, examId] : scope.params,
+    limit: 1000, // đủ vài năm dạy; ít hơn thì bài cũ biến mất và số đếm ở bộ lọc bị sai
     status: status as AssignmentStatus | undefined,
     kind: kind as AssignmentKind | undefined,
   });

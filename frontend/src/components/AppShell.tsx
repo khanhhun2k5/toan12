@@ -8,7 +8,9 @@ import { useAuth } from '../lib/auth';
 import { useTheme } from '../lib/hooks';
 import { firstName, fmtDayLong } from '../lib/format';
 
-import { Dialog } from './Dialog';
+import { hasUnsaved } from '../lib/unsaved';
+import { rememberPlace } from '../lib/place';
+import { ConfirmDialog, Dialog } from './Dialog';
 import { LangButton } from './LangButton';
 import { PageSkeleton, cx } from './ui';
 
@@ -111,7 +113,14 @@ export function AppShell({ nav, roleLabel, search }: { nav: NavItem[]; roleLabel
   const { dark, toggle } = useTheme();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { pathname } = useLocation();
+  const { pathname, search: query } = useLocation();
+  useEffect(() => rememberPlace(pathname + query), [pathname, query]);
+  const [askOut, setAskOut] = useState(false);
+  const leave = async () => {
+    setAskOut(false);
+    await logout();
+    navigate('/login', { replace: true });
+  };
   const navType = useNavigationType();
   const [more, setMore] = useState(false);
   /** Nhóm đang mở trong hộp thoại (điện thoại) */
@@ -206,10 +215,7 @@ export function AppShell({ nav, roleLabel, search }: { nav: NavItem[]; roleLabel
             className={TOP_BUTTON}
             aria-label={t('Đăng xuất')}
             title={t('Đăng xuất')}
-            onClick={async () => {
-              await logout();
-              navigate('/login', { replace: true });
-            }}
+            onClick={() => (hasUnsaved() ? setAskOut(true) : void leave())}
           >
             <SignOut size={20} aria-hidden />
           </button>
@@ -243,6 +249,7 @@ export function AppShell({ nav, roleLabel, search }: { nav: NavItem[]; roleLabel
           </button>
         )}
       </nav>}
+      <ConfirmDialog open={askOut} onClose={() => setAskOut(false)} onConfirm={() => void leave()} danger title={t('Đăng xuất khi chưa lưu?')} confirmLabel={t('Đăng xuất')} cancelLabel={t('Ở lại')} message={t('Các thay đổi trên trang này chưa được lưu và sẽ mất.')} />
       <Dialog open={!!sheet} onClose={() => setSheet(null)} title={sheet?.label ?? ''}>
         {sheet && <GroupLinks group={sheet} onPick={() => setSheet(null)} />}
       </Dialog>
