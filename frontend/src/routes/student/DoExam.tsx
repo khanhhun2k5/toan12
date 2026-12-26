@@ -377,7 +377,7 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
               <ArrowLeft size={22} aria-hidden />
             </a>
             <div className="min-w-0">
-              <h1 className="truncate text-lg font-bold max-sm:text-base">{data.examTitle}</h1>
+              <h1 className="truncate text-base font-bold max-sm:text-base">{data.examTitle}</h1>
               <p className="text-sm text-muted tnum">
                 {t('{0}/{1} câu', doneCount, total)}
                 <SaveBadge s={save} />
@@ -402,7 +402,7 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
               <div
                 role="timer"
                 aria-label={t('Thời gian còn lại')}
-                className={cx('inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-lg font-bold tnum', remainSec <= 60 ? 'border-bad text-bad' : remainSec <= 300 ? 'border-warn text-warn' : 'border-line')}
+                className={cx('inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-base font-bold tnum', remainSec <= 60 ? 'border-bad text-bad' : remainSec <= 300 ? 'border-warn text-warn' : 'border-line')}
               >
                 <Timer size={20} aria-hidden /> {fmtClock(remainSec)}
               </div>
@@ -432,7 +432,7 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-3 select-none flex-1 fit:min-h-0 [&_input]:select-text [&_textarea]:select-text">
-        <div className="flex shrink-0 items-center gap-x-3 rounded-xl max-sm:gap-x-2 max-sm:text-[13px] max-sm:leading-snug bg-primary-soft px-3 py-1.5 text-sm">
+        <div className="flex shrink-0 items-center gap-x-3 rounded-xl max-sm:gap-x-2 max-sm:text-xs max-sm:leading-snug bg-primary-soft px-3 py-1.5 text-sm">
           <ShieldCheck size={20} weight="fill" className="shrink-0 text-primary" aria-hidden />
           <p className="min-w-0 flex-1">
             <span className="font-semibold">{t('Bài làm có giám sát.')}</span>{t(' Mỗi lần em chuyển tab, mở ứng dụng khác hoặc sao chép đề, gia sư đều thấy.')}

@@ -82,7 +82,7 @@ function Slides({ exam }: { exam: import('@toan12/shared').Exam }) {
         <div className="flex flex-wrap items-center gap-2">
           {clock ? (
             <div className="inline-flex items-center gap-1 rounded-xl border border-line px-2 py-1">
-              <span className="min-w-16 text-center text-lg font-bold tnum" role="timer" aria-label={t('Đồng hồ bấm giờ')}>
+              <span className="min-w-16 text-center text-xl font-bold tnum" role="timer" aria-label={t('Đồng hồ bấm giờ')}>
                 {fmtClock(clock.sec)}
               </span>
               <button type="button" aria-label={clock.on ? t('Tạm dừng') : t('Chạy')} className="inline-flex size-8 items-center justify-center rounded-lg hover:bg-primary-soft" onClick={() => setClock({ ...clock, on: !clock.on })}>

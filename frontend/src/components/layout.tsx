@@ -3,7 +3,7 @@
 import { t } from '@toan12/shared';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigationType } from 'react-router';
-import { CaretLeft, CaretRight, FunnelSimple, SidebarCollapse, SidebarExpand, X, type Icon } from './icons';
+import { CaretDown, CaretLeft, CaretRight, FunnelSimple, SidebarCollapse, SidebarExpand, X, type Icon } from './icons';
 import { Button, IconButton, IconTile, cx, rovingKeys } from './ui';
 import { useNoScroll, useSize } from '../lib/hooks';
 import { Dialog } from './Dialog';
@@ -104,13 +104,14 @@ function SidePanel({ title = t('Bộ lọc'), icon: I = FunnelSimple, active = 0
       )}
       <div id={id} className={cx('gap-3 fit:min-h-0 fit:flex-1 fit:p-3.5', fill ? 'flex-col' : 'content-start fit:overflow-y-auto', open ? (fill ? 'flex' : 'grid') : 'hidden', slim ? 'fit:hidden' : fill ? 'fit:flex' : 'fit:grid')}>
         {children}
+        {!fill && <ScrollMore />}
       </div>
     </aside>
   );
 }
 
 // Điện thoại: một nút thì nằm cùng dòng tiêu đề; từ hai nút thì thành một hàng nút đều nhau bên dưới
-const ACTIONS = 'phone:order-2 phone:has-[>:nth-child(2)]:order-4 phone:has-[>:nth-child(2)]:w-full phone:has-[>:nth-child(2)]:[&>*]:flex-1 phone:has-[>:nth-child(2)]:[&>*]:!px-1.5 phone:has-[>:nth-child(2)]:[&>*]:whitespace-nowrap phone:has-[>:nth-child(2)]:[&>*]:text-[13px] phone:has-[>:nth-child(3)]:[&_svg]:hidden';
+const ACTIONS = 'phone:order-2 phone:has-[>:nth-child(2)]:order-4 phone:has-[>:nth-child(2)]:w-full phone:has-[>:nth-child(2)]:[&>*]:flex-1 phone:has-[>:nth-child(2)]:[&>*]:!px-1.5 phone:has-[>:nth-child(2)]:[&>*]:whitespace-nowrap phone:has-[>:nth-child(2)]:[&>*]:text-sm phone:has-[>:nth-child(3)]:[&_svg]:hidden';
 /** Nút chính của trang soạn / xem từng câu: dính ở đáy màn hình, trong tầm ngón cái */
 const STICKY = 'max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[var(--tabbar)] max-lg:z-30 max-lg:border-t max-lg:border-line max-lg:bg-surface max-lg:px-4 max-lg:py-2 max-lg:[&>button]:flex-1 max-lg:[&>a]:flex-1 max-lg:has-[>:nth-child(3)]:[&_svg]:hidden max-lg:has-[>:nth-child(3)]:[&>*]:whitespace-nowrap';
 
@@ -134,7 +135,7 @@ export function Page({ title, icon, back, tabs, actions, stickyActions, panel, c
               </span>
             )
           )}
-          <h1 className="min-w-0 text-xl font-bold tracking-tight phone:line-clamp-2 phone:text-lg phone:leading-tight fit:truncate" title={title}>
+          <h1 className="min-w-0 text-xl font-bold tracking-tight phone:line-clamp-2 phone:leading-tight fit:truncate" title={title}>
             {title}
           </h1>
         </div>
@@ -159,7 +160,7 @@ export function PanelField({ label, children }: { label: string; children: React
   );
 }
 
-/** Bộ lọc dạng ô bấm, xếp dọc hoặc hai cột, có thể kèm số lượng */
+/** Bộ lọc dạng danh sách chọn một, xếp dọc hoặc hai cột, có thể kèm số lượng. Không viền: chỉ mục đang chọn có nền. */
 export function Slicer<T extends string>({ label, value, onChange, options, cols = 1 }: { label: string; value: T; onChange: (v: T) => void; options: { value: T; label: string; count?: number; icon?: ReactNode }[]; cols?: 1 | 2 }) {
   const at = options.findIndex((o) => o.value === value);
   const id = useId();
@@ -168,7 +169,7 @@ export function Slicer<T extends string>({ label, value, onChange, options, cols
       <p id={id} className="text-xs font-semibold text-muted">
         {label}
       </p>
-      <div role="radiogroup" aria-labelledby={id} onKeyDown={(e) => rovingKeys(e, options.length, at, (i) => onChange(options[i]!.value))} className={cx('grid gap-1', cols === 2 ? 'grid-cols-2' : 'grid-cols-2 fit:grid-cols-1')}>
+      <div role="radiogroup" aria-labelledby={id} onKeyDown={(e) => rovingKeys(e, options.length, at, (i) => onChange(options[i]!.value))} className={cx('grid gap-0.5', cols === 2 ? 'grid-cols-2' : 'grid-cols-2 fit:grid-cols-1')}>
         {options.map((o, i) => {
           const on = o.value === value;
           return (
@@ -179,7 +180,7 @@ export function Slicer<T extends string>({ label, value, onChange, options, cols
               aria-checked={on}
               tabIndex={on || (at < 0 && i === 0) ? 0 : -1}
               onClick={() => onChange(o.value)}
-              className={cx('flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg border px-2 text-left text-[13px] font-medium transition active:scale-[0.98] pointer-coarse:min-h-11', on ? 'border-primary bg-primary-soft text-primary' : 'border-line bg-surface text-ink hover:border-control hover:bg-primary-soft')}
+              className={cx('flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg px-2 text-left text-sm transition active:scale-[0.98] pointer-coarse:min-h-11', on ? 'bg-primary-soft font-semibold text-primary' : 'text-ink hover:bg-bg')}
             >
               {o.icon}
               <span className="min-w-0 flex-1 truncate">{o.label}</span>
@@ -200,7 +201,7 @@ export function Pager({ page, pages, onPage, label }: { page: number; pages: num
         <IconButton label={t('Trang trước')} className="!size-8 pointer-coarse:!size-11" disabled={page <= 1} onClick={() => onPage(page - 1)}>
           <CaretLeft size={18} aria-hidden />
         </IconButton>
-        <span className="text-[13px] font-medium tnum" aria-live="polite">
+        <span className="text-sm font-medium tnum" aria-live="polite">
           {t('Trang {0}/{1}', page, pages)}
         </span>
         <IconButton label={t('Trang sau')} className="!size-8 pointer-coarse:!size-11" disabled={page >= pages} onClick={() => onPage(page + 1)}>
@@ -266,7 +267,8 @@ export interface NumberItem {
   tone?: 'good' | 'bad' | 'warn' | 'primary' | 'none';
   hint?: string;
 }
-const NUM = { good: 'border-good/50 bg-good-soft text-good', bad: 'border-bad/50 bg-bad-soft text-bad', warn: 'border-warn bg-warn-soft text-warn', primary: 'border-primary bg-primary-soft text-primary', none: 'border-control bg-surface text-muted hover:text-ink' };
+/** good để trung tính: chỉ câu sai nổi lên, và có thêm dấu x nên không phụ thuộc màu */
+const NUM = { good: 'border-line bg-surface text-ink hover:border-control', bad: 'border-bad/50 bg-bad-soft text-bad', warn: 'border-warn bg-warn-soft text-warn', primary: 'border-primary bg-primary-soft text-primary', none: 'border-control bg-surface text-muted hover:text-ink' };
 /** Dãy số câu: xem từng câu một thay vì cuộn cả đề */
 export function NumberStrip({ items, at, onAt, scroll }: { items: NumberItem[]; at: number; onAt: (i: number) => void; scroll?: boolean }) {
   const list = useRef<HTMLUListElement>(null);
@@ -286,9 +288,14 @@ export function NumberStrip({ items, at, onAt, scroll }: { items: NumberItem[]; 
             aria-label={t('Câu {0}{1}', x.label, x.hint ? `, ${x.hint}` : '')}
             title={x.hint}
             onClick={() => onAt(i)}
-            className={cx('size-8 rounded-lg border text-[13px] font-semibold tnum transition active:scale-95 pointer-coarse:size-11', NUM[x.tone ?? 'none'], i === at && 'outline-2 outline-offset-1 outline-primary')}
+            className={cx('relative size-8 rounded-lg border text-sm font-semibold tnum transition active:scale-95 pointer-coarse:size-11', NUM[x.tone ?? 'none'], i === at && 'outline-2 outline-offset-1 outline-primary')}
           >
             {x.label}
+            {x.tone === 'bad' && (
+              <span className="absolute -right-1 -top-1 inline-flex size-3.5 items-center justify-center rounded-full bg-bad text-on-primary" aria-hidden>
+                <X size={10} weight="bold" />
+              </span>
+            )}
           </button>
         </li>
       ))}
@@ -308,6 +315,49 @@ export function StepButtons({ at, count, onAt }: { at: number; count: number; on
     </div>
   );
 }
+/**
+ * Đặt cuối một khung cuộn: khi còn nội dung bên dưới thì hiện nút mũi tên, bấm để cuộn tiếp.
+ * Không có nó, ô bị cắt ở mép dưới trông như lỗi.
+ */
+export function ScrollMore({ className }: { className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const box = ref.current?.parentElement;
+    if (!box) return;
+    const check = () => setMore(box.scrollHeight - box.clientHeight - box.scrollTop > 12);
+    const size = new ResizeObserver(check);
+    const watch = () => {
+      size.disconnect();
+      size.observe(box);
+      for (const el of box.children) if (el !== ref.current) size.observe(el);
+      check();
+    };
+    const nodes = new MutationObserver(watch);
+    nodes.observe(box, { childList: true });
+    box.addEventListener('scroll', check, { passive: true });
+    watch();
+    return () => {
+      size.disconnect();
+      nodes.disconnect();
+      box.removeEventListener('scroll', check);
+    };
+  }, []);
+  const go = () => {
+    const box = ref.current?.parentElement;
+    box?.scrollBy({ top: box.clientHeight * 0.7, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  return (
+    <div ref={ref} className={cx('no-print pointer-events-none sticky bottom-0 z-10 col-span-full hidden h-0 items-end justify-end fit:flex', className)}>
+      {more && (
+        <button type="button" tabIndex={-1} aria-hidden title={t('Còn nội dung bên dưới')} onClick={go} className="pointer-events-auto mb-1 mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-control bg-surface text-primary shadow-md hover:bg-primary-soft">
+          <CaretDown size={18} />
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** Lớp dùng cho thẻ lấp đầy khung; nội dung quá dài (hình lớn) thì chỉ thẻ đó cuộn */
 export const FILL_CARD = 'flex flex-col fit:min-h-0 fit:flex-1';
 /** relative: phần tử đặt tuyệt đối trong công thức phải cuộn theo khung, nếu không cả trang bị cuộn thừa */
@@ -335,6 +385,7 @@ export function ScrollItems({ count, onAt, children, before }: { count: number; 
           {children(i)}
         </div>
       ))}
+      <ScrollMore />
     </div>
   );
 }

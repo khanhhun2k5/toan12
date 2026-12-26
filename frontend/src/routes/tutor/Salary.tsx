@@ -1,7 +1,7 @@
 // Lương theo tháng: tổng tiền, từng học sinh, công tắc đã thanh toán (optimistic), bảng thu 12 tháng, tin nhắn báo học phí.
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, Receipt, Wallet, CalendarCheck, CheckCircle, Hourglass, User, UsersThree } from '../../components/icons';
+import { Check, Copy, Receipt, Wallet, CalendarCheck, CheckCircle, Hourglass, User, UsersThree, WarningCircle } from '../../components/icons';
 import { formatVnd, monthLabel, vnMonth, type SalaryMonth, type SalaryRow, t } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { useClearParams, useCopy, useNoScroll, useParamState } from '../../lib/hooks';
@@ -26,6 +26,9 @@ export function Salary() {
   const hist = useQuery({ queryKey: ['salary-history'], queryFn: () => api.salary.history(12) });
 
   const history = (hist.data?.students ?? []).filter((r) => !student || r.studentId === student);
+  const debt = oldDebt(history);
+  const owing = history.filter((r) => r.months.some((m) => payState(m) === 'due'));
+  const oldest = owing.flatMap((r) => r.months.filter((m) => payState(m) === 'due').map((m) => m.month)).sort()[0];
   /** Dấu trên ô tháng: còn em nào chưa đóng thì tháng đó chưa thu đủ */
   const mark = (m: string) => {
     const states = history.map((r) => r.months.find((x) => x.month === m)).map((x) => x && payState(x));
@@ -79,7 +82,7 @@ export function Salary() {
       }}
     >
       <PhoneMonth month={month} onChange={setMonth} />
-      <Async q={q} skeleton={<div className="grid gap-3 sm:grid-cols-3" role="status" aria-label={t('Đang tải')}><Skeleton className="h-20" /><Skeleton className="h-20" /><Skeleton className="h-20" /></div>}>
+      <Async q={q} skeleton={<div className="grid grid-cols-2 gap-3 lg:grid-cols-4" role="status" aria-label={t('Đang tải')}><Skeleton className="h-20" /><Skeleton className="h-20" /><Skeleton className="h-20" /><Skeleton className="h-20" /></div>}>
         {(s) => {
           const list = s.rows.filter((r) => !student || r.studentId === student).sort((a, b) => Number(a.paid) - Number(b.paid)); // chưa đóng lên trước
           const sum = (rows: SalaryRow[]) => rows.reduce((n, r) => n + r.amount, 0);
@@ -94,10 +97,11 @@ export function Salary() {
           );
           return (
             <>
-              <div className="grid shrink-0 grid-cols-2 gap-3 max-sm:[&>:first-child]:col-span-2 sm:grid-cols-3">
+              <div className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
                 <Stat icon={Wallet} label={t('Thu nhập {0}', monthLabel(s.month, true))} value={formatVnd(total)} hint={t('{0} buổi, {1} mỗi buổi', sessions, formatVnd(s.feePerSession))} />
                 <Stat icon={CheckCircle} label={t('Đã thu')} value={formatVnd(got)} hint={t('{0}% thu nhập trong tháng', total ? Math.round((got / total) * 100) : 0)} />
-                <Stat icon={Hourglass} label={t('Còn phải thu')} value={formatVnd(total - got)} hint={t('{0} học sinh chưa thanh toán', list.filter((r) => !r.paid && r.amount > 0).length)} />
+                <Stat icon={Hourglass} label={t('Còn phải thu tháng này')} value={formatVnd(total - got)} hint={t('{0} học sinh chưa thanh toán', list.filter((r) => !r.paid && r.amount > 0).length)} />
+                <Stat icon={WarningCircle} tone={debt ? 'focus' : undefined} label={t('Nợ các tháng trước')} value={hist.data ? formatVnd(debt) : '...'} hint={hist.data && (debt ? t('{0} học sinh, từ {1}', owing.length, monthLabel(oldest!, true)) : t('Đã thu đủ'))} />
               </div>
               <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
                 <Card className="flex min-w-0 flex-col fit:min-h-0">
@@ -118,7 +122,7 @@ export function Salary() {
                                       {t('{0} buổi × {1}', r.sessions, formatVnd(s.feePerSession))}
                                     </p>
                                   </div>
-                                  <p className="shrink-0 text-lg font-bold tnum">{formatVnd(r.amount)}</p>
+                                  <p className="shrink-0 text-base font-bold tnum">{formatVnd(r.amount)}</p>
                                 </div>
                                 <div className="flex items-center gap-2">
                                   {toggle(r)} <span className="mr-auto text-sm">{t('Đã thu')}</span>
@@ -171,7 +175,7 @@ export function Salary() {
                     {(h) => (
                       <>
                         <PaymentGrid data={h} rows={history} month={month} onMonth={setMonth} />
-                        <PaymentLegend debt={oldDebt(history)} />
+                        <PaymentLegend />
                       </>
                     )}
                   </Async>

@@ -1,14 +1,14 @@
 // Trang đầu của gia sư, gọn trong một màn hình: số liệu tháng, học sinh cần chú ý, bài vừa nộp, bài sắp đến hạn, thu nhập.
 import { Link, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { formatVnd, studentAlerts, type Alert, type Assignment, type ClassRow, t, tMany } from '@toan12/shared';
+import { formatVnd, studentAlerts, type Alert, type Assignment, type ClassRow, type SalaryHistory, t, tMany, vnMonth } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { dueText, firstName, fmtDateTime, fmtPct, fmtScore, greeting } from '../../lib/format';
 import { useClearParams, useNoScroll, useParamState, useSize } from '../../lib/hooks';
 import { Async, Card, Chip, EmptyState, LinkButton, ScoreRing, SectionTitle, Select, Skeleton, Stat, cx } from '../../components/ui';
 import { Fit, Page, PanelField, Slicer } from '../../components/layout';
-import { PaymentGrid, PaymentLegend, oldDebt } from '../../components/charts/PaymentGrid';
+import { PaymentGrid, PaymentLegend, oldDebt, shortVnd } from '../../components/charts/PaymentGrid';
 import { CalendarCheck, CalendarPlus, CheckCircle, ClipboardText, Hourglass, House, Lightning, PencilSimpleLine, Receipt, Target, TrendDown, UsersThree, Wallet, Warning, WarningCircle, type Icon } from '../../components/icons';
 import { Sparkline } from '../../components/charts/Sparkline';
 import { topicIcon } from '../../features/learning/topicIcon';
@@ -35,6 +35,7 @@ const ROW = 50;
 
 export function Dashboard() {
   const { user } = useAuth();
+  const fees = useQuery({ queryKey: ['salary-history'], queryFn: () => api.salary.history(12) });
   const q = useQuery({ queryKey: ['overview'], queryFn: api.stats.overview });
   const open = useQuery({ queryKey: ['assignments', { studentId: '', kind: '' }], queryFn: () => api.assignments.list({ studentId: '', kind: '' }) });
   const [signal, setSignal] = useParamState('dau-hieu') as [Signal, (v: Signal) => void];
@@ -101,7 +102,7 @@ export function Dashboard() {
               <Stat icon={UsersThree} label={tMany('Học sinh')} value={o.studentCount} hint={t('{0} phụ huynh', o.parentCount)} />
               <Stat icon={ClipboardText} label={t('Bài về nhà chờ làm')} value={o.pendingHomework} hint={o.overdueHomework ? t('{0} bài quá hạn', o.overdueHomework) : t('Không có bài quá hạn')} />
               <Stat icon={CalendarCheck} label={t('Buổi học tháng này')} value={o.sessionsThisMonth} hint={t('Cả tháng trước: {0} buổi', o.sessionsLastMonth)} />
-              <Stat icon={Wallet} label={t('Thu nhập tháng này')} value={<span className="text-lg sm:text-[22px]">{formatVnd(o.incomeThisMonth)}</span>} hint={t('Cả tháng trước: {0}', formatVnd(o.incomeLastMonth))} />
+              <FeeStat income={o.incomeThisMonth} history={fees.data} />
             </div>
             <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,1fr)_320px]">
               <StudentsAndIncome rows={rows} total={all.length} />
@@ -126,6 +127,22 @@ export function Dashboard() {
         )}
       </Async>
     </Page>
+  );
+}
+
+/** Tiền đã thu trong tháng, kèm tổng chưa thu (tháng này và nợ cũ): thu nhập tính theo buổi chưa chắc đã về */
+function FeeStat({ income, history }: { income: number; history?: SalaryHistory }) {
+  const now = vnMonth();
+  const got = history?.months.find((m) => m.month === now)?.paidAmount ?? 0;
+  const debt = history ? oldDebt(history.students) : 0;
+  return (
+    <Stat
+      icon={Wallet}
+      label={t('Đã thu tháng này')}
+      value={history ? formatVnd(got) : '...'}
+      hint={debt ? t('Chưa thu {0}', shortVnd(income - got + debt)) : t('Phải thu {0}', formatVnd(income))}
+      hintTone={debt ? 'focus' : undefined}
+    />
   );
 }
 
@@ -160,7 +177,7 @@ function StudentsAndIncome({ rows, total }: { rows: { r: ClassRow; alerts: Alert
   const need = 28 + 34 + 26 + Math.max(1, rows.length) * ROW;
   const fit = useNoScroll();
   // Điện thoại không giới hạn chiều cao: luôn đủ chỗ, thẻ cao theo nội dung
-  const room = !fit || height - need - 12 >= 130;
+  const room = !fit || height - need - 12 >= 210;
   const navigate = useNavigate();
   const hist = useQuery({ queryKey: ['salary-history'], queryFn: () => api.salary.history(12) });
   return (
@@ -183,8 +200,11 @@ function StudentsAndIncome({ rows, total }: { rows: { r: ClassRow; alerts: Alert
                   <div className={cx(GRID, 'hidden h-[26px] text-xs font-medium text-muted fit:grid')} aria-hidden>
                     <span>{t('Họ tên')}</span>
                     <span>{t('Dấu hiệu')}</span>
-                    <span>{t('3 bài gần nhất')}</span>
-                    <span>{t('Chủ đề yếu nhất')}</span>
+                    <span>
+                      <span className="max-[1279px]:hidden">{t('3 bài gần nhất')}</span>
+                      <span className="min-[1280px]:hidden">{t('Điểm')}</span>
+                    </span>
+                    <span className="max-[1279px]:hidden">{t('Chủ đề yếu nhất')}</span>
                     <span />
                   </div>
                   <ul>
@@ -214,52 +234,67 @@ function StudentsAndIncome({ rows, total }: { rows: { r: ClassRow; alerts: Alert
   );
 }
 
-const GRID = 'items-center gap-x-3 grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_126px_minmax(0,1fr)_auto]';
+// Bề ngang dưới 1280px: bỏ biểu đồ nhỏ và chủ đề yếu, nút chỉ còn icon
+const COLS = 'fit:gap-x-2 fit:grid-cols-[minmax(0,1.1fr)_152px_126px_minmax(0,1fr)_auto] fit:max-[1279px]:grid-cols-[minmax(0,1fr)_152px_40px_40px] fit:min-[1800px]:gap-x-3 fit:min-[1800px]:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_126px_minmax(0,1.2fr)_auto]';
+const GRID = `items-center gap-x-3 ${COLS}`;
 const rank = (a: Alert[]) => (a.length ? ORDER.indexOf(a[0]!) * 10 - a.length : 100);
 
 function StudentRow({ r, alerts }: { r: ClassRow; alerts: Alert[] }) {
   const last = r.scores.slice(-3);
   const avg = last.length ? last.reduce((s, x) => s + x, 0) / last.length : null;
   const TopicI = topicIcon(r.weakTopic?.topic ?? '');
+  const rest = alerts.slice(1).map((k) => ALERT[k].text(r)).join(', ');
   const review = r.weakTopic && r.weakTopic.ratio < 0.8 ? r.weakTopic : null;
   return (
-    <li className={cx('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-line py-2 fit:h-[50px] fit:py-0', 'fit:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_126px_minmax(0,1fr)_auto]')}>
+    <li className={cx('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-line py-2 fit:h-[50px] fit:py-0', COLS)}>
       <Link to={`/t/students/${r.studentId}`} title={r.studentName} className="truncate font-semibold hover:text-primary hover:underline phone:-my-2.5 phone:py-2.5">
         {r.studentName}
       </Link>
-      <div className="order-3 col-span-2 flex flex-wrap gap-1 fit:order-none fit:col-span-1 fit:gap-0.5">
+      <div className="order-3 col-span-2 flex flex-wrap gap-1 fit:order-none fit:col-span-1 fit:flex-nowrap">
         {alerts.length === 0 ? (
           <Chip tone={r.scores.length >= 3 ? 'good' : 'muted'}>
             {r.scores.length >= 3 ? <CheckCircle size={14} aria-hidden /> : <Hourglass size={14} aria-hidden />} {r.scores.length >= 3 ? t('Ổn định') : t('Chưa đủ 3 bài')}
           </Chip>
         ) : (
-          alerts.map((k) => {
+          alerts.map((k, i) => {
             const A = ALERT[k];
             return (
-              <Chip key={k} tone={A.tone} className="!px-2">
+              <Chip key={k} tone={A.tone} className={cx('!px-2', i > 0 && 'fit:max-[1799px]:hidden')}>
                 <A.icon size={14} aria-hidden /> {A.text(r)}
               </Chip>
             );
           })
         )}
+        {/* Hàng cao cố định: chỉ đủ chỗ cho dấu hiệu gấp nhất, phần còn lại gộp thành số */}
+        {alerts.length > 1 && (
+          <span className="hidden fit:max-[1799px]:inline-flex" title={rest}>
+            <Chip className="!px-2">
+              <span aria-hidden>+{alerts.length - 1}</span>
+              <span className="sr-only">{rest}</span>
+            </Chip>
+          </span>
+        )}
       </div>
       <div className="flex items-center gap-2 justify-self-end fit:justify-self-start">
-        {avg !== null && <span className="w-8 text-lg font-bold tnum">{fmtScore(avg, 1)}</span>}
-        <Sparkline values={r.scores} width={84} height={28} label={t('Điểm {0} bài gần nhất của {1}', r.scores.length, r.studentName)} />
+        {avg !== null && <span className="w-8 text-base font-bold tnum">{fmtScore(avg, 1)}</span>}
+        <span className="fit:max-[1279px]:hidden">
+          <Sparkline values={r.scores} width={84} height={28} label={t('Điểm {0} bài gần nhất của {1}', r.scores.length, r.studentName)} />
+        </span>
       </div>
-      <p className="order-4 flex min-w-0 items-center gap-1.5 text-sm fit:order-none">
+      <p className="order-4 flex min-w-0 items-center gap-1.5 text-sm fit:order-none fit:max-[1279px]:hidden">
         {review && (
           <>
             <TopicI size={18} className="shrink-0 text-focus" aria-hidden />
             <span className="truncate" title={t(review.topic)}>
               {t(review.topic)}
             </span>
-            <span className="shrink-0 text-xs text-muted">{fmtPct(review.ratio)}</span>
+            <span className="shrink-0 text-xs text-muted">{t('đạt {0}', fmtPct(review.ratio))}</span>
           </>
         )}
       </p>
       <LinkButton small className="order-5 justify-self-end fit:order-none fit:!min-h-8 fit:!px-2.5" to={`/t/quick?student=${r.studentId}${review ? `&topic=${encodeURIComponent(review.topic)}` : ''}`} aria-label={t('Ra đề cho {0}', r.studentName)}>
-        <Lightning size={16} aria-hidden />{t(' Ra đề')}
+        <Lightning size={16} aria-hidden />
+        <span className="fit:max-[1339px]:hidden">{t('Ra đề')}</span>
       </LinkButton>
     </li>
   );

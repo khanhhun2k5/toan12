@@ -11,7 +11,7 @@ import { api } from '../../lib/api';
 import { fmtScore, fmtYmd, fromLocalInput } from '../../lib/format';
 import { useUnsavedGuard } from '../../lib/unsaved';
 import { Button, Card, Chip, EmptyState, Field, FormErrors, LinkButton, Segmented, Select, TextInput } from '../../components/ui';
-import { NumberStrip, Page, ScrollItems, scrollToItem } from '../../components/layout';
+import { NumberStrip, Page, ScrollItems, ScrollMore, scrollToItem } from '../../components/layout';
 import { QuestionView, TYPE_SHORT } from '../../components/QuestionView';
 import { useToast } from '../../components/Toast';
 import { SheetTargetBanner, useSheetTarget } from './SessionSheets';
@@ -171,7 +171,7 @@ export default function QuickAssign() {
       stickyActions
       actions={
         <>
-          {blocked && <span className="text-sm text-muted max-lg:basis-full max-lg:text-center max-lg:text-[13px]">{blocked}</span>}
+          {blocked && <span className="text-sm text-muted max-lg:basis-full max-lg:text-center max-lg:text-sm">{blocked}</span>}
           <Button small variant="secondary" onClick={() => finish.mutate(false)} loading={finish.isPending && !finish.variables} disabled={!items.length || finish.isPending}>
             {t('Chỉ lưu đề')}
           </Button>
@@ -183,7 +183,7 @@ export default function QuickAssign() {
     >
       {sheet && <SheetTargetBanner />}
       <FormErrors error={finish.error} />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,1fr)_360px] min-[1240px]:fit:grid-cols-[minmax(0,1fr)_272px_352px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,1fr)_360px] min-[1240px]:fit:grid-cols-[minmax(0,1fr)_292px_352px]">
         <Card className="flex min-w-0 flex-col fit:min-h-0">
           {!cur && !fresh && topics.data?.topics.length === 0 ? (
             <EmptyState title={t('Ngân hàng chưa có câu hỏi')} hint={t('Chuyển sang Câu mới để sinh đề ngay, hoặc nhập đề có sẵn.')} action={<LinkButton to="/t/import?mode=exam" variant="primary">{t('Nhập cả đề')}</LinkButton>} />
@@ -246,15 +246,15 @@ export default function QuickAssign() {
                 : topics.data?.topics.map((x) => <option key={x.topic} value={x.topic}>{t(x.topic)} ({x.count})</option>)}
             </Select>
           </Field>
-          <div className="grid grid-cols-2 gap-2 min-[1240px]:fit:grid-cols-1">
+          <div className="grid grid-cols-2 gap-2">
           <Field label={t('Dạng bài')}>
-            <Select value={subtopic} onChange={(e) => setSubtopic(e.target.value)} disabled={fresh ? !topic : !info?.subtopics.length}>
+            <Select className="fit:!pl-2.5 fit:!pr-1" value={subtopic} onChange={(e) => setSubtopic(e.target.value)} disabled={fresh ? !topic : !info?.subtopics.length}>
               <option value="">{t('Mọi dạng')}</option>
               {fresh ? topic && subtopicsOf(topic).map((s) => <option key={s} value={s}>{t(s)}</option>) : info?.subtopics.map((s) => <option key={s.subtopic} value={s.subtopic}>{t(s.subtopic)} ({s.count})</option>)}
             </Select>
           </Field>
           <Field label={t('Mức độ')}>
-            <Select value={level} onChange={(e) => setLevel(e.target.value ? (Number(e.target.value) as Level) : '')}>
+            <Select className="fit:!pl-2.5 fit:!pr-1" value={level} onChange={(e) => setLevel(e.target.value ? (Number(e.target.value) as Level) : '')}>
               <option value="">{t('Mọi mức độ')}</option>
               {([1, 2, 3, 4] as Level[]).map((l) => <option key={l} value={l}>{LEVEL_LABELS[l]}</option>)}
             </Select>
@@ -290,6 +290,7 @@ export default function QuickAssign() {
             </>
           )}
           <FormErrors error={suggest.error} />
+          <ScrollMore />
         </Card>
         <Card className="grid content-start gap-2 short:gap-1 min-[1240px]:fit:min-h-0 min-[1240px]:fit:overflow-y-auto">
           <h2 className="font-semibold">{t('Giao bài')}</h2>
@@ -303,7 +304,9 @@ export default function QuickAssign() {
             </Field>
           </div>
           <AssignFields value={opts} onChange={setOpts} />
+          <ScrollMore />
         </Card>
+        <ScrollMore className="min-[1240px]:fit:hidden" />
         </div>
       </div>
       <Suspense fallback={null}>

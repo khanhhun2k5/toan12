@@ -22,6 +22,8 @@ export function PayMark({ state, size = 20 }: { state: State; size?: number }) {
   return null;
 }
 
+/** Số tiền viết gọn theo triệu, cho chỗ hẹp */
+export const shortVnd = (n: number) => t('{0} triệu', million(n));
 const million = (n: number) => (n / 1_000_000).toLocaleString(locale(), { maximumFractionDigits: 1 });
 
 export function PaymentGrid({ data, rows, month, onMonth, compact }: { /** Trang chủ: thấp hơn, bỏ dòng cộng tiền */ compact?: boolean; data: SalaryHistory; rows: SalaryHistoryRow[]; month?: string; onMonth: (m: string) => void }) {
@@ -51,7 +53,7 @@ export function PaymentGrid({ data, rows, month, onMonth, compact }: { /** Trang
               {months.map((m, i) => (
                 <th key={m} scope="col" className={cx('font-medium leading-none tnum', m === month && 'rounded-t-lg bg-primary-soft font-bold text-primary')}>
                   {monthShort(Number(m.slice(5)))}
-                  <span className="mt-0.5 block text-[10px] font-normal">{i === 0 || m.endsWith('-01') ? m.slice(0, 4) : ' '}</span>
+                  <span className="mt-0.5 block text-xs font-normal">{i === 0 || m.endsWith('-01') ? m.slice(0, 4) : ' '}</span>
                 </th>
               ))}
             </tr>
@@ -88,7 +90,7 @@ export function PaymentGrid({ data, rows, month, onMonth, compact }: { /** Trang
   );
 }
 
-export function PaymentLegend({ debt }: { debt: number }) {
+export function PaymentLegend({ debt = 0 }: { debt?: number }) {
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 pt-1.5 text-xs text-muted">
       {(['paid', 'due', 'open'] as const).map((s) => (
@@ -96,7 +98,7 @@ export function PaymentLegend({ debt }: { debt: number }) {
           <PayMark state={s} size={15} /> {TEXT[s][0]!.toUpperCase() + TEXT[s].slice(1)}
         </span>
       ))}
-      {debt > 0 && <span className="ml-auto font-semibold text-focus tnum">{t('Nợ các tháng trước: {0}', formatVnd(debt))}</span>}
+      {debt > 0 && <span className="ml-auto font-semibold text-focus tnum fit:max-[1279px]:hidden">{t('Nợ các tháng trước: {0}', formatVnd(debt))}</span>}
     </div>
   );
 }

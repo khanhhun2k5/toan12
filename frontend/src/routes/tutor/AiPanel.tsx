@@ -40,7 +40,7 @@ export function AiPanel({ defaultTopic, onGenerated }: { defaultTopic: string; o
   if (s && !s.configured)
     return (
       <div className="grid gap-2">
-        <h2 className="flex items-center gap-2 text-lg font-bold">
+        <h2 className="flex items-center gap-2 text-xl font-bold">
           <Sparkle size={22} weight="fill" className="text-primary" aria-hidden />{t(' Sinh câu hỏi bằng AI')}
         </h2>
         <p>{t('Chưa bật: cần khoá Gemini (miễn phí tại Google AI Studio). Chạy lệnh sau trong thư mục backend rồi deploy lại:')}</p>

@@ -109,7 +109,7 @@ export function Field({ label, error, hint, children, className, group }: { labe
   );
 }
 
-const INPUT = 'w-full rounded-xl border border-control bg-surface px-3.5 min-h-11 text-base text-ink fit:min-h-10 fit:text-[15px] placeholder:text-muted transition focus-visible:border-primary disabled:opacity-60';
+const INPUT = 'w-full rounded-xl border border-control bg-surface px-3.5 min-h-11 text-base text-ink fit:min-h-10 fit:text-sm placeholder:text-muted transition focus-visible:border-primary disabled:opacity-60';
 export function TextInput({ className, invalid, ...rest }: InputHTMLAttributes<HTMLInputElement> & { invalid?: boolean; ref?: Ref<HTMLInputElement> }) {
   return <input className={cx(INPUT, invalid && 'border-bad', className)} aria-invalid={invalid || undefined} {...rest} />;
 }
@@ -241,7 +241,7 @@ export function EmptyState({ icon, title, hint, action }: { icon?: ReactNode; ti
   return (
     <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line px-6 py-10 text-center fit:py-6">
       <div className="flex size-16 items-center justify-center rounded-2xl bg-primary-soft text-primary">{icon ?? <Tray size={34} aria-hidden />}</div>
-      <p className="text-lg font-semibold">{title}</p>
+      <p className="text-xl font-semibold">{title}</p>
       {hint && <p className="max-w-md text-muted">{hint}</p>}
       {action}
     </div>
@@ -335,27 +335,27 @@ export function Delta({ value, text, goodWhenUp = true }: { value: number; text:
 }
 
 /** Thẻ số liệu một hàng: icon, nhãn, số lớn, thay đổi; hình nhỏ nằm bên phải */
-export function Stat({ label, value, unit, hint, tone, icon, delta, info, children }: { label: string; value: ReactNode; unit?: string; hint?: string; tone?: 'bad' | 'good' | 'warn'; icon?: Icon; delta?: ReactNode; info?: string; children?: ReactNode }) {
+export function Stat({ label, value, unit, hint, hintTone, tone, icon, delta, info, children }: { label: string; value: ReactNode; unit?: string; hint?: string; /** focus: dòng phụ là việc cần chú ý */ hintTone?: 'focus'; tone?: 'bad' | 'good' | 'warn' | 'focus'; icon?: Icon; delta?: ReactNode; info?: string; children?: ReactNode }) {
   return (
     <Card className="flex min-w-0 items-center gap-3 !px-3.5 !py-2.5 phone:!px-3 phone:!py-2">
       {icon && (
         <span className="hidden sm:inline-flex fit:max-xl:hidden">
-          <IconTile icon={icon} tone={tone ?? 'primary'} />
+          <IconTile icon={icon} tone={tone === 'focus' ? 'warn' : (tone ?? 'primary')} />
         </span>
       )}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1">
-          <p className="text-[13px] font-medium leading-tight text-muted fit:truncate">{label}</p>
+          <p className="text-sm font-medium leading-tight text-muted fit:truncate">{label}</p>
           {info && <InfoTip text={info} />}
         </div>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <p className={cx('whitespace-nowrap text-2xl font-bold leading-tight tnum phone:text-xl', tone === 'bad' && 'text-bad')}>
+          <p className={cx('whitespace-nowrap text-2xl font-bold leading-tight tnum phone:text-xl', tone === 'bad' && 'text-bad', tone === 'focus' && 'text-focus')}>
             {value}
             {unit && <span className="text-base font-semibold text-muted">{unit}</span>}
           </p>
           {delta}
         </div>
-        {hint && <p className="text-xs text-muted phone:leading-snug fit:truncate short:hidden" title={hint}>{hint}</p>}
+        {hint && <p className={cx('text-xs phone:leading-snug fit:truncate', hintTone ? 'font-semibold text-focus' : 'text-muted short:hidden')} title={hint}>{hint}</p>}
       </div>
       {children && <div className="hidden w-24 shrink-0 min-[1700px]:block">{children}</div>}
     </Card>

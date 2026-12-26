@@ -110,7 +110,7 @@ export function ScoreDistribution({ scores }: { scores: number[] }) {
           />
         </ChartBox>
       </div>
-      <dl className="grid grid-cols-2 content-between gap-x-4 2xl:content-center text-[13px] leading-tight sm:gap-x-3 fit:text-xs 2xl:fit:text-[13px]">
+      <dl className="grid grid-cols-2 content-between gap-x-4 2xl:content-center text-sm leading-tight sm:gap-x-3 fit:text-xs">
         {summaryRows(s).map((r) => (
           <div key={r.label} className="flex items-baseline justify-between gap-2 border-b border-line py-1 fit:py-0 2xl:fit:py-1.5">
             <dt className="whitespace-nowrap text-muted">

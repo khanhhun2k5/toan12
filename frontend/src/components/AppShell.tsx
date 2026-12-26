@@ -37,7 +37,7 @@ const groupOn = (n: NavItem, path: string) => !!n.items?.some((c) => within(c, p
 
 const TOP_BUTTON = 'inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-nav-muted transition hover:bg-nav-active hover:text-nav-ink focus-visible:outline-white pointer-coarse:size-11';
 const TAB = 'flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-xs font-medium';
-const TOP_ITEM = 'relative flex h-full items-center gap-2 px-3.5 text-[15px] font-medium transition focus-visible:-outline-offset-4 focus-visible:outline-white';
+const TOP_ITEM = 'relative flex h-full items-center gap-2 px-3.5 text-sm font-medium transition focus-visible:-outline-offset-4 focus-visible:outline-white';
 const TOP_ON = 'bg-nav-active text-nav-ink after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-reward';
 const TOP_OFF = 'text-nav-muted hover:bg-nav-active/60 hover:text-nav-ink';
 
@@ -57,7 +57,7 @@ function GroupLinks({ group, onPick }: { group: NavItem; onPick: () => void }) {
               </span>
               <span className="min-w-0 leading-snug">
                 <span className={cx('block font-semibold', on && 'text-primary')}>{n.label}</span>
-                {n.hint && <span className="block text-[13px] text-muted">{n.hint}</span>}
+                {n.hint && <span className="block text-sm text-muted">{n.hint}</span>}
               </span>
             </Link>
           </li>

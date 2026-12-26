@@ -63,7 +63,7 @@ function DueSummary({ due }: { due: string }) {
   );
 }
 
-const PILL = 'inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2 text-[13px] font-medium transition pointer-coarse:min-h-11 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary';
+const PILL = 'inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2 text-sm font-medium transition pointer-coarse:min-h-11 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary';
 const pill = (on: boolean) => cx(PILL, on ? 'border-primary bg-primary-soft text-primary' : 'border-control bg-surface text-ink hover:border-primary');
 
 export function DueField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -139,7 +139,7 @@ export function StudentPicker({ picked, onChange, enabled = true, given }: { /**
       <div className="mb-1 flex items-center justify-between">
         <span className="text-sm font-medium">{t('Học sinh')}</span>
         {list.length > 1 && (
-          <button type="button" className="min-h-6 rounded px-1 text-[13px] font-semibold text-primary hover:underline pointer-coarse:min-h-11" onClick={() => onChange(all ? new Set() : new Set(list.map((s) => s.id)))}>
+          <button type="button" className="min-h-6 rounded px-1 text-sm font-semibold text-primary hover:underline pointer-coarse:min-h-11" onClick={() => onChange(all ? new Set() : new Set(list.map((s) => s.id)))}>
             {all ? t('Bỏ chọn tất cả') : t('Chọn tất cả')}
           </button>
         )}

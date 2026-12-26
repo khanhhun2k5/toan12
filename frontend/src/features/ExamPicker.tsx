@@ -47,7 +47,7 @@ export function ExamPicker({ exams, value, onChange }: { exams: ReturnType<typeo
                         onClick={() => onChange(e)}
                         className={cx('flex h-14 w-full min-w-0 flex-col justify-center rounded-lg border px-2.5 text-left transition', e.id === value ? 'border-primary bg-primary-soft text-primary' : 'border-line bg-surface hover:border-control hover:bg-primary-soft')}
                       >
-                        <span className="line-clamp-2 text-[13px] font-semibold leading-4">{e.title}</span>
+                        <span className="line-clamp-2 text-sm font-semibold leading-4">{e.title}</span>
                         <span className="truncate text-xs leading-4 text-muted tnum">
                           {t('{0} câu, {1}', e.questionCount, fmtDate(e.updatedAt))}
                         </span>

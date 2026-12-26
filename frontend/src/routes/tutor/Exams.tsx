@@ -103,11 +103,11 @@ export function Exams() {
                           <Card raised={false} className="flex items-center gap-1.5 !py-1.5 !pl-3.5 !pr-1.5">
                             <Link to={`/t/exams/${e.id}`} className="block min-w-0 flex-1 py-1">
                               <span className="block truncate font-semibold">{e.title}</span>
-                              <span className="block truncate text-[13px] text-muted tnum">
+                              <span className="block truncate text-sm text-muted tnum">
                                 {t('{0} câu, {1} điểm{2}', e.questionCount, fmtScore(e.maxScore), e.durationMin ? t(', {0} phút', e.durationMin) : '')}
                               </span>
                             </Link>
-                            <PhoneActions e={e} onAssign={setAssign} onDelete={setDel} />
+                            <ExamActions e={e} onAssign={setAssign} onDelete={setDel} />
                           </Card>
                         </li>
                       ))}
@@ -121,7 +121,7 @@ export function Exams() {
                           <th className="w-16 font-medium">{t('Điểm')}</th>
                           <th className="w-32 font-medium">{t('Thời gian')}</th>
                           <th className="w-24 font-medium">{t('Sửa ngày')}</th>
-                          <th className="w-68 font-medium">
+                          <th className="w-60 font-medium">
                             <span className="sr-only">{t('Thao tác')}</span>
                           </th>
                         </tr>
@@ -139,7 +139,7 @@ export function Exams() {
                             <td className="truncate text-muted tnum">{e.durationMin ? t('{0} phút', e.durationMin) : t('Không giới hạn')}</td>
                             <td className="text-muted tnum">{fmtDate(e.updatedAt)}</td>
                             <td>
-                              <ExamActions e={e} onAssign={setAssign} onDelete={setDel} />
+                              <ExamActions wide e={e} onAssign={setAssign} onDelete={setDel} />
                             </td>
                           </tr>
                         ))}
@@ -167,16 +167,27 @@ export function Exams() {
   );
 }
 
-/** Điện thoại: giữ nút hay dùng nhất, các việc còn lại nằm trong hộp có tên rõ ràng */
-function PhoneActions({ e, onAssign, onDelete }: { e: ExamSummary; onAssign: (e: ExamSummary) => void; onDelete: (e: ExamSummary) => void }) {
+const ICON_LINK = 'inline-flex size-9 items-center justify-center rounded-lg hover:bg-primary-soft pointer-coarse:size-11';
+/** Giữ việc hay dùng bên ngoài; sửa và xoá nằm trong hộp có tên rõ ràng để không bấm nhầm. wide: bảng trên máy tính */
+function ExamActions({ e, wide, onAssign, onDelete }: { e: ExamSummary; wide?: boolean; onAssign: (e: ExamSummary) => void; onDelete: (e: ExamSummary) => void }) {
   const [open, setOpen] = useState(false);
   const row = 'flex min-h-12 w-full items-center gap-3 rounded-xl px-2 font-medium hover:bg-primary-soft';
   return (
-    <>
-      <Button small onClick={() => onAssign(e)} aria-label={t('Giao bài {0}', e.title)}>
-        <PaperPlaneTilt size={16} aria-hidden />{t(' Giao')}
+    <div className="flex shrink-0 items-center justify-end gap-0.5">
+      <Button small variant="secondary" className={wide ? 'mr-1 !min-h-8 pointer-coarse:!min-h-11' : undefined} onClick={() => onAssign(e)} aria-label={t('Giao bài {0}', e.title)}>
+        <PaperPlaneTilt size={16} aria-hidden />{wide ? t(' Giao bài') : t(' Giao')}
       </Button>
-      <IconButton label={t('Việc khác với {0}', e.title)} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      {wide && (
+        <>
+          <Link to={`/t/present/${e.id}`} aria-label={t('Trình chiếu {0}', e.title)} title={t('Trình chiếu')} className={ICON_LINK}>
+            <Presentation size={18} aria-hidden />
+          </Link>
+          <Link to={`/t/print/${e.id}`} aria-label={t('In hoặc lưu PDF {0}', e.title)} title={t('In / PDF')} className={ICON_LINK}>
+            <Printer size={18} aria-hidden />
+          </Link>
+        </>
+      )}
+      <IconButton label={t('Việc khác với {0}', e.title)} aria-haspopup="dialog" className={wide ? '!size-9 pointer-coarse:!size-11' : undefined} onClick={() => setOpen(true)}>
         <DotsThreeCircle size={22} aria-hidden />
       </IconButton>
       <Dialog open={open} onClose={() => setOpen(false)} title={e.title}>
@@ -202,29 +213,6 @@ function PhoneActions({ e, onAssign, onDelete }: { e: ExamSummary; onAssign: (e:
           </button>
         </div>
       </Dialog>
-    </>
-  );
-}
-
-const ICON_LINK = 'inline-flex size-9 items-center justify-center rounded-lg hover:bg-primary-soft pointer-coarse:size-11';
-function ExamActions({ e, onAssign, onDelete }: { e: ExamSummary; onAssign: (e: ExamSummary) => void; onDelete: (e: ExamSummary) => void }) {
-  return (
-    <div className="flex items-center justify-end gap-0.5">
-      <Button small className="mr-1 !min-h-8 pointer-coarse:!min-h-11" onClick={() => onAssign(e)} aria-label={t('Giao bài {0}', e.title)}>
-        <PaperPlaneTilt size={16} aria-hidden />{t(' Giao bài')}
-      </Button>
-      <Link to={`/t/present/${e.id}`} aria-label={t('Trình chiếu {0}', e.title)} title={t('Trình chiếu')} className={ICON_LINK}>
-        <Presentation size={18} aria-hidden />
-      </Link>
-      <Link to={`/t/print/${e.id}`} aria-label={t('In hoặc lưu PDF {0}', e.title)} title={t('In / PDF')} className={ICON_LINK}>
-        <Printer size={18} aria-hidden />
-      </Link>
-      <Link to={`/t/exams/${e.id}`} aria-label={t('Sửa {0}', e.title)} title={t('Sửa')} className={ICON_LINK}>
-        <PencilSimple size={18} aria-hidden />
-      </Link>
-      <IconButton label={t('Xoá {0}', e.title)} className="!size-9 pointer-coarse:!size-11" onClick={() => onDelete(e)}>
-        <Trash size={18} aria-hidden />
-      </IconButton>
     </div>
   );
 }

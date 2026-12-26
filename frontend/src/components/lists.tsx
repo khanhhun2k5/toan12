@@ -27,7 +27,7 @@ export function AssignmentRow({ a, viewTo, printTo, showStudent }: { a: Assignme
       {a.score10 !== null ? <ScoreRing score={a.score10} size={44} /> : <IconTile icon={a.kind === 'homework' ? House : Presentation} tone={a.status === 'overdue' ? 'bad' : 'primary'} />}
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold" title={a.examTitle}>{a.examTitle}</p>
-        <p className="truncate text-[13px] text-muted">
+        <p className="truncate text-sm text-muted">
           {showStudent && <>{a.studentName}, </>}
           {a.kind === 'homework' ? t('Bài về nhà') : t('Trên lớp')}, {a.status === 'submitted' || a.status === 'late' ? t('nộp ') + fmtDateTime(a.submittedAt) : dueText(a.dueAt)}
         </p>

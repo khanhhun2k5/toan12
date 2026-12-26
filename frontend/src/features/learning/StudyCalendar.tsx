@@ -40,13 +40,13 @@ export function StudyCalendar({ data, weeks }: { data: LearningData; weeks: numb
           const month = Number(w[0]!.date.slice(5, 7));
           const fresh = i === 0 || Number(cal[i - 1]![0]!.date.slice(5, 7)) !== month;
           return fresh && (i === 0 ? cal.length < 3 || Number(cal[2]![0]!.date.slice(5, 7)) === month : true) ? (
-            <text key={w[0]!.date} x={L + i * step} y={11} className="fill-muted" fontSize={11}>
+            <text key={w[0]!.date} x={L + i * step} y={11} className="fill-muted" fontSize={12}>
               {monthShort(month)}
             </text>
           ) : null;
         })}
         {DAYS.map((d, i) => (
-          <text key={d} x={L - 8} y={T + i * row + row / 2 + 4} textAnchor="end" className="fill-muted" fontSize={11}>
+          <text key={d} x={L - 8} y={T + i * row + row / 2 + 4} textAnchor="end" className="fill-muted" fontSize={12}>
             {d}
           </text>
         ))}
@@ -79,7 +79,7 @@ export function StudyCalendar({ data, weeks }: { data: LearningData; weeks: numb
         {byDay.map((v, i) => (
           <g key={i}>
             <rect x={barX} y={T + i * row + row / 2 - 4} width={(v / top) * (BAR - 34)} height={8} rx={3} className={i === best ? 'fill-primary' : 'fill-control'} opacity={i === best ? 1 : 0.55} />
-            <text x={barX + (v / top) * (BAR - 34) + 5} y={T + i * row + row / 2 + 4} className="fill-muted" fontSize={11}>
+            <text x={barX + (v / top) * (BAR - 34) + 5} y={T + i * row + row / 2 + 4} className="fill-muted" fontSize={12}>
               {v}
             </text>
           </g>

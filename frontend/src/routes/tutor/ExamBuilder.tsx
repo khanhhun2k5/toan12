@@ -401,7 +401,7 @@ function Brief({ q, fit, onOpen }: { q: Question; fit: boolean; onOpen: () => vo
         {(q.subtopic || q.topic) && `, ${t(q.subtopic || q.topic)}`}
       </p>
       <div className="fit:h-7 fit:overflow-hidden">
-        <MathText source={q.content} figures={q.figures} clamp={fit ? undefined : 2} lazy className="!text-[15px] !leading-7" />
+        <MathText source={q.content} figures={q.figures} clamp={fit ? undefined : 2} lazy className="!text-base !leading-7" />
       </div>
     </div>
   );

@@ -10,7 +10,7 @@ import { api } from '../../lib/api';
 import { fmtDateTime, fmtDuration, fmtScore } from '../../lib/format';
 import { usePrefersReducedMotion } from '../../lib/hooks';
 import { Async, Button, Card, Chip, ErrorState, LinkButton, PageSkeleton, SectionTitle, cx } from '../../components/ui';
-import { FILL_SCROLL, NumberStrip, Page, Slicer, StepButtons } from '../../components/layout';
+import { FILL_SCROLL, NumberStrip, Page, ScrollMore, Slicer, StepButtons } from '../../components/layout';
 import { Dialog } from '../../components/Dialog';
 import { QuestionView, TF_LABELS } from '../../components/QuestionView';
 import { MathText } from '../../components/MathText';
@@ -73,13 +73,13 @@ function ResultBody({ r, back, celebrate }: { r: AttemptResult; back: { to: stri
     const key = 'toan12:celebrated:' + r.attemptId;
     let done = false;
     try {
-      done = sessionStorage.getItem(key) === '1';
+      done = localStorage.getItem(key) === '1';
     } catch {
       /* bỏ qua */
     }
     if (done) return;
     try {
-      sessionStorage.setItem(key, '1');
+      localStorage.setItem(key, '1');
     } catch {
       /* bỏ qua */
     }
@@ -159,12 +159,12 @@ function ResultBody({ r, back, celebrate }: { r: AttemptResult; back: { to: stri
                 { value: 'wrong', label: t('Câu sai'), count: wrongCount },
               ]}
             />
-            <NumberStrip at={pos} onAt={setAt} items={shownItems.map((x) => ({ key: x.question.id, label: String(x.number), tone: x.res?.correct ? 'good' : 'bad', hint: x.res?.correct ? t('đúng') : x.res && x.res.earned > 0 ? t('đúng một phần') : 'sai' }))} />
+            <NumberStrip at={pos} onAt={setAt} items={shownItems.map((x) => ({ key: x.question.id, label: String(x.number), tone: x.res?.correct ? 'good' : 'bad', hint: x.res?.correct ? t('đúng') : x.res && x.res.earned > 0 ? t('đúng một phần') : t('sai') }))} />
           </>
         ),
       }}
     >
-      {!cur ? <Card className="text-center text-lg">{t('Không có câu sai. Em làm đúng hết rồi!')}</Card> : <Review key={cur.question.id} r={r} {...cur} />}
+      {!cur ? <Card className="text-center text-base">{t('Không có câu sai. Em làm đúng hết rồi!')}</Card> : <Review key={cur.question.id} r={r} {...cur} />}
 
       {unlock && <AchievementShow ids={r.newBadges} firstOrder={firstOrder} onClose={() => setUnlock(false)} />}
     </Page>
@@ -180,7 +180,7 @@ function Review({ r, question, number, res }: { r: AttemptResult; question: Atte
     <div className={cx('grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1', side && 'fit:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]')}>
       <Card className="flex min-w-0 flex-col fit:min-h-0">
         <div className="mb-2 flex shrink-0 flex-wrap items-center gap-2">
-          <h2 className="text-lg font-bold text-primary">{t('Câu {0}', number)}</h2>
+          <h2 className="text-base font-bold text-primary">{t('Câu {0}', number)}</h2>
           {res && <ResultBadge result={res} answered={answered} />}
           {res && (
             <span className="text-sm text-muted tnum">
@@ -197,6 +197,7 @@ function Review({ r, question, number, res }: { r: AttemptResult; question: Atte
               {t('Đúng {0}/4 ý, được {1}% điểm câu.', res.tfCorrectCount, Math.round((TF_RATIO[res.tfCorrectCount] ?? 0) * 100))}
             </p>
           )}
+          <ScrollMore />
         </div>
       </Card>
       {side && (
@@ -206,6 +207,7 @@ function Review({ r, question, number, res }: { r: AttemptResult; question: Atte
               <SectionTitle icon={Notebook}>{t('Lời giải')}</SectionTitle>
               <div className={FILL_SCROLL}>
                 <MathText source={question.solution} figures={question.figures} />
+                <ScrollMore />
               </div>
             </Card>
           )}

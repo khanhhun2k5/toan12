@@ -8,7 +8,7 @@ import { fmtDayLong } from '../../lib/format';
 import { CheckCircle, CircleNotch, Star, Trash } from '../../components/icons';
 import { Button, Field, FormErrors, IconButton, Segmented, Select, TextArea, TextInput, cx } from '../../components/ui';
 import { DatePicker, TimeSelect } from '../../components/DatePicker';
-import { FILL_SCROLL } from '../../components/layout';
+import { FILL_SCROLL, ScrollMore } from '../../components/layout';
 import { useToast } from '../../components/Toast';
 import { SessionSheets } from './SessionSheets';
 
@@ -171,6 +171,7 @@ export function SessionEditor({ s, onSaved, onDelete }: { s: Session; /** open =
             <SessionSheets s={s} />
           </div>
         )}
+        <ScrollMore />
       </div>
     </div>
   );

@@ -32,7 +32,7 @@ export function Children() {
                 <Card className="grid gap-3 transition group-hover:border-primary">
                   <div className="flex items-center gap-3">
                     <IconTile icon={GraduationCap} large />
-                    <h2 className="flex-1 text-lg font-semibold">{c.displayName}</h2>
+                    <h2 className="flex-1 text-base font-semibold">{c.displayName}</h2>
                     <CaretRight size={20} className="text-muted" aria-hidden />
                   </div>
                   <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
@@ -148,7 +148,7 @@ function Fees({ studentId }: { studentId: string }) {
               <div className="grid shrink-0 grid-cols-2 gap-3 max-sm:[&>:first-child]:col-span-2 sm:grid-cols-3">
                 <Stat icon={Wallet} label={t('Học phí {0}', monthLabel(s.month, true))} value={formatVnd(row.amount)} />
                 <Stat icon={CalendarCheck} label={t('Số buổi tính tiền')} value={row.sessions} hint={t('{0} mỗi buổi', formatVnd(s.feePerSession))} />
-                <Stat icon={row.paid ? CheckCircle : Hourglass} tone={row.paid ? 'good' : 'warn'} label={t('Trạng thái')} value={<span className="text-lg">{row.paid ? t('Đã thanh toán') : t('Chưa thanh toán')}</span>} />
+                <Stat icon={row.paid ? CheckCircle : Hourglass} tone={row.paid ? 'good' : 'warn'} label={t('Trạng thái')} value={<span className="text-base">{row.paid ? t('Đã thanh toán') : t('Chưa thanh toán')}</span>} />
               </div>
             }
           />

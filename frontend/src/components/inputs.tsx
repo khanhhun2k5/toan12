@@ -39,7 +39,7 @@ export function McqInput({ options, figures, value, onChange, disabled }: { opti
               on ? 'border-primary bg-primary-soft' : 'border-control bg-surface hover:border-primary',
             )}
           >
-            <span className={cx('mt-0.5 shrink-0 text-lg font-bold', on ? 'text-primary' : 'text-muted')}>{c}.</span>
+            <span className={cx('mt-0.5 shrink-0 text-base font-bold', on ? 'text-primary' : 'text-muted')}>{c}.</span>
             <span className="min-w-0 flex-1">
               <MathText source={o} figures={figures} />
             </span>

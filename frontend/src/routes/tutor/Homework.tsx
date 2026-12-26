@@ -88,7 +88,7 @@ export function Homework() {
                             <div className="min-w-0 flex-1">
                               <p className="truncate font-semibold">{a.studentName}</p>
                               <p className="truncate text-sm">{a.examTitle}</p>
-                              <p className={cx('truncate text-[13px] tnum', a.status === 'overdue' ? 'text-bad' : 'text-muted')}>{a.dueAt ? t('Hạn ') + fmtDateTime(a.dueAt) : t('Không có hạn')}</p>
+                              <p className={cx('truncate text-sm tnum', a.status === 'overdue' ? 'text-bad' : 'text-muted')}>{a.dueAt ? t('Hạn ') + fmtDateTime(a.dueAt) : t('Không có hạn')}</p>
                               {(a.status !== 'submitted' || a.integrityCount > 0) && (
                                 <div className="mt-0.5 flex flex-wrap gap-1">
                                   <StatusCell a={a} />
@@ -126,8 +126,8 @@ export function Homework() {
                             <td className="truncate pr-2" title={a.examTitle}>
                               {a.examTitle}
                             </td>
-                            <td className="truncate text-[13px] text-muted tnum">{fmtDateTime(a.assignedAt)}</td>
-                            <td className={cx('truncate text-[13px] tnum', a.status === 'overdue' ? 'text-bad' : 'text-muted')}>{a.dueAt ? fmtDateTime(a.dueAt) : t('Không có hạn')}</td>
+                            <td className="truncate text-sm text-muted tnum">{fmtDateTime(a.assignedAt)}</td>
+                            <td className={cx('truncate text-sm tnum', a.status === 'overdue' ? 'text-bad' : 'text-muted')}>{a.dueAt ? fmtDateTime(a.dueAt) : t('Không có hạn')}</td>
                             <td>
                               <div className="flex max-h-[42px] flex-wrap items-center gap-1 overflow-hidden">
                                 <StatusCell a={a} />

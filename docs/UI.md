@@ -39,7 +39,8 @@ Token `nav`, `focus` (thanh menu trên, mục được làm nổi trên biểu �
 - Dark mode theo `prefers-color-scheme` (biến CSS đổi trong `@media (prefers-color-scheme: dark)`), có nút đổi tay lưu localStorage (`data-theme`).
 - Bo góc: thẻ `rounded-2xl` (16px), nút + input `rounded-xl` (12px), chip/badge `rounded-full`. Không trộn khác.
 - Bóng: chỉ `shadow-[0_1px_2px_rgb(15_27_51/0.06),0_8px_24px_-12px_rgb(31_95_214/0.18)]` cho thẻ nổi; còn lại dùng viền `--color-line`.
-- Cỡ chữ: tiêu đề trang `text-2xl md:text-3xl font-bold tracking-tight`, tiêu đề thẻ `text-lg font-semibold`, thân `text-base leading-relaxed`. Nội dung câu hỏi `text-[17px] leading-8` (dễ đọc công thức).
+- Cỡ chữ: chỉ dùng 12, 14, 16, 20, 24px (`text-xs`, `text-sm`, `text-base`, `text-xl`, `text-2xl`); phân cấp thêm bằng độ đậm và màu, không thêm cỡ lẻ. Ngoại lệ: nội dung câu hỏi `text-[17px] leading-8`, điểm lớn ở trang kết quả, màn chúc mừng, tờ in và báo cáo.
+- Mỗi vùng chỉ một nút xanh đậm. Nút lặp lại ở từng hàng dùng kiểu viền; xoá nằm trong hộp mở từ nút ba chấm hoặc hộp sửa.
 - **Không dùng em-dash (—) hay en-dash (–) trong bất kỳ chuỗi hiển thị nào.** Không emoji trong UI (dùng icon trong `components/icons.tsx`). Không eyebrow chữ hoa giãn cách trên mọi tiêu đề.
 
 ## 3. Bố cục
@@ -65,7 +66,7 @@ Token `nav`, `focus` (thanh menu trên, mục được làm nổi trên biểu �
 - `Page` (`components/layout.tsx`): dải **bên trái** chứa bộ lọc (`Slicer`, `PanelField`), thu nhỏ / mở rộng được và nhớ lựa chọn; tiêu đề, tab, nút hành động trên một dòng; phần còn lại là nội dung.
 - Danh sách dài: `Fit` đo khung rồi tự chia trang. Máy chủ chia trang thì dùng `useFitRows` để hỏi đúng số dòng.
 - Danh sách câu hỏi: xem **từng câu** bằng `NumberStrip` và `StepButtons`.
-- Nội dung quá dài (hình lớn, lời giải dài) chỉ cuộn trong thẻ của nó (`FILL_SCROLL`).
+- Nội dung quá dài (hình lớn, lời giải dài) chỉ cuộn trong thẻ của nó (`FILL_SCROLL`), cuối khung đặt `ScrollMore` để hiện nút mũi tên khi còn nội dung bên dưới.
 - Biểu đồ tự co theo chiều cao khung (`useSize`). Biến thể `short:` bớt chữ phụ khi màn hình cao dưới 640px.
 - Kiểm tra ở 1280x585, 1366x650, 1536x730, 1920x950 và 390x844.
 - Mọi danh sách có: skeleton khi tải (đúng hình dạng), trạng thái rỗng có hướng dẫn + nút hành động, lỗi hiển thị tại chỗ có nút "Thử lại".

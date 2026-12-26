@@ -32,7 +32,7 @@ export function Dialog({ open, onClose, title, children, footer, wide }: { open:
     >
       <div className="flex max-h-[92dvh] flex-col">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 max-sm:px-4 max-sm:py-2">
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 className="text-xl font-semibold">{title}</h2>
           <IconButton label={t('Đóng')} onClick={onClose}>
             <X size={20} aria-hidden />
           </IconButton>

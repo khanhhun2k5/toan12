@@ -56,12 +56,7 @@ export function Students() {
       <IconButton label={t('Đặt lại mật khẩu {0}', p.displayName)} className="!size-9 pointer-coarse:!size-11" onClick={() => setReset(p)}>
         <Key size={18} aria-hidden />
       </IconButton>
-      {/* Điện thoại hẹp: nút xoá nằm trong hộp Sửa thông tin */}
-      {fit && (
-        <IconButton label={t('Xoá {0}', p.displayName)} className="!size-9 pointer-coarse:!size-11 hover:!bg-bad-soft hover:text-bad" onClick={() => setRemoving(p)}>
-          <Trash size={18} aria-hidden />
-        </IconButton>
-      )}
+      {/* Nút xoá nằm trong hộp Sửa thông tin, tránh bấm nhầm */}
     </div>
   );
   const avatar = (p: Person) => (
@@ -166,7 +161,7 @@ export function Students() {
                         ) : (
                           <th className="w-40 font-medium">{t('Số điện thoại')}</th>
                         )}
-                        <th className={tab === 'student' ? 'w-60' : 'w-32'}>
+                        <th className={tab === 'student' ? 'w-52' : 'w-24'}>
                           <span className="sr-only">{t('Thao tác')}</span>
                         </th>
                       </tr>
@@ -191,7 +186,7 @@ export function Students() {
                                 <td>
                                   {last.length > 0 ? (
                                     <div className="flex items-center gap-2">
-                                      <span className="w-8 text-lg font-bold tnum">{fmtScore(last.reduce((s, x) => s + x, 0) / last.length, 1)}</span>
+                                      <span className="w-8 text-base font-bold tnum">{fmtScore(last.reduce((s, x) => s + x, 0) / last.length, 1)}</span>
                                       <Sparkline values={r!.scores} width={84} height={28} label={t('Điểm {0} bài gần nhất của {1}', r!.scores.length, p.displayName)} />
                                     </div>
                                   ) : (
@@ -201,7 +196,7 @@ export function Students() {
                                 <td className="truncate pr-3" title={r?.weakTopic ? t(r.weakTopic.topic) : undefined}>
                                   {r?.weakTopic ? (
                                     <>
-                                      {t(r.weakTopic.topic)} <span className="text-xs text-muted">{fmtPct(r.weakTopic.ratio)}</span>
+                                      {t(r.weakTopic.topic)} <span className="text-xs text-muted">{t('đạt {0}', fmtPct(r.weakTopic.ratio))}</span>
                                     </>
                                   ) : (
                                     <span className="text-muted">{t('Chưa có')}</span>
@@ -238,11 +233,11 @@ function Name({ p }: { p: Person }) {
     <div className="min-w-0 leading-tight">
       <div className="flex min-w-0 items-center gap-2">
         {p.role === 'student' ? (
-          <Link to={`/t/students/${p.id}`} title={p.displayName} className="truncate text-[15px] font-semibold hover:text-primary hover:underline phone:-my-3 phone:py-3">
+          <Link to={`/t/students/${p.id}`} title={p.displayName} className="truncate text-sm font-semibold hover:text-primary hover:underline phone:-my-3 phone:py-3">
             {p.displayName}
           </Link>
         ) : (
-          <span className="truncate text-[15px] font-semibold">{p.displayName}</span>
+          <span className="truncate text-sm font-semibold">{p.displayName}</span>
         )}
         {!p.active && <Chip tone="bad">{t('Đã khoá')}</Chip>}
       </div>

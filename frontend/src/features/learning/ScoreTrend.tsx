@@ -83,7 +83,7 @@ export function ScoreTrend({ attempts, trend, onOpen }: { attempts: LearningAtte
         {attempts.map((a, i) => (
           <circle key={a.id} cx={x(i)} cy={y(a.score10)} r={i === n - 1 ? 6.5 : dot} className="fill-primary" stroke="var(--surface)" strokeWidth={2} />
         ))}
-        <text x={x(n - 1)} y={y(last.score10) - 13} textAnchor="middle" className="fill-ink" fontSize={15} fontWeight={700} stroke="var(--surface)" strokeWidth={4} paintOrder="stroke">
+        <text x={x(n - 1)} y={y(last.score10) - 13} textAnchor="middle" className="fill-ink" fontSize={16} fontWeight={700} stroke="var(--surface)" strokeWidth={4} paintOrder="stroke">
           {fmtScore(last.score10, 1)}
         </text>
         <rect

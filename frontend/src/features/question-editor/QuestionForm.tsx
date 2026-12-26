@@ -168,7 +168,7 @@ export function QuestionForm({ form, meta }: { form: QuestionFormApi; meta?: boo
 
         {f.type === 'short' && (
           <Field label={t('Đáp án (tối đa 4 ký tự: số, dấu - và dấu ,)')} error={f.short && !isValidShortAnswer(f.short) ? t('Đáp án phải điền được vào 4 ô, ví dụ 12 hoặc -1,5.') : null}>
-            <TextInput value={f.short} onChange={(e) => set('short', e.target.value)} className="max-w-40 !text-lg font-bold" maxLength={8} inputMode="text" />
+            <TextInput value={f.short} onChange={(e) => set('short', e.target.value)} className="max-w-40 !text-base font-bold" maxLength={8} inputMode="text" />
           </Field>
         )}
 

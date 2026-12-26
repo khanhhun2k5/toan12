@@ -4,7 +4,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import {
+import { getLang,
   LEVEL_LABELS,
   TARGET_SCORE,
   averageScore,
@@ -299,7 +299,7 @@ function GapCard({ cur, gaps, focus, topic, onTopic, action }: { action?: ReactN
   const max = Math.max(0.01, ...rows.map((r) => r.lostPoints));
   return (
     <Card className={CELL}>
-      <SectionTitle icon={Target} info={t('Điểm mất là số điểm tối đa trừ số điểm đạt được, cộng qua các bài trong kỳ. Cột cuối là phần trăm điểm đạt được. Mục trên cùng là nơi ôn sẽ lấy lại nhiều điểm nhất.')} action={action}>
+      <SectionTitle icon={Target} info={t('Điểm mất là số điểm tối đa trừ số điểm đạt được, cộng qua các bài trong kỳ. Cột Đạt là phần trăm điểm đạt được. Mục trên cùng là nơi ôn sẽ lấy lại nhiều điểm nhất.')} action={action}>
         {topic ? t('Điểm mất theo dạng bài') : t('Điểm mất theo chủ đề')}
       </SectionTitle>
       {topic && (
@@ -314,8 +314,14 @@ function GapCard({ cur, gaps, focus, topic, onTopic, action }: { action?: ReactN
       {rows.length === 0 ? (
         <p className="py-6 text-center text-muted">{t('Chưa có câu nào trong kỳ này.')}</p>
       ) : (
-        <Fit items={rows} row={30} resetKey={topic ?? ''} unit={topic ? t('dạng bài') : t('chủ đề')}>
+        <Fit items={rows} row={26} head={20} resetKey={topic ?? ''} unit={topic ? t('dạng bài') : t('chủ đề')}>
           {(slice) => (
+            <>
+            <div className="flex h-5 items-center gap-2 px-1 text-xs text-muted" aria-hidden>
+              <span className="flex-1">{topic ? t('Dạng bài') : t('Chủ đề')}</span>
+              <span>{t('Điểm mất')}</span>
+              <span className="w-10 text-right">{t('Đạt')}</span>
+            </div>
             <ul>
               {slice.map((r) => {
                 const hot = topic ? r === rows[0] && r.lostPoints > 0 : r.label === focus?.label;
@@ -332,7 +338,7 @@ function GapCard({ cur, gaps, focus, topic, onTopic, action }: { action?: ReactN
                     <span className="w-10 shrink-0 text-right text-xs text-muted tnum">{fmtPct(r.ratio)}</span>
                   </>
                 );
-                const cls = 'flex h-[30px] w-full items-center gap-2 rounded-lg px-1 text-left text-[13px] pointer-coarse:h-11';
+                const cls = 'flex h-[26px] w-full items-center gap-2 rounded-lg px-1 text-left text-sm pointer-coarse:h-11';
                 return (
                   <li key={r.label} title={full}>
                     {topic ? (
@@ -346,6 +352,7 @@ function GapCard({ cur, gaps, focus, topic, onTopic, action }: { action?: ReactN
                 );
               })}
             </ul>
+            </>
           )}
         </Fit>
       )}
@@ -400,14 +407,14 @@ function SkillCard({ facts, topic, action }: { action?: ReactNode; facts: Learni
         {t('Dạng câu và mức độ')}{topic && <span className="sr-only">{t(', chủ đề {0}', t(topic))}</span>}
       </SectionTitle>
       <div className="relative fit:min-h-0 fit:flex-1">
-      <table className="w-full table-fixed border-separate border-spacing-0.5 text-center text-[13px] fit:absolute fit:inset-0 fit:h-full">
+      <table className="w-full table-fixed border-separate border-spacing-0.5 text-center text-sm fit:absolute fit:inset-0 fit:h-full">
         <thead>
           <tr>
-            <th className="w-20 short:w-16">
+            <th className="w-24 short:w-20">
               <span className="sr-only">{t('Dạng câu')}</span>
             </th>
             {([1, 2, 3, 4] as const).map((l) => (
-              <th key={l} scope="col" className="h-5 text-xs font-medium leading-tight text-muted short:text-[11px]">
+              <th key={l} scope="col" className="h-5 text-xs font-medium leading-tight text-muted">
                 {LEVEL_LABELS[l]}
               </th>
             ))}
@@ -435,7 +442,7 @@ function SkillCard({ facts, topic, action }: { action?: ReactNode; facts: Learni
                     ) : (
                       <>
                         <span className="block text-sm font-bold tnum">{fmtPct(c.ratio)}</span>
-                        <span className="mt-0.5 block text-[11px] short:hidden">{t('{0} câu', c.count)}</span>
+                        <span className="mt-0.5 block text-xs short:hidden">{getLang() === 'en' ? `${c.count} Qs` : t('{0} câu', c.count)}</span>
                       </>
                     )}
                   </td>

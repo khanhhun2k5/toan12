@@ -8,7 +8,7 @@ import { shiftMonth } from '../../lib/format';
 import { WarningCircle, X } from '../../components/icons';
 import { Button, ErrorState, Field, FormErrors, IconButton, Select, TextArea, TextInput, cx } from '../../components/ui';
 import { DatePicker, TimeSelect } from '../../components/DatePicker';
-import { FILL_SCROLL } from '../../components/layout';
+import { FILL_SCROLL, ScrollMore } from '../../components/layout';
 import { useToast } from '../../components/Toast';
 import { StarInput } from './SessionEditor';
 
@@ -140,6 +140,7 @@ export function SessionCreate({ value: f, onChange, onClose, onCreated, onOpen, 
         <Field label={t('Nhận xét gửi phụ huynh')} className="col-span-2">
           <TextArea rows={2} className="block field-sizing-content fit:!py-1.5" value={f.tutorNote} onChange={(e) => set('tutorNote', e.target.value)} />
         </Field>
+        <ScrollMore />
       </div>
       {errors && <FormErrors error={{ errors }} />}
       <div className="flex shrink-0 gap-2">

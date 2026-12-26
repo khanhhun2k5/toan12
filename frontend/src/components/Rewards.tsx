@@ -23,7 +23,7 @@ export function XpBar({ progress }: { progress: Pick<Progress, 'xp' | 'level' | 
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2">
-        <p className="text-lg font-semibold">
+        <p className="text-base font-semibold">
           {t('Cấp {0}', progress.level)}
         </p>
         <p className="text-sm text-muted tnum">{t('{0} XP, còn {1} XP lên cấp', progress.xp, progress.xpToNext)}</p>

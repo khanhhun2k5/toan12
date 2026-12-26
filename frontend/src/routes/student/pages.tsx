@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import { ChartLineUp, CheckCircle, Clock, Fire, Heart, House, ListChecks, Notebook, PlayCircle, Star } from '../../components/icons';
 import type { Assignment } from '@toan12/shared';
 import { api } from '../../lib/api';
-import { useNoScroll } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { dueText, firstName, fmtDate, fmtScore, greeting } from '../../lib/format';
 import { Async, Card, Chip, EmptyState, IconTile, LinkButton, ListSkeleton, SectionTitle, Stat, cx } from '../../components/ui';
@@ -30,18 +29,18 @@ function TodoCard({ a, roomy }: { a: Assignment; roomy?: boolean }) {
         <p className="truncate font-semibold" title={a.examTitle}>
           {a.examTitle}
         </p>
-        <p className={cx('flex items-center gap-1.5 text-[13px]', soon ? 'font-semibold text-warn' : a.status === 'overdue' ? 'text-bad' : 'text-muted')}>
+        <p className={cx('flex items-center gap-1.5 text-sm phone:text-xs', soon ? 'font-semibold text-warn' : a.status === 'overdue' ? 'text-bad' : 'text-muted')}>
           <Clock size={15} className="shrink-0" aria-hidden /> <span className="fit:truncate">{dueText(a.dueAt)}</span>
         </p>
         {roomy && note && (
-          <p className="text-[13px] text-muted fit:truncate" title={note}>
+          <p className="text-sm text-muted fit:truncate" title={note}>
             {note}
           </p>
         )}
       </div>
       <div className="flex shrink-0 items-center gap-2 phone:flex-col phone:items-end phone:gap-1">
         {/* Điện thoại: màu hạn nộp và chữ trên nút đã nói trạng thái */}
-        <span className={cx(!a.paused && a.status !== 'overdue' && 'hidden fit:inline-flex')}>{a.paused ? <Chip>{t('Tạm dừng')}</Chip> : <StatusChip status={a.status} />}</span>
+        <span className={cx(!a.paused && 'hidden fit:inline-flex')}>{a.paused ? <Chip>{t('Tạm dừng')}</Chip> : <StatusChip status={a.status} />}</span>
         <LinkButton small to={`/s/do/${a.id}`} variant="primary" aria-label={`${a.status === 'in_progress' ? t('Làm tiếp') : t('Làm bài')} ${a.examTitle}`}>
           <PlayCircle size={18} weight="fill" className="hidden fit:block" aria-hidden /> {a.status === 'in_progress' ? t('Làm tiếp') : t('Làm bài')}
         </LinkButton>
@@ -51,7 +50,6 @@ function TodoCard({ a, roomy }: { a: Assignment; roomy?: boolean }) {
 }
 
 export function StudentHome() {
-  const fit = useNoScroll();
   const { user } = useAuth();
   const id = user!.id;
   const as = useMine();
@@ -64,27 +62,16 @@ export function StudentHome() {
     <Page
       icon={House}
       title={`${greeting()}, ${firstName(user!.displayName)}`}
-      // Điện thoại đã có hai mục này ở thanh dưới
-      actions={fit && (
-        <>
-          <LinkButton small to="/s/stats">
-            <ChartLineUp size={18} aria-hidden />{t(' Kết quả học tập')}
-          </LinkButton>
-          <LinkButton small to="/s/assignments">
-            <ListChecks size={18} aria-hidden />{t(' Tất cả bài tập')}
-          </LinkButton>
-        </>
-      )}
     >
-      <div className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat icon={ListChecks} label={t('Bài cần làm')} value={as.data ? todo.length : '...'} hint={as.data && !todo.length ? t('Em đã làm hết bài rồi') : todo[0]?.dueAt ? dueText(todo[0].dueAt) : undefined} />
+      {/* Điện thoại: bài cần làm lên trước, số liệu xuống sau */}
+      <div className="grid shrink-0 grid-cols-2 gap-3 phone:order-2 phone:[&>:last-child]:col-span-2 fit:grid-cols-3">
         <Stat icon={CheckCircle} label={t('Điểm bài gần nhất')} value={last ? fmtScore(last.score10) : t('Chưa có')} unit={last ? '/10' : undefined} hint={last ? t('Nộp ngày {0}', fmtDate(last.submittedAt)) : undefined} />
         <Stat icon={Fire} label={t('Chuỗi nộp đúng hạn')} value={p?.streak ?? '...'} unit={t(' bài')} hint={p && !p.streak ? t('Nộp đúng hạn để bắt đầu chuỗi') : undefined} />
         <Stat icon={Star} label={t('Cấp độ')} value={p?.level ?? '...'} hint={p ? t('{0} XP, còn {1} XP lên cấp', p.xp, p.xpToNext) : undefined} />
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,1fr)_360px]">
-        <Card className="flex min-w-0 flex-col fit:min-h-0">
-          <SectionTitle icon={ListChecks}>{t('Bài cần làm')}</SectionTitle>
+      <div className="gap-3 phone:contents fit:grid fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,1fr)_360px]">
+        <Card className="flex min-w-0 flex-col phone:order-1 fit:min-h-0">
+          <SectionTitle icon={ListChecks}>{todo.length ? t('Bài cần làm ({0})', todo.length) : t('Bài cần làm')}</SectionTitle>
           <Async
             q={as}
             skeleton={<ListSkeleton rows={2} className="h-16" />}
@@ -104,7 +91,7 @@ export function StudentHome() {
             )}
           </Async>
         </Card>
-        <div className="flex min-w-0 flex-col gap-3 fit:min-h-0">
+        <div className="flex min-w-0 flex-col gap-3 phone:order-3 fit:min-h-0">
           <Async q={pr} skeleton={<ListSkeleton rows={2} className="h-32" />}>
             {(d) => (
               <>

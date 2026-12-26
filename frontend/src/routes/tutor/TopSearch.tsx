@@ -175,10 +175,10 @@ export function TopSearch({ pages }: { pages: NavItem[] }) {
             setOpen(true);
           }}
           onKeyDown={keys}
-          className="h-9 w-full rounded-lg border border-white/20 bg-nav-active/70 pl-9 pr-9 text-[15px] text-nav-ink transition placeholder:text-nav-muted focus-visible:border-white focus-visible:outline-white pointer-coarse:h-11 pointer-coarse:text-base"
+          className="h-9 w-full rounded-lg border border-white/20 bg-nav-active/70 pl-9 pr-9 text-sm text-nav-ink transition placeholder:text-nav-muted focus-visible:border-white focus-visible:outline-white pointer-coarse:h-11 pointer-coarse:text-base"
         />
         <span className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center text-nav-muted">
-          {on && busy ? <CircleNotch size={16} className="mr-2 animate-spin" aria-hidden /> : !text && !wide && <kbd className="mr-1.5 rounded border border-white/25 px-1.5 font-sans text-[11px]">Ctrl K</kbd>}
+          {on && busy ? <CircleNotch size={16} className="mr-2 animate-spin" aria-hidden /> : !text && !wide && <kbd className="mr-1.5 rounded border border-white/25 px-1.5 font-sans text-xs">Ctrl K</kbd>}
         </span>
       </div>
       {wide && (

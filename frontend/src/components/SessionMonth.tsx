@@ -66,7 +66,7 @@ export function SessionMonth({ month, sessions, showStudent, editor, empty, stat
   const dayTabs = sameDay.length > 1 && (
     <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('Các buổi trong ngày')}>
       {sameDay.map((s) => (
-        <button key={s.id} type="button" aria-pressed={s.id === cur?.id} title={s.studentName} onClick={() => setPicked({ date: s.date, id: s.id })} className={cx('inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 pointer-coarse:min-h-11 text-[13px] font-medium', s.id === cur?.id ? 'border-primary bg-primary-soft text-primary' : 'border-control hover:bg-primary-soft')}>
+        <button key={s.id} type="button" aria-pressed={s.id === cur?.id} title={s.studentName} onClick={() => setPicked({ date: s.date, id: s.id })} className={cx('inline-flex min-h-8 items-center gap-1.5 rounded-lg border px-2.5 pointer-coarse:min-h-11 text-sm font-medium', s.id === cur?.id ? 'border-primary bg-primary-soft text-primary' : 'border-control hover:bg-primary-soft')}>
           <Dot color={colorOf(s.studentId)} />
           {showStudent ? firstName(s.studentName) : t(s.topic)} {s.startTime}
         </button>
@@ -98,7 +98,7 @@ export function SessionMonth({ month, sessions, showStudent, editor, empty, stat
                     {showStudent && <Dot color={colorOf(s.studentId)} />}
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{showStudent ? s.studentName : t(s.topic || 'Buổi học')}</p>
-                      <p className="text-[13px] text-muted tnum">{[s.startTime, t('{0} phút', s.durationMin)].filter(Boolean).join(', ')}</p>
+                      <p className="text-sm text-muted tnum">{[s.startTime, t('{0} phút', s.durationMin)].filter(Boolean).join(', ')}</p>
                     </div>
                     {s.status === 'cancelled' ? <Chip tone="bad">{t('Đã huỷ')}</Chip> : <Stars value={s.rating} />}
                   </div>
@@ -222,12 +222,12 @@ function MonthGrid({ weeks, sorted, plan, state, at, curId, today, showStudent, 
                   aria-label={`${fmtDayLong(d)}, ${list.length ? t('{0} buổi học: {1}', list.length, list.map((s) => (showStudent ? s.studentName : s.topic)).join(', ')) : st === 'missing' ? t('chưa ghi buổi học') : st === 'planned' ? t('lịch dạy') : t('không có buổi học')}`}
                   onClick={(e: MouseEvent<HTMLElement>) => onPick(d, (e.target as HTMLElement).closest<HTMLElement>('[data-id]')?.dataset.id)}
                   className={cx(
-                    'flex min-h-0 min-w-0 items-start gap-1 overflow-hidden p-1 text-left text-[13px] -outline-offset-2 transition-colors',
+                    'flex min-h-0 min-w-0 items-start gap-1 overflow-hidden p-1 text-left text-sm -outline-offset-2 transition-colors',
                     edge,
                     at === d ? 'bg-primary-soft inset-ring-2 inset-ring-primary' : 'enabled:hover:bg-primary-soft/60',
                   )}
                 >
-                  <span className={cx('inline-flex size-6 shrink-0 items-center justify-center rounded-full text-[13px] tnum', d === today ? 'bg-primary font-bold text-on-primary' : list.length || st ? 'font-semibold' : 'text-muted')}>{Number(d.slice(8))}</span>
+                  <span className={cx('inline-flex size-6 shrink-0 items-center justify-center rounded-full text-sm tnum', d === today ? 'bg-primary font-bold text-on-primary' : list.length || st ? 'font-semibold' : 'text-muted')}>{Number(d.slice(8))}</span>
                   <span className="grid min-w-0 flex-1 content-start gap-0.5">
                     {list.slice(0, fits).map((s) => (
                       <Entry key={s.id} s={s} two={two} wide={wide} on={at === d && curId === s.id} name={showStudent ? firstName(s.studentName) : t(s.topic || 'Buổi học')} color={colorOf(s.studentId)} sub={showStudent ? t(s.topic) : ''} />
@@ -254,7 +254,7 @@ function PhoneGrid({ weeks, sorted, plan, state, at, today, colorOf, onPick }: {
   const fixed = new Set(plan?.days.map((d) => d.day));
   return (
     <Card className="!p-2">
-      <div className="grid grid-cols-7 pb-1 text-center text-[13px]" aria-hidden>
+      <div className="grid grid-cols-7 pb-1 text-center text-sm" aria-hidden>
         {WEEKDAYS_SHORT.map((d, i) => (
           <span key={d} className={fixed.has(i + 1) ? 'font-bold text-primary' : 'font-medium text-muted'}>
             {d}

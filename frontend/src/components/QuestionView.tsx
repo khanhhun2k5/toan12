@@ -37,7 +37,7 @@ export function QuestionView({ q, index, answer, size = 'normal', hideMeta, hide
     <div>
       {(index !== undefined || !hideMeta) && (
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          {index !== undefined && <span className={cx('font-bold text-primary', large ? 'text-2xl' : 'text-lg')}>{t('Câu {0}', index)}</span>}
+          {index !== undefined && <span className={cx('font-bold text-primary', large ? 'text-2xl' : 'text-base')}>{t('Câu {0}', index)}</span>}
           {!hideMeta && (
             <>
               <TypeChip type={q.type} />

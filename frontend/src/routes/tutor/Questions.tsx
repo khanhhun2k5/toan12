@@ -9,7 +9,7 @@ import { api } from '../../lib/api';
 import { useDebounced, useNoScroll, useParamState } from '../../lib/hooks';
 import { Async, Button, Card, Chip, EmptyState, IconButton, LinkButton, ListSkeleton, Select, TextInput, cx } from '../../components/ui';
 import { ConfirmDialog } from '../../components/Dialog';
-import { FILL_SCROLL, Page, Pager, PanelField, Slicer, useFitRows } from '../../components/layout';
+import { FILL_SCROLL, Page, Pager, PanelField, ScrollMore, Slicer, useFitRows } from '../../components/layout';
 import { QuestionView, TYPE_SHORT, TypeChip } from '../../components/QuestionView';
 import { MathText } from '../../components/MathText';
 import { useToast } from '../../components/Toast';
@@ -274,12 +274,12 @@ export function Questions() {
                           <Card raised={false} className={cx('flex gap-3 !p-3', picked.has(q.id) && 'border-primary')}>
                             {box}
                             <div className="min-w-0 flex-1">
-                              <p className="truncate text-[13px] text-muted">
+                              <p className="truncate text-sm text-muted">
                                 <b className="font-semibold text-primary">{q.position ? t('Câu {0}, {1}', q.position, TYPE_SHORT[q.type].toLowerCase()) : TYPE_SHORT[q.type]}</b>, {[LEVEL_LABELS[q.level], t(q.subtopic || q.topic)].filter(Boolean).join(', ')}
                               </p>
                               <MathText source={q.content} figures={q.figures} clamp={2} lazy />
                               <div className="flex items-center justify-between gap-2">
-                                <span className={cx('text-[13px]', q.usedIn?.length ? 'text-muted' : 'text-good')}>{q.usedIn?.length ? t('Đã dùng trong {0} đề', q.usedIn.length) : t('Chưa dùng')}</span>
+                                <span className={cx('text-sm', q.usedIn?.length ? 'text-muted' : 'text-good')}>{q.usedIn?.length ? t('Đã dùng trong {0} đề', q.usedIn.length) : t('Chưa dùng')}</span>
                                 <span className="-mb-1.5 -mr-1.5 flex">
                                   <Link to={`/t/questions/${q.id}`} aria-label={t('Sửa câu hỏi')} className="inline-flex size-11 items-center justify-center rounded-xl text-primary">
                                     <PencilSimple size={18} aria-hidden />
@@ -302,7 +302,7 @@ export function Questions() {
                             <b className="font-semibold text-primary">{q.position ? t('Câu {0}, {1}', q.position, TYPE_SHORT[q.type].toLowerCase()) : TYPE_SHORT[q.type]}</b>, {[LEVEL_LABELS[q.level], t(q.topic), t(q.subtopic)].filter(Boolean).join(', ')}
                           </p>
                           <div className="h-7 overflow-hidden" inert>
-                            <MathText source={q.content} figures={q.figures} clamp={2} lazy className="!text-[15px] !leading-7" />
+                            <MathText source={q.content} figures={q.figures} clamp={2} lazy className="!text-base !leading-7" />
                           </div>
                         </div>
                         <button type="button" className="absolute inset-0 rounded-lg" aria-current={on ? 'true' : undefined} aria-label={t('Xem câu {0}, {1}', TYPE_SHORT[q.type].toLowerCase(), t(q.subtopic || q.topic || 'chưa phân loại'))} onClick={() => setOpen(q.id)} />
@@ -329,6 +329,7 @@ export function Questions() {
                   <MathText source={shown.solution} figures={shown.figures} />
                 </div>
               )}
+              <ScrollMore />
             </div>
             <UsageLine usedIn={shown.usedIn} />
           </Card>

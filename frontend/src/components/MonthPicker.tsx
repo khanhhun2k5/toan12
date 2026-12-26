@@ -42,7 +42,7 @@ export function MonthTiles({ month, onChange, mark }: { month: string; onChange:
               aria-label={monthLabel(m) + (k ? `, ${k.text}` : '')}
               title={k?.text}
               onClick={() => onChange(m)}
-              className={cx('flex h-11 flex-col items-center justify-center gap-0.5 rounded-lg border text-[13px] font-medium leading-none transition', m === month ? 'border-primary bg-primary-soft text-primary' : 'border-line hover:border-control hover:bg-primary-soft', m > now && m !== month && 'text-muted', m === now && 'font-bold')}
+              className={cx('flex h-11 flex-col items-center justify-center gap-0.5 rounded-lg border text-sm font-medium leading-none transition', m === month ? 'border-primary bg-primary-soft text-primary' : 'border-line hover:border-control hover:bg-primary-soft', m > now && m !== month && 'text-muted', m === now && 'font-bold')}
             >
               {monthShort(i + 1)}
               <span className="flex h-3.5 items-center">{k?.icon}</span>
