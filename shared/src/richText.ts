@@ -1,5 +1,5 @@
 // Chuyển qua lại giữa LaTeX và mô hình phẳng cho trình soạn trực quan (chữ, công thức, hình).
-// Nguyên tắc: thứ gì không hiểu thì giữ NGUYÊN VĂN (node "raw"), không bao giờ làm mất nội dung của thầy/cô.
+// Nguyên tắc: thứ gì không hiểu thì giữ NGUYÊN VĂN (node "raw"), không bao giờ làm mất nội dung của gia sư.
 import { TIKZ_RE, findClose, readGroup } from './latex';
 
 export interface Marks {

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Question, QuestionInput } from '@toan12/shared';
-import { PencilSimpleLine, Tag } from '../../components/icons';
+import { PencilSimpleLine } from '../../components/icons';
 import { api } from '../../lib/api';
 import { useUnsavedGuard } from '../../lib/unsaved';
 import { Async, Button, Card, FormErrors, PageSkeleton } from '../../components/ui';
@@ -74,14 +74,18 @@ function Editor({ question }: { question?: Question }) {
           </Button>
         </>
       }
-      panel={{ title: t('Phân loại'), icon: Tag, open: true, children: <QuestionMeta form={form} /> }}
     >
       {errors && <FormErrors error={{ errors }} />}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <Card className="flex min-w-0 flex-col fit:min-h-0">
           <QuestionForm form={form} />
         </Card>
-        <QuestionPreview form={form} />
+        <div className="flex min-w-0 flex-col gap-3 fit:min-h-0">
+          <Card className="grid shrink-0 grid-cols-2 gap-2.5">
+            <QuestionMeta form={form} />
+          </Card>
+          <QuestionPreview form={form} />
+        </div>
       </div>
       <ConfirmDialog
         open={warnFigs}
@@ -91,7 +95,7 @@ function Editor({ question }: { question?: Question }) {
         title={t('Còn hình chưa render')}
         confirmLabel={t('Vẫn lưu')}
         cancelLabel={t('Quay lại sửa')}
-        message={t('Có {0} hình TikZ chưa được render. Học sinh sẽ chỉ thấy khung "Hình chưa được render". Thầy/cô có muốn lưu luôn không?', form.missingFigures)}
+        message={t('Có {0} hình TikZ chưa được render. Học sinh sẽ chỉ thấy khung "Hình chưa được render". Gia sư có muốn lưu luôn không?', form.missingFigures)}
       />
       {guard.dialog}
     </Page>

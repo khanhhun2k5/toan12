@@ -13,7 +13,7 @@ const MAX_CHARS = 700_000; // cùng giới hạn với máy chủ
 /** Thu nhỏ và nén: PNG giữ nét vuông của mã; ảnh chụp quá nặng thì chuyển sang JPEG. */
 async function readQr(file: File): Promise<string> {
   const bmp = await createImageBitmap(file).catch(() => {
-    throw new Error(t('Không đọc được ảnh này. Thầy/cô chọn ảnh PNG, JPG hoặc WebP.'));
+    throw new Error(t('Không đọc được ảnh này. Gia sư chọn ảnh PNG, JPG hoặc WebP.'));
   });
   const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
   const canvas = document.createElement('canvas');
@@ -26,7 +26,7 @@ async function readQr(file: File): Promise<string> {
   g.drawImage(bmp, 0, 0, canvas.width, canvas.height);
   bmp.close();
   for (const url of [canvas.toDataURL('image/png'), canvas.toDataURL('image/jpeg', 0.9), canvas.toDataURL('image/jpeg', 0.7)]) if (url.length <= MAX_CHARS) return url;
-  throw new Error(t('Ảnh quá nặng. Thầy/cô cắt gọn quanh mã QR rồi tải lại.'));
+  throw new Error(t('Ảnh quá nặng. Gia sư cắt gọn quanh mã QR rồi tải lại.'));
 }
 
 export function PaymentQrForm() {

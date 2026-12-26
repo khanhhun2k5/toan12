@@ -18,7 +18,7 @@ const TODO = new Set(['pending', 'in_progress', 'overdue']);
 const useMine = () => useQuery({ queryKey: ['assignments', {}], queryFn: () => api.assignments.list() });
 const byDue = (x: Assignment, y: Assignment) => (x.dueAt ? Date.parse(x.dueAt) : Infinity) - (y.dueAt ? Date.parse(y.dueAt) : Infinity);
 
-/** roomy: có thêm dòng lời nhắn của thầy/cô (trang chủ) */
+/** roomy: có thêm dòng lời nhắn của gia sư (trang chủ) */
 function TodoCard({ a, roomy }: { a: Assignment; roomy?: boolean }) {
   const ms = a.dueAt ? Date.parse(a.dueAt) - Date.now() : null;
   const soon = ms !== null && ms > 0 && ms < 24 * 3600 * 1000;
@@ -89,7 +89,7 @@ export function StudentHome() {
             q={as}
             skeleton={<ListSkeleton rows={2} className="h-16" />}
             isEmpty={() => !todo.length}
-            empty={<EmptyState icon={<CheckCircle size={34} aria-hidden />} title={t('Em đã làm hết bài rồi')} hint={t('Khi thầy/cô giao bài mới, bài sẽ hiện ở đây.')} />}
+            empty={<EmptyState icon={<CheckCircle size={34} aria-hidden />} title={t('Em đã làm hết bài rồi')} hint={t('Khi gia sư giao bài mới, bài sẽ hiện ở đây.')} />}
           >
             {() => (
               <Fit items={todo} row={76} gap={8} mobile={6} unit={t('bài')}>
@@ -110,7 +110,7 @@ export function StudentHome() {
               <>
                 <AchievementCard progress={d} compact className="shrink-0" />
                 <Card className="flex min-w-0 flex-col fit:min-h-0 fit:flex-1">
-                  <SectionTitle icon={Heart}>{t('Lời khen của thầy/cô')}</SectionTitle>
+                  <SectionTitle icon={Heart}>{t('Lời khen của gia sư')}</SectionTitle>
                   <PraiseList praises={d.praises} />
                 </Card>
               </>
@@ -127,7 +127,7 @@ export function Assignments() {
   const f = useAssignmentFilters();
   return (
     <Page icon={ListChecks} title={t('Bài tập')} panel={{ active: f.active, onClear: f.clear, children: <AssignmentFilters list={q.data?.assignments ?? []} /> }}>
-      <Async q={q} skeleton={<ListSkeleton rows={5} className="h-14" />} isEmpty={(d) => d.assignments.length === 0} empty={<EmptyState title={t('Chưa có bài nào')} hint={t('Khi thầy/cô giao bài, bài sẽ hiện ở đây.')} />}>
+      <Async q={q} skeleton={<ListSkeleton rows={5} className="h-14" />} isEmpty={(d) => d.assignments.length === 0} empty={<EmptyState title={t('Chưa có bài nào')} hint={t('Khi gia sư giao bài, bài sẽ hiện ở đây.')} />}>
         {(d) => {
           const list = f.apply(d.assignments);
           if (!list.length) return <EmptyState title={t('Không có bài nào khớp bộ lọc')} hint={t('Chọn trạng thái hoặc loại bài khác.')} />;

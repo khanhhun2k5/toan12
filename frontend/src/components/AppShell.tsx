@@ -1,6 +1,6 @@
 // Khung chung: thanh menu nằm ngang ở trên (máy tính), thanh dưới (điện thoại). Bộ lọc của từng trang nằm ở dải trái (components/layout.tsx).
 import { t } from '@toan12/shared';
-import { Suspense, useEffect, useRef, useState, type ComponentType } from 'react';
+import { Suspense, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { CaretDown, DotsThreeCircle, GraduationCap, Moon, SignOut, Sun, type IconProps } from './icons';
@@ -106,7 +106,7 @@ function TopGroup({ group }: { group: NavItem }) {
   );
 }
 
-export function AppShell({ nav, roleLabel }: { nav: NavItem[]; roleLabel: string }) {
+export function AppShell({ nav, roleLabel, search }: { nav: NavItem[]; roleLabel: string; /** Ô tìm kiếm trên thanh tiêu đề (chỉ gia sư) */ search?: ReactNode }) {
   const { user, logout } = useAuth();
   const { dark, toggle } = useTheme();
   const navigate = useNavigate();
@@ -184,12 +184,13 @@ export function AppShell({ nav, roleLabel }: { nav: NavItem[]; roleLabel: string
           {nav.filter((n) => !n.utility).map((n) => (n.items ? <TopGroup key={n.to} group={n} /> : top(n)))}
         </nav>
         <div className="ml-auto flex min-w-0 items-center gap-1">
-          <span className="hidden whitespace-nowrap px-2 text-sm text-nav-muted min-[1500px]:block">{fmtDayLong(new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10))}</span>
+          {search}
+          <span className="hidden whitespace-nowrap px-2 text-sm text-nav-muted min-[1700px]:block">{fmtDayLong(new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10))}</span>
           <span className="flex min-w-0 items-center gap-2 px-1" title={`${user?.displayName ?? ''}, ${roleLabel}`}>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-reward text-sm font-bold text-[#14264f]" aria-hidden>
               {firstName(user?.displayName ?? '').charAt(0).toUpperCase()}
             </span>
-            <span className={"max-w-36 truncate text-sm font-medium"}>{user?.displayName}</span>
+            <span className={cx('max-w-36 truncate text-sm font-medium', !!search && 'max-sm:hidden')}>{user?.displayName}</span>
           </span>
           {nav.filter((n) => n.utility).map((n) => (
             <NavLink key={n.to} to={n.to} aria-label={n.label} title={n.label} className={({ isActive }) => cx(TOP_BUTTON, '!hidden lg:!inline-flex', isActive && 'bg-nav-active !text-nav-ink')}>

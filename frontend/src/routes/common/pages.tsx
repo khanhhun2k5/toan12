@@ -49,18 +49,23 @@ export function LoginPage() {
   };
 
   return (
-    <AuthLayout title={t('Đăng nhập')} subtitle={t('Dành cho gia sư, học sinh và phụ huynh.')}>
+    <AuthLayout
+      title={t('Đăng nhập')}
+      subtitle={t('Dành cho gia sư, học sinh và phụ huynh.')}
+      footer={
+        <>
+          <b className="font-semibold text-ink">{t('Quên mật khẩu hoặc chưa có tài khoản?')}</b>{t(' Nhắn gia sư để được cấp tài khoản hoặc đặt lại mật khẩu.')}
+        </>
+      }
+    >
       <form onSubmit={submit} className="grid grid-cols-1 gap-4">
-        <AuthInput label={t('Tên đăng nhập')} icon={User} value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus required />
-        <AuthInput ref={passwordRef} label={t('Mật khẩu')} icon={Lock} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+        <AuthInput label={t('Tên đăng nhập')} icon={User} name="username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next" autoFocus required />
+        <AuthInput ref={passwordRef} label={t('Mật khẩu')} icon={Lock} type="password" name="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" enterKeyHint="go" required />
         <FormErrors error={error} />
         <Button type="submit" loading={busy}>
           {t('Đăng nhập')}
         </Button>
       </form>
-      <p className="mt-6 border-t border-line pt-4 text-sm leading-relaxed text-muted">
-        <b className="font-semibold text-ink">{t('Quên mật khẩu hoặc chưa có tài khoản?')}</b>{t(' Nhắn thầy/cô để được cấp tài khoản hoặc đặt lại mật khẩu.')}
-      </p>
     </AuthLayout>
   );
 }
@@ -96,7 +101,7 @@ export function SetupPage() {
   };
 
   return (
-    <AuthLayout title={t('Thiết lập lần đầu')} subtitle={t('Tạo tài khoản gia sư. Mã thiết lập do người cài đặt cung cấp.')}>
+    <AuthLayout wide title={t('Thiết lập lần đầu')} subtitle={t('Tạo tài khoản gia sư. Mã thiết lập do người cài đặt cung cấp.')}>
       <form onSubmit={submit} className="grid grid-cols-1 gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <AuthInput label={t('Mã thiết lập')} icon={Key} value={f.token} onChange={set('token')} autoComplete="off" required />

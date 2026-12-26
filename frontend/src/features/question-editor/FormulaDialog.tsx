@@ -98,7 +98,7 @@ export function FormulaDialog({ value, isNew, onClose, onSave, onDelete }: { val
 function Inner({ value, isNew, onClose, onSave, onDelete }: { value: FormulaValue; isNew: boolean; onClose: () => void; onSave: (v: FormulaValue) => void; onDelete: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const field = useRef<MathfieldElement | null>(null);
-  // Chưa sửa gì thì tex giữ đúng mã gốc, không để MathLive viết lại công thức của thầy/cô
+  // Chưa sửa gì thì tex giữ đúng mã gốc, không để MathLive viết lại công thức của gia sư
   const [tex, setTex] = useState(value.tex);
   const [display, setDisplay] = useState(value.display);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -217,7 +217,7 @@ function Inner({ value, isNew, onClose, onSave, onDelete }: { value: FormulaValu
       <div className="rounded-xl bg-bg p-3">
         <p className="mb-1 text-sm font-medium text-muted">{t('Học sinh sẽ thấy')}</p>
         {html === null ? (
-          <p role="alert" className="text-sm text-bad">{t('Công thức chưa hoàn chỉnh, thầy/cô kiểm tra lại ô còn trống hoặc dấu ngoặc.')}</p>
+          <p role="alert" className="text-sm text-bad">{t('Công thức chưa hoàn chỉnh, gia sư kiểm tra lại ô còn trống hoặc dấu ngoặc.')}</p>
         ) : html ? (
           <div className="math-content overflow-x-auto text-lg" dangerouslySetInnerHTML={{ __html: html }} />
         ) : (

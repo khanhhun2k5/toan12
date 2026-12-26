@@ -8,7 +8,7 @@
 
 <p align="center">
   A tutoring website for Vietnamese grade 12 maths: one tutor, their students and the parents.<br>
-  Write exams in LaTeX, mark them automatically, and track results and fees in one place.
+  Create exams, mark them automatically, and track results and fees in one place.
 </p>
 
 <p align="center">
@@ -36,15 +36,16 @@
 |---|---|---|
 | LaTeX question bank, TikZ figures, import from `ex_test` | Scroll the whole exam or view one question at a time, with autosave and optional pausing | Their child's results |
 | Quick exam: generate new questions or use the bank, swap any question, assign | Score, answers and solutions right after submitting | Assigned and overdue work |
-| Present in class; print to A4 or PDF with a choice of text and maths fonts | See which topic loses the most points | Schedule and comments for each session |
-| Weekly schedule, session log with worksheets | XP, 149 achievements and praise from the tutor | Monthly fees |
-| 12-month fee overview, monthly report with a payment QR code | | Print their child's exams |
+| Present in class; print to A4 or PDF with 6 text fonts and 5 maths fonts to choose from | See which topic loses the most points | Schedule and comments for each session |
+| Weekly schedule; add and edit sessions right beside the calendar, with worksheets | XP, 149 achievements and praise from the tutor | Monthly fees |
+| 12-month fee overview; monthly parent report (image or PDF) with a payment QR code and a choice of fonts | | Print their child's exams |
+| Search students, exams, assignments, sessions and questions from the title bar (Ctrl K) | | |
 
 **Three question types, marked automatically:** multiple choice, true/false, and four-box short answer, as in the Vietnamese graduation exam.
 
 **Exam monitoring:** the tutor sees when a student switches tabs, opens another app or copies the exam.
 
-**Free question generator, no AI needed:** 26 topics from grades 10 to 12 and extension units, 179 question templates. Numbers are random; answers and solutions are computed by formula. One button builds a 22-question mock exam.
+**Free question generator, no AI needed:** 28 topics from grades 10 to 12 and extension units, 104 problem types, 179 question templates. Numbers are random; answers and solutions are computed by formula. One button builds a 22-question mock exam.
 
 **AI question generation (optional):** uses Google Gemini. The tutor always reviews questions before saving.
 
@@ -52,7 +53,7 @@
 
 **Two languages:** the interface is in Vietnamese and English; switch with the EN/VI button at the top. Question content stays in Vietnamese.
 
-**Fits one screen:** on a computer most pages need no scrolling, except when taking or reviewing an exam. Phones have their own layout. Light and dark themes are included.
+**Fits one screen:** on a computer most pages need no scrolling, except when taking or reviewing an exam and in the parent report. Phones have their own layout. Light and dark themes are included.
 
 ## Screenshots
 
@@ -66,7 +67,7 @@ All names and figures are sample data.
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 22 or later.
+You need [Node.js](https://nodejs.org) 22.12 or later.
 
 ```bash
 git clone https://github.com/khanhhun2k5/toan12.git
@@ -128,14 +129,14 @@ toan12/
 ├─ backend/      Worker (Hono), D1 migrations
 ├─ shared/       Marking rules, result analysis, LaTeX parsing, translations; used on both sides
 ├─ exams/        Ready-made exams
-├─ scripts/      Demo, exam loading
+├─ scripts/      Demo, exam loading, print font preparation
 ├─ docs/         Documentation
 └─ graphify-out/ Knowledge graph of the source code
 ```
 
 **Translations:** the Vietnamese sentence in the code is the key, for example `t('Lưu đề')`. English lives in [`shared/src/locales/en.ts`](shared/src/locales/en.ts), and a test fails if any sentence has no translation.
 
-**Security:** passwords are hashed with PBKDF2-SHA256 (100,000 iterations), sessions use an HttpOnly cookie, and there is CSRF protection and a temporary lock after repeated failed logins. Answers are not sent to the browser while a student is taking an exam.
+**Security:** passwords are hashed with PBKDF2-SHA256 (100,000 iterations), sessions use an HttpOnly cookie, and there is CSRF protection and a 15-minute lock after 5 failed logins. Answers are not sent to the browser while a student is taking an exam.
 
 ## Deployment
 
@@ -170,8 +171,8 @@ These documents are in Vietnamese.
 
 ## Open source used
 
-[React](https://github.com/react/react), [Vite](https://github.com/vitejs/vite), [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss), [Hono](https://github.com/honojs/hono), [TanStack Query](https://github.com/TanStack/query), [KaTeX](https://github.com/KaTeX/KaTeX), [Temml](https://github.com/ronkok/Temml), [MathLive](https://github.com/arnog/mathlive), [Tabler Icons](https://github.com/tabler/tabler-icons), [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro). The login page layout is based on [shadcn/ui](https://github.com/shadcn-ui/ui).
+[React](https://github.com/react/react), [Vite](https://github.com/vitejs/vite), [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss), [Hono](https://github.com/honojs/hono), [TanStack Query](https://github.com/TanStack/query), [KaTeX](https://github.com/KaTeX/KaTeX), [Temml](https://github.com/ronkok/Temml), [MathLive](https://github.com/arnog/mathlive), [Tabler Icons](https://github.com/tabler/tabler-icons), [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro), [STIX Two](https://github.com/stipub/stixfonts). The login page takes its presentation from Stripe and [Dub](https://github.com/dubinc/dub).
 
 ## License
 
-Released under the [MIT license](LICENSE): free to use, change and share, including commercially, as long as the copyright notice is kept. The fonts for printed exams have [their own licenses](frontend/src/assets/print-fonts/README.md).
+Released under the [MIT license](LICENSE): free to use, change and share, including commercially, as long as the copyright notice is kept. The print fonts have [their own licenses](frontend/src/assets/print-fonts/README.md).

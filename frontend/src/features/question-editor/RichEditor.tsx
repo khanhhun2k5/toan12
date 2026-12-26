@@ -195,7 +195,7 @@ export function RichEditor({ value, onChange, label, figures, placeholder, compa
   };
 
   // Khi hộp thoại modal còn mở, trình duyệt từ chối focus vào ô soạn. Việc cần làm sau khi đóng được
-  // giữ lại đây và chạy ngay sau khi hộp thoại đã biến mất, để thầy/cô gõ tiếp không mất ký tự nào.
+  // giữ lại đây và chạy ngay sau khi hộp thoại đã biến mất, để gia sư gõ tiếp không mất ký tự nào.
   const afterClose = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (formula || source) return;

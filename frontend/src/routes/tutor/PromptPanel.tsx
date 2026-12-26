@@ -1,4 +1,4 @@
-// Khung "Prompt mẫu" trong trang Nhập: soạn câu prompt để thầy/cô dán vào AI bên ngoài, rồi dán mã LaTeX nhận được vào ô bên trái.
+// Khung "Prompt mẫu" trong trang Nhập: soạn câu prompt để gia sư dán vào AI bên ngoài, rồi dán mã LaTeX nhận được vào ô bên trái.
 import { useId, useState } from 'react';
 import { LEVEL_LABELS, t, type Level, type QuestionType } from '@toan12/shared';
 import { GRADES, subtopicsOf } from '@toan12/shared/generator';
@@ -80,7 +80,7 @@ export function PromptPanel({ initialKind }: { initialKind: 'exam' | 'question' 
           {copied ? <CheckCircle size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
           {copied ? t('Đã sao chép') : t('Sao chép prompt')}
         </Button>
-        <span className="text-sm text-warn">{t('AI có thể ra đáp án sai, thầy/cô kiểm tra từng câu trước khi lưu.')}</span>
+        <span className="text-sm text-warn">{t('AI có thể ra đáp án sai, gia sư kiểm tra từng câu trước khi lưu.')}</span>
       </div>
       <TextArea aria-label={t('Nội dung prompt')} rows={12} readOnly value={prompt} className="font-mono !text-xs" spellCheck={false} />
     </div>

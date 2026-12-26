@@ -15,6 +15,7 @@ import { Sessions } from './Sessions';
 import { Students } from './Students';
 import { Salary } from './Salary';
 import { Settings } from './Settings';
+import { TopSearch } from './TopSearch';
 
 // Trang nặng (editor + TikZJax, trình chiếu, builder) tách chunk riêng
 const QuestionEditor = lazy(() => import('./QuestionEditor'));
@@ -56,7 +57,7 @@ export default function TutorApp() {
         {/* Trang in / báo cáo: khổ A4, không khung điều hướng */}
         <Route path="print/:examId" element={<PrintExam />} />
         <Route path="report/:studentId/:month" element={<FeeReport />} />
-        <Route element={<AppShell nav={NAV} roleLabel={t('Gia sư')} />}>
+        <Route element={<AppShell nav={NAV} roleLabel={t('Gia sư')} search={<TopSearch pages={NAV} />} />}>
           <Route index element={<Dashboard />} />
           <Route path="quick" element={<QuickAssign />} />
           <Route path="questions" element={<Questions />} />

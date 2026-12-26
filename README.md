@@ -7,8 +7,8 @@
 <p align="center"><b>Tiếng Việt</b> | <a href="README.en.md">English</a></p>
 
 <p align="center">
-  Website dạy kèm Toán 12 cho một gia sư, các học sinh và phụ huynh.<br>
-  Ra đề bằng LaTeX, chấm tự động, theo dõi kết quả và học phí ở cùng một nơi.
+  Website dạy kèm Toán 12 dành cho một gia sư, các học sinh và phụ huynh.<br>
+  Ra đề, chấm tự động, theo dõi kết quả và học phí ở cùng một nơi.
 </p>
 
 <p align="center">
@@ -39,15 +39,16 @@
 |---|---|---|
 | Ngân hàng câu hỏi LaTeX, hình TikZ, nhập từ `ex_test` | Làm bài cuộn cả đề hoặc xem từng câu, tự lưu nháp, tạm dừng khi được phép | Kết quả học tập của con |
 | Ra đề nhanh: sinh câu mới hoặc lấy từ ngân hàng, đổi từng câu, giao bài | Xem điểm, đáp án và lời giải ngay sau khi nộp | Bài đã giao, bài quá hạn |
-| Trình chiếu khi dạy, in đề ra A4 hoặc PDF với font chữ, font công thức tuỳ chọn | Biết chủ đề nào mất nhiều điểm nhất | Lịch và nhận xét từng buổi học |
-| Lịch dạy cố định, nhật ký buổi học kèm phiếu | XP, 149 thành tựu và lời khen của thầy/cô | Học phí từng tháng |
-| Học phí 12 tháng, báo cáo tháng có mã QR nhận tiền | | In đề của con |
+| Trình chiếu khi dạy; in đề ra A4 hoặc PDF, chọn 6 font chữ và 5 font công thức | Biết chủ đề nào mất nhiều điểm nhất | Lịch và nhận xét từng buổi học |
+| Lịch dạy cố định; ghi và sửa buổi học ngay cạnh lịch, kèm phiếu | XP, 149 thành tựu và lời khen của gia sư | Học phí từng tháng |
+| Học phí 12 tháng; báo cáo tháng gửi phụ huynh (ảnh hoặc PDF) có mã QR nhận tiền, chọn được font | | In đề của con |
+| Tìm nhanh học sinh, đề, bài đã giao, buổi học, câu hỏi trên thanh tiêu đề (Ctrl K) | | |
 
 **Ba dạng câu trắc nghiệm, chấm tự động:** bốn phương án, Đúng/Sai, trả lời ngắn 4 ô.
 
 **Giám sát khi làm bài:** gia sư thấy các lần học sinh chuyển tab, mở ứng dụng khác hoặc sao chép đề.
 
-**Sinh đề tự động, miễn phí, không cần AI:** 26 chủ đề lớp 10, 11, 12 và chuyên đề, 179 dạng câu. Số liệu ngẫu nhiên, đáp án và lời giải tính bằng công thức. Có nút tạo ngay đề thi thử 22 câu.
+**Sinh đề tự động, miễn phí, không cần AI:** 28 chủ đề của lớp 10, 11, 12 và chuyên đề, 104 dạng bài, 179 mẫu câu. Số liệu ngẫu nhiên, đáp án và lời giải tính bằng công thức. Có nút tạo ngay đề thi thử 22 câu.
 
 **Sinh câu hỏi bằng AI (tuỳ chọn):** dùng Google Gemini; gia sư luôn duyệt trước khi lưu.
 
@@ -55,7 +56,7 @@
 
 **Hai ngôn ngữ:** giao diện tiếng Việt và tiếng Anh, đổi bằng nút EN/VI ở góc trên. Nội dung câu hỏi vẫn là tiếng Việt.
 
-**Vừa một màn hình:** trên máy tính hầu hết các trang không phải cuộn, trừ lúc làm đề và xem đề; trên điện thoại có bố cục riêng, có giao diện sáng và tối.
+**Vừa một màn hình:** trên máy tính hầu hết các trang không phải cuộn, trừ lúc làm đề, xem đề và báo cáo gửi phụ huynh; trên điện thoại có bố cục riêng, có giao diện sáng và tối.
 
 ## Hình ảnh
 
@@ -85,7 +86,7 @@ Mọi tên và số liệu trong ảnh là dữ liệu mẫu.
 
 ## Bắt đầu nhanh
 
-Cần [Node.js](https://nodejs.org) 22 trở lên.
+Cần [Node.js](https://nodejs.org) 22.12 trở lên.
 
 ```bash
 git clone https://github.com/khanhhun2k5/toan12.git
@@ -147,12 +148,12 @@ toan12/
 ├─ backend/      Worker (Hono), migration của D1
 ├─ shared/       Luật chấm điểm, phân tích kết quả, đọc LaTeX, bản dịch; dùng ở cả hai phía
 ├─ exams/        Đề soạn sẵn
-├─ scripts/      Bản dùng thử, nạp đề
+├─ scripts/      Bản dùng thử, nạp đề, chuẩn bị font in
 ├─ docs/         Tài liệu
 └─ graphify-out/ Đồ thị tri thức của mã nguồn
 ```
 
-**Bảo mật:** mật khẩu băm PBKDF2-SHA256 100.000 vòng, phiên đăng nhập trong cookie HttpOnly, chống CSRF, khoá tạm khi nhập sai nhiều lần. Đáp án không gửi xuống trình duyệt khi học sinh đang làm bài.
+**Bảo mật:** mật khẩu băm PBKDF2-SHA256 100.000 vòng, phiên đăng nhập trong cookie HttpOnly, chống CSRF, khoá 15 phút khi nhập sai 5 lần. Đáp án không gửi xuống trình duyệt khi học sinh đang làm bài.
 
 ## Đưa lên mạng
 
@@ -185,8 +186,8 @@ Sao lưu, bật AI và nạp đề soạn sẵn: xem [Cài đặt và triển kh
 
 ## Mã nguồn mở đã dùng
 
-[React](https://github.com/react/react), [Vite](https://github.com/vitejs/vite), [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss), [Hono](https://github.com/honojs/hono), [TanStack Query](https://github.com/TanStack/query), [KaTeX](https://github.com/KaTeX/KaTeX), [Temml](https://github.com/ronkok/Temml), [MathLive](https://github.com/arnog/mathlive), [Tabler Icons](https://github.com/tabler/tabler-icons), [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro). Bố cục trang đăng nhập tham khảo [shadcn/ui](https://github.com/shadcn-ui/ui).
+[React](https://github.com/react/react), [Vite](https://github.com/vitejs/vite), [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss), [Hono](https://github.com/honojs/hono), [TanStack Query](https://github.com/TanStack/query), [KaTeX](https://github.com/KaTeX/KaTeX), [Temml](https://github.com/ronkok/Temml), [MathLive](https://github.com/arnog/mathlive), [Tabler Icons](https://github.com/tabler/tabler-icons), [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro), [STIX Two](https://github.com/stipub/stixfonts). Trang đăng nhập tham khảo cách trình bày của Stripe và [Dub](https://github.com/dubinc/dub).
 
 ## Giấy phép
 
-Phát hành theo [giấy phép MIT](LICENSE): được tự do dùng, sửa và chia sẻ, kể cả cho mục đích thương mại, miễn là giữ lại thông báo bản quyền. Các font cho bản in đề có [giấy phép riêng](frontend/src/assets/print-fonts/README.md).
+Phát hành theo [giấy phép MIT](LICENSE): được tự do dùng, sửa và chia sẻ, kể cả cho mục đích thương mại, miễn là giữ lại thông báo bản quyền. Các font cho bản in có [giấy phép riêng](frontend/src/assets/print-fonts/README.md).

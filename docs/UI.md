@@ -34,7 +34,7 @@ Nền lạnh (slate) + **một màu nhấn chính: xanh dương "Cobalt"** + mà
 | `--color-warn` | `#C77700` | `#FFB547` | nộp trễ, đang làm |
 | `--color-reward` | `#F2B705` | `#FFD34D` | XP, sao, huy hiệu |
 
-Token `nav`, `hero`, `focus` (thanh menu trên, khung hình trang đăng nhập, mục được làm nổi trên biểu đồ): xem giá trị trong `src/index.css`.
+Token `nav`, `focus` (thanh menu trên, mục được làm nổi trên biểu đồ): xem giá trị trong `src/index.css`.
 
 - Dark mode theo `prefers-color-scheme` (biến CSS đổi trong `@media (prefers-color-scheme: dark)`), có nút đổi tay lưu localStorage (`data-theme`).
 - Bo góc: thẻ `rounded-2xl` (16px), nút + input `rounded-xl` (12px), chip/badge `rounded-full`. Không trộn khác.
@@ -118,24 +118,26 @@ Quy ước số: mục tiêu 8 điểm; chủ đề dưới 3 câu không kết 
 ## 6. Trang
 
 ### Chung
-- `/login` (`features/auth/AuthLayout.tsx`): chia đôi trên máy tính. Trái: logo, nút sáng/tối, form, chỉ dẫn khi quên mật khẩu. Phải: câu hỏi mẫu vẽ tại chỗ (không tải ảnh ngoài) và việc của từng vai trò. Điện thoại: thanh trên cùng màu với ứng dụng, chỉ có form.
+- `/login` (`features/auth/AuthLayout.tsx`): một thẻ ở giữa, chỉ dẫn quên mật khẩu ở dải nhạt đáy thẻ. Nền là giấy kẻ ô và dải đồ thị hình sin, SVG tính tại chỗ (không tải ảnh ngoài). Logo góc trái, nút EN và sáng/tối góc phải; điện thoại giữ nguyên bố cục.
   Ô nhập dùng `AuthInput`: icon ở đầu, nút hiện / ẩn mật khẩu, báo Caps Lock. Đăng nhập sai thì bôi đen mật khẩu để gõ lại.
 - `/setup`: tạo tài khoản gia sư lần đầu (mã thiết lập, tên đăng nhập, mật khẩu, tên hiển thị). Nếu `needsSetup=false` → chuyển `/login`.
 - `/` → chuyển theo vai trò: `/t`, `/s`, `/p`.
 
 ### Gia sư `/t`
+- **Dải trái chỉ để lọc hoặc chọn nguồn câu.** Ô nhập, nút tạo và sửa nằm ở khung bên phải của trang, không mở hộp thoại.
+- Thanh tiêu đề có ô tìm kiếm (`TopSearch`, Ctrl K): người, đề, bài đã giao, buổi học, câu hỏi, trang; gõ không dấu. Màn hình hẹp chỉ hiện nút kính lúp, bấm thì ô tìm phủ thanh tiêu đề.
 - `/t` Trang chủ: lọc theo dấu hiệu và học sinh; tình hình từng học sinh; bài sắp đến hạn; hàng số liệu (học sinh, BTVN chờ chấm/quá hạn, buổi tháng này, thu nhập tháng này), danh sách bài vừa nộp (điểm, thời gian), lối tắt "Soạn câu hỏi", "Tạo đề", "Ghi buổi học".
 - `/t/questions`: bộ lọc ở dải trái (tìm không dấu, chủ đề, dạng bài, loại câu, mức độ, trong đề, học sinh chưa được giao); danh sách gọn bên trái, nội dung + đáp án + lời giải + các đề đang dùng câu đó bên phải. Chọn nhiều câu để tạo đề.
-- `/t/questions/new`, `/t/questions/:id`: phân loại ở dải trái; giữa là form chia tab Đề bài, Lời giải, Hình; phải là xem trước như học sinh thấy.
+- `/t/questions/new`, `/t/questions/:id`: trái là form chia tab Đề bài, Lời giải, Hình; phải là phân loại (chủ đề, dạng bài, mức độ, thẻ) và xem trước như học sinh thấy.
   Mặc định soạn **trực quan** (`features/question-editor`): gõ chữ như Word, bấm công thức để sửa bằng MathLive; "Mã LaTeX" là lựa chọn phụ. Dữ liệu lưu vẫn là LaTeX.
-- `/t/quick` **Ra đề nhanh**: học sinh + nội dung → câu → đổi / sửa / bỏ từng câu → giao, trên một trang. Nguồn câu: "Câu mới" (mặc định, sinh trên trình duyệt bằng `@toan12/shared/generator`) hoặc "Ngân hàng". Nút "Đề thi thử 22 câu" theo cấu trúc 12 + 4 + 6. Chưa tạo gì trước khi bấm Giao bài hoặc Chỉ lưu đề; lúc đó câu mới mới vào ngân hàng, thẻ `Sinh tự động`. Mở từ buổi học (`?session=`) thì đề tự gắn vào buổi.
-- `/t/import`: textarea dán mã `ex_test` + chủ đề/mức độ mặc định → "Phân tích" (dùng `parseExTest` ở client) → danh sách xem trước từng câu (lỗi đỏ, cảnh báo vàng) → render hình TikZ hàng loạt → "Lưu N câu" (`/questions/bulk`). Có khung hướng dẫn cú pháp ngắn.
+- `/t/quick` **Ra đề nhanh**: học sinh + nội dung → câu → đổi / sửa / bỏ từng câu → giao, trên một trang: câu ở bên trái, hai thẻ Nội dung đề và Giao bài ở bên phải. Nguồn câu: "Câu mới" (mặc định, sinh trên trình duyệt bằng `@toan12/shared/generator`) hoặc "Ngân hàng". Nút "Đề thi thử 22 câu" theo cấu trúc 12 + 4 + 6. Chưa tạo gì trước khi bấm Giao bài hoặc Chỉ lưu đề; lúc đó câu mới mới vào ngân hàng, thẻ `Sinh tự động`. Mở từ buổi học (`?session=`) thì đề tự gắn vào buổi.
+- `/t/import`: trái dán mã `ex_test`, phải là tên đề, số phút, chủ đề và mức độ mặc định → "Phân tích" (dùng `parseExTest` ở client) → danh sách xem trước từng câu (lỗi đỏ, cảnh báo vàng) → render hình TikZ hàng loạt → "Lưu N câu" (`/questions/bulk`). Có khung hướng dẫn cú pháp ngắn.
 - `/t/exams`: danh sách đề (tìm kiếm client không dấu). `/t/exams/new`, `/t/exams/:id`: builder: trái là ngân hàng câu (tìm/lọc, nút thêm), phải là đề hiện tại (kéo thả hoặc nút lên/xuống, ô điểm từng câu mặc định theo `DEFAULT_POINTS`, tổng điểm, nút "Chia đều thang 10"), tên, mô tả, thời gian. Nút "Giao bài" mở dialog chọn học sinh (nhiều), loại (BTVN/trên lớp), hạn nộp (datetime-local), ghi chú. Nút "Trình chiếu".
 - `/t/present/:examId`: **chế độ dạy tại nhà học sinh**: toàn màn hình, chữ to (`text-2xl`), 1 câu/lần, phím ← →, nút "Hiện đáp án" (đáp án đúng sáng lên + pháo giấy nhỏ), "Hiện lời giải", đồng hồ bấm giờ tuỳ chọn.
 - `/t/homework`: bảng bài đã giao; dải trái lọc theo học sinh, trạng thái, loại bài (có số lượng).
-- `/t/sessions`: lịch cả tháng (`SessionMonth`), buổi đang chọn sửa trực tiếp và tự lưu (`SessionEditor`): thẻ Thông tin và thẻ Phiếu; dải trái chọn tháng, học sinh, trạng thái. Phiếu không phân loại, mỗi phiếu hiện hạn nộp và kết quả.
+- `/t/sessions`: lịch cả tháng (`SessionMonth`), buổi đang chọn sửa trực tiếp và tự lưu (`SessionEditor`): thẻ Thông tin và thẻ Phiếu; dải trái chọn tháng, học sinh, trạng thái. Khung bên phải cũng là nơi ghi buổi mới (`SessionCreate`; bấm một ngày trống đã qua là ghi luôn, đổi ngày vẫn giữ chữ đang gõ) và đặt lịch cố định. Phiếu không phân loại, mỗi phiếu hiện hạn nộp và kết quả.
 - `/t/salary`: học phí từng em trong tháng và bảng thu học phí 12 tháng (`PaymentGrid`: hàng là học sinh, cột là tháng); dải trái có 12 ô tháng kèm dấu đã thu / chưa thu, và chọn học sinh.
-- `/t/report/:studentId/:month`: tình hình học tập trong tháng (`MonthReport`), các buổi học, học phí, mã QR nhận tiền (`PaymentQrForm`, có cả ở Cài đặt).
+- `/t/report/:studentId/:month`: tình hình học tập trong tháng (`MonthReport`), các buổi học, học phí, mã QR nhận tiền (`PaymentQrForm`, có cả ở Cài đặt). Chọn được font chữ (danh sách `TEXT_FONTS`, nhớ riêng với font in đề), áp dụng cho cả ảnh và PDF.
 - `/t/questions` và soạn đề: hai cách lấy câu, Theo đề (mặc định, `ExamPicker`) và Cả ngân hàng (bộ lọc chủ đề, dạng bài, mức độ).
 - `/t/students`: tab Học sinh / Phụ huynh, tìm kiếm, thêm (form tạo tài khoản: tên hiển thị, tên đăng nhập gợi ý tự động không dấu, mật khẩu ngẫu nhiên có nút sao chép), sửa, khoá, xoá, đặt lại mật khẩu, liên kết phụ huynh ↔ học sinh. Xoá học sinh đã có dữ liệu: hộp thoại liệt kê những gì sẽ mất, gợi ý khoá, bắt gõ lại tên.
 - `/t/students/:id`: hồ sơ HS: nút "Ra đề cho học sinh này", "Gửi lời khen"; tab Kết quả (dashboard), Bài đã giao, Buổi học, Khích lệ.
@@ -143,7 +145,7 @@ Quy ước số: mục tiêu 8 điểm; chủ đề dưới 3 câu không kết 
 - `/t/settings`: đơn giá mỗi buổi, đổi mật khẩu, "Xuất toàn bộ câu hỏi (ex_test .tex)" (tạo file ở client bằng `toExTest`).
 
 ### Học sinh `/s`
-- `/s` Trang chủ: lời chào theo giờ ("Chào buổi tối, Minh"), thẻ cấp độ + `XpBar` + `StreakFlame`, "Bài cần làm" (sắp xếp theo hạn, hạn < 24 h tô warn, nút "Làm bài"), lời khen mới nhất của thầy/cô, thẻ thành tựu.
+- `/s` Trang chủ: lời chào theo giờ ("Chào buổi tối, Minh"), thẻ cấp độ + `XpBar` + `StreakFlame`, "Bài cần làm" (sắp xếp theo hạn, hạn < 24 h tô warn, nút "Làm bài"), lời khen mới nhất của gia sư, thẻ thành tựu.
 - `/s/do/:assignmentId`: trang làm bài tập trung, mỗi lần một câu; đầu trang có đồng hồ, số câu đã làm, dãy số câu; tự lưu nháp. Vào lại thì mở câu chưa làm đầu tiên.
   Nút "Tạm dừng" (nếu gia sư cho phép): đề bị ẩn, đồng hồ dừng, không giám sát; bấm "Làm tiếp" để quay lại.
 - `/s/result/:attemptId`: dải trái có điểm, XP, lọc câu sai, dãy số câu tô đúng/sai; giữa là câu đang xem và đáp án; phải là lời giải. Thành tựu mới mở màn chúc mừng toàn màn hình (`AchievementShow`), pháo giấy nếu từ 8 điểm.
@@ -152,7 +154,7 @@ Quy ước số: mục tiêu 8 điểm; chủ đề dưới 3 câu không kết 
 ### Phụ huynh `/p`
 - `/p`: thẻ từng con (tên, điểm gần nhất, BTVN chưa làm, chuỗi, cấp).
 - `/p/print/:assignmentId`: in đề của con (A4 / PDF). Đáp án chỉ có sau khi con nộp.
-- Trang in đề (gia sư và phụ huynh) chọn được font chữ và font công thức, nhớ trên trình duyệt. Font do website tự phục vụ nên bản in giống nhau trên mọi máy: danh sách ở `lib/printFonts.ts`, tệp và giấy phép ở `assets/print-fonts/`. LaTeX dùng KaTeX, các font công thức khác dùng Temml (MathML). Gia sư có thể dùng tệp MTPro2 của mình (`lib/ownMathFont.ts`), tệp chỉ lưu trong trình duyệt.
+- Trang in đề (gia sư và phụ huynh) chọn được font chữ và font công thức, nhớ trên trình duyệt. Font do website tự phục vụ nên bản in giống nhau trên mọi máy: danh sách ở `lib/printFonts.ts`, tệp và giấy phép ở `assets/print-fonts/`. LaTeX dùng KaTeX, các font công thức khác dùng Temml (MathML) rồi chỉnh lại khoảng cách, gạch đầu, dấu căn ở `lib/mathmlPolish.ts`. Gia sư có thể dùng tệp MTPro2 của mình (`lib/ownMathFont.ts`), tệp chỉ lưu trong trình duyệt.
 - Báo cáo gửi phụ huynh chia cột theo bề ngang tờ báo cáo (`@container`, `@lg:`), không theo màn hình. Lưới chứa chữ phải khai báo `grid-cols-1` hoặc `minmax(0,1fr)` để tên chủ đề dài tự xuống dòng thay vì tràn lề.
 - `/p/child/:id`: tab Kết quả, Bài tập, Buổi học, Khích lệ, Học phí (số tiền, trạng thái và lịch các buổi trong tháng).
 

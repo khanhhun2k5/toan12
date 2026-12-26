@@ -1,22 +1,22 @@
-// Buổi học: lịch cả tháng, buổi đang chọn sửa trực tiếp ở khung bên phải, form ghi buổi mới.
+// Buổi học: lịch cả tháng bên trái; khung bên phải để ghi buổi mới, sửa buổi đang chọn và đặt lịch cố định.
+// Dải trái chỉ có bộ lọc.
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { GearSix, Plus, CalendarCheck } from '../../components/icons';
-import { nearestTeachingDate, teachingOn, validateSession, vnDate, vnMonth, type TeachingDay, type Session, type SessionInput, t, tMany } from '@toan12/shared';
+import { CalendarStats, Plus, CalendarCheck, X } from '../../components/icons';
+import { teachingOn, vnDate, vnMonth, type Session, type SessionInput, t, tMany } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { useClearParams, useParamState } from '../../lib/hooks';
-import { Async, Button, EmptyState, ErrorState, Field, FormErrors, ListSkeleton, Segmented, Select, TextArea, TextInput } from '../../components/ui';
-import { ConfirmDialog, Dialog } from '../../components/Dialog';
+import { Async, Button, EmptyState, IconButton, ListSkeleton } from '../../components/ui';
+import { ConfirmDialog } from '../../components/Dialog';
 import { MonthPicker, PhoneMonth } from '../../components/MonthPicker';
 import { Page, Slicer } from '../../components/layout';
-import { SessionMonth } from '../../components/SessionMonth';
-import { DatePicker, TimeSelect } from '../../components/DatePicker';
+import { SessionMonth, type PickedDay } from '../../components/SessionMonth';
 import { ScheduleForm, scheduleText, useSettings } from '../../features/schedule';
 import { useToast } from '../../components/Toast';
-import { SessionEditor, StarInput } from './SessionEditor';
+import { SessionCreate, blankSession } from './SessionCreate';
+import { SessionEditor } from './SessionEditor';
 
-type FormState = { preset?: Partial<SessionInput> };
 const COLORS = 6;
 
 export function Sessions() {
@@ -27,17 +27,11 @@ export function Sessions() {
   const [student, setStudent] = useParamState('hs');
   const [status, setStatus] = useParamState('tt');
   const clear = useClearParams('hs', 'tt');
-  const [form, setForm] = useState<FormState | null>(null);
-  const [editPlan, setEditPlan] = useState(false);
+  /** Khung bên phải: đang ghi buổi mới, đặt lịch cố định, hay xem ngày đang chọn (null) */
+  const [side, setSide] = useState<'create' | 'plan' | null>(null);
+  const [draft, setDraft] = useState<SessionInput | null>(null);
+  const [picked, setPicked] = useState<PickedDay | null>(null);
   const [del, setDel] = useState<Session | null>(null);
-
-  // /t/sessions?new=1 mở sẵn form (lối tắt ở trang Tổng quan)
-  useEffect(() => {
-    if (params.get('new')) {
-      setForm({});
-      setParams((old) => { const n = new URLSearchParams(old); n.delete('new'); return n; }, { replace: true });
-    }
-  }, [params, setParams]);
 
   const q = useQuery({ queryKey: ['sessions', { studentId: '', month }], queryFn: () => api.sessions.list({ month }) });
   const all = q.data?.sessions ?? [];
@@ -47,7 +41,18 @@ export function Sessions() {
   const students = useQuery({ queryKey: ['students'], queryFn: api.users.students });
   const order = (students.data ?? []).map((s) => s.id).sort();
   const colorOf = (id: string) => `var(--who-${(Math.max(0, order.indexOf(id)) % COLORS) + 1})`;
-  const add = (date: string, cancelled?: boolean) => setForm({ preset: { date, startTime: (days && teachingOn(days, date)?.time) ?? null, status: cancelled ? 'cancelled' : 'done' } });
+  /** Mở khung ghi buổi. Đang ghi dở thì chỉ đổi ngày, giữ nguyên phần đã gõ. */
+  const create = (date?: string, status: SessionInput['status'] = 'done') => {
+    const old = draft ?? blankSession(days ?? [], date, student);
+    setDraft({ ...old, ...(date && { date, startTime: (days && teachingOn(days, date)?.time) ?? old.startTime }), status });
+    setSide('create');
+  };
+  const pick = (p: PickedDay, empty: boolean) => {
+    setPicked(p);
+    // Ngày đã qua còn trống: ghi luôn, không phải bấm thêm
+    if (empty && p.date <= vnDate()) create(p.date);
+    else setSide(null);
+  };
   const names = [...new Map(all.map((s) => [s.studentId, s.studentName]))];
   /** Buổi vừa lưu có thể sang tháng khác hoặc không còn khớp bộ lọc: đưa trang tới đúng chỗ của nó */
   const saved = async (n: Session, keep: () => void, open: boolean) => {
@@ -71,6 +76,26 @@ export function Sessions() {
     );
     if (to === month) qc.setQueriesData<{ sessions: Session[] }>({ queryKey: ['sessions'] }, (d) => d && { sessions: d.sessions.map((x) => (x.id === n.id ? n : x)) });
   };
+  const created = async (n: Session) => {
+    await saved(n, () => setPicked({ date: n.date, id: n.id }), true);
+    await qc.invalidateQueries({ queryKey: ['sessions'] });
+    setDraft(null);
+    setSide(null);
+  };
+
+  // ?new=1: lối tắt ở Trang chủ, chờ lịch cố định để điền đúng ngày dạy gần nhất. ?buoi=<mã>: mở từ ô tìm kiếm.
+  const wantNew = !!params.get('new') && !settings.isPending;
+  const wantId = params.get('buoi');
+  const target = all.find((s) => s.id === wantId);
+  useEffect(() => {
+    if (wantNew) create();
+    if (target) {
+      setPicked({ date: target.date, id: target.id });
+      setSide(null);
+    }
+    if (wantNew || target) setParams((old) => { const n = new URLSearchParams(old); n.delete('new'); n.delete('buoi'); return n; }, { replace: true });
+  }, [wantNew, target]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const remove = useMutation({
     mutationFn: (id: string) => api.sessions.remove(id),
     onSuccess: () => {
@@ -83,14 +108,34 @@ export function Sessions() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const sidePane =
+    side === 'create' && draft ? (
+      <SessionCreate value={draft} onChange={setDraft} onCreated={(n) => void created(n)} onClose={() => { setDraft(null); setSide(null); }} />
+    ) : side === 'plan' ? (
+      <>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-semibold">{t('Lịch dạy cố định')}</h2>
+          <IconButton label={t('Đóng')} className="!size-9 pointer-coarse:!size-11" onClick={() => setSide(null)}>
+            <X size={18} aria-hidden />
+          </IconButton>
+        </div>
+        <ScheduleForm onSaved={() => setSide(null)} />
+      </>
+    ) : undefined;
+
   return (
     <Page
       icon={CalendarCheck}
       title={tMany('Buổi học')}
       actions={
-        <Button small onClick={() => setForm({})}>
-          <Plus size={18} aria-hidden />{t(' Ghi buổi học')}
-        </Button>
+        <>
+          <Button small variant="secondary" aria-pressed={side === 'plan'} title={scheduleText(days ?? [])} aria-label={t('Đổi lịch dạy cố định, đang là {0}', scheduleText(days ?? []))} onClick={() => setSide(side === 'plan' ? null : 'plan')}>
+            <CalendarStats size={18} aria-hidden />{t(' Lịch cố định')}
+          </Button>
+          <Button small onClick={() => create()}>
+            <Plus size={18} aria-hidden />{t(' Ghi buổi học')}
+          </Button>
+        </>
       }
       panel={{
         active: Number(!!student) + Number(!!status),
@@ -99,13 +144,6 @@ export function Sessions() {
           <>
             <div className="hidden fit:block">
               <MonthPicker month={month} onChange={setMonth} />
-            </div>
-            <div className="grid gap-1">
-              <p className="text-xs font-semibold text-muted">{t('Lịch cố định')}</p>
-              <Button variant="secondary" small className="!min-h-9 !justify-between !px-2 !text-[13px] pointer-coarse:!min-h-11" aria-label={t('Đổi lịch dạy cố định, đang là {0}', scheduleText(days ?? []))} onClick={() => setEditPlan(true)}>
-                <span className="truncate">{days ? scheduleText(days) : '...'}</span>
-                <GearSix size={16} className="shrink-0 text-primary" aria-hidden />
-              </Button>
             </div>
             <Slicer
               label={t('Học sinh')}
@@ -135,16 +173,16 @@ export function Sessions() {
             sessions={all.filter((s) => (!student || s.studentId === student) && (!status || s.status === status))}
             showStudent
             colorOf={colorOf}
-            plan={days && { days, busy: new Set(all.map((s) => s.date)), onAdd: add }}
-            empty={<EmptyState title={t('Tháng này chưa có buổi học')} hint={t('Ghi buổi học sau mỗi buổi dạy để tính lương và báo phụ huynh.')} action={<Button onClick={() => setForm({})}>{t('Ghi buổi học')}</Button>} />}
+            plan={days && { days, busy: new Set(all.map((s) => s.date)), onAdd: (date, cancelled) => create(date, cancelled ? 'cancelled' : 'done') }}
+            picked={picked}
+            onPicked={pick}
+            side={sidePane}
+            sideDate={side === 'create' ? draft?.date : undefined}
+            empty={<EmptyState title={t('Tháng này chưa có buổi học')} hint={t('Ghi buổi học sau mỗi buổi dạy để tính lương và báo phụ huynh.')} action={<Button onClick={() => create()}>{t('Ghi buổi học')}</Button>} />}
             editor={(s, keep) => <SessionEditor key={s.id} s={s} onSaved={(n, open) => saved(n, keep, open)} onDelete={() => setDel(s)} />}
           />
         )}
       </Async>
-      <SessionForm state={form} days={days ?? []} onClose={() => setForm(null)} />
-      <Dialog open={editPlan} onClose={() => setEditPlan(false)} title={t('Lịch dạy cố định')}>
-        <ScheduleForm onSaved={() => setEditPlan(false)} />
-      </Dialog>
       <ConfirmDialog
         open={!!del}
         onClose={() => setDel(null)}
@@ -156,116 +194,5 @@ export function Sessions() {
         message={t('Buổi học sẽ không còn được tính vào lương tháng này.')}
       />
     </Page>
-  );
-}
-
-/** Mặc định là ngày dạy gần nhất theo lịch cố định (hôm nay nếu hôm nay có dạy) */
-function blank(days: TeachingDay[]): SessionInput {
-  const date = nearestTeachingDate(days, vnDate(), -1) ?? vnDate();
-  return { studentId: '', date, startTime: teachingOn(days, date)?.time ?? null, durationMin: 90, topic: '', content: '', tutorNote: '', rating: null, status: 'done' };
-}
-
-function SessionForm({ state, days, onClose }: { state: FormState | null; days: TeachingDay[]; onClose: () => void }) {
-  const qc = useQueryClient();
-  const toast = useToast();
-  const students = useQuery({ queryKey: ['students'], queryFn: api.users.students, enabled: !!state });
-  const [f, setF] = useState<SessionInput>(() => blank(days));
-  const [errors, setErrors] = useState<string[] | null>(null);
-
-  useEffect(() => {
-    if (!state) return;
-    setErrors(null);
-    setF({ ...blank(days), ...state.preset });
-    // Lịch cố định tải xong sau khi mở form thì điền lại ngày mặc định
-  }, [state, days.length]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const save = useMutation({
-    mutationFn: (v: SessionInput) => api.sessions.create(v),
-    onSuccess: () => {
-      toast.success(t('Đã ghi buổi học.'));
-      void qc.invalidateQueries({ queryKey: ['sessions'] });
-      void qc.invalidateQueries({ queryKey: ['salary'] });
-      void qc.invalidateQueries({ queryKey: ['overview'] });
-      void qc.invalidateQueries({ queryKey: ['stats'] });
-      onClose();
-    },
-    onError: (e: Error & { errors?: string[] }) => setErrors(e.errors?.length ? e.errors : [e.message]),
-  });
-
-  const set = <K extends keyof SessionInput>(k: K, v: SessionInput[K]) => setF((s) => ({ ...s, [k]: v }));
-  const submit = () => {
-    const v = validateSession(f);
-    if (!v.ok) return setErrors(v.errors);
-    setErrors(null);
-    save.mutate(v.value);
-  };
-
-  return (
-    <Dialog
-      open={!!state}
-      onClose={onClose}
-      wide
-      title={t('Ghi buổi học')}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            {t('Huỷ')}
-          </Button>
-          <Button onClick={submit} loading={save.isPending}>
-            {t('Lưu buổi học')}
-          </Button>
-        </>
-      }
-    >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t('Học sinh')} className="sm:col-span-2">
-          {students.isError ? (
-            <ErrorState message={students.error.message} onRetry={() => void students.refetch()} />
-          ) : (
-            <Select value={f.studentId} onChange={(e) => set('studentId', e.target.value)} disabled={students.isPending}>
-              <option value="">{students.isPending ? t('Đang tải...') : t('Chọn học sinh')}</option>
-              {students.data?.filter((s) => s.active || s.id === f.studentId).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.displayName}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label={t('Ngày học')} group>
-          <DatePicker label={t('Ngày học')} value={f.date} onChange={(v) => set('date', v)} />
-        </Field>
-        <Field label={t('Giờ bắt đầu')} group>
-          <TimeSelect optional label={t('Giờ bắt đầu')} value={f.startTime ?? ''} onChange={(v) => set('startTime', v || null)} />
-        </Field>
-        <Field label={t('Thời lượng (phút)')}>
-          <TextInput type="number" min={15} max={600} step={15} value={f.durationMin} onChange={(e) => set('durationMin', Number(e.target.value))} />
-        </Field>
-        <Field label={t('Trạng thái')} group>
-          <Segmented
-            label={t('Trạng thái')}
-            value={f.status}
-            onChange={(v) => set('status', v)}
-            options={[
-              { value: 'done', label: t('Đã học') },
-              { value: 'cancelled', label: t('Huỷ buổi') },
-            ]}
-          />
-        </Field>
-        <Field label={t('Chủ đề')} className="sm:col-span-2">
-          <TextInput value={f.topic} onChange={(e) => set('topic', e.target.value)} maxLength={200} />
-        </Field>
-        <Field label={t('Nội dung đã dạy')} className="sm:col-span-2">
-          <TextArea rows={3} value={f.content} onChange={(e) => set('content', e.target.value)} />
-        </Field>
-        <Field label={t('Nhận xét gửi phụ huynh')} className="sm:col-span-2">
-          <TextArea rows={3} value={f.tutorNote} onChange={(e) => set('tutorNote', e.target.value)} />
-        </Field>
-        <Field label={t('Tinh thần học tập')} group className="sm:col-span-2">
-          <StarInput value={f.rating} onChange={(v) => set('rating', v)} />
-        </Field>
-      </div>
-      <FormErrors error={errors ? { errors } : null} />
-    </Dialog>
   );
 }

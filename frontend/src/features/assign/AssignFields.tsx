@@ -38,12 +38,12 @@ const duePresets = (days: TeachingDay[]) => {
 };
 export const dueError = (due: string): string | null => {
   const iso = fromLocalInput(due);
-  return iso && Date.parse(iso) < Date.now() ? t('Hạn nộp đã qua, thầy/cô chọn thời điểm khác.') : null;
+  return iso && Date.parse(iso) < Date.now() ? t('Hạn nộp đã qua, gia sư chọn thời điểm khác.') : null;
 };
 
 export const assignedText = (n: number, due: string) => t('Đã giao bài cho {0} học sinh, {1}.', n, due ? t('hạn {0} {1}', fmtYmd(due.slice(0, 10)), due.slice(11)) : t('không đặt hạn'));
 
-/** Hạn học sinh sẽ thấy, viết đủ thứ, ngày, giờ để thầy/cô kiểm lại trước khi giao */
+/** Hạn học sinh sẽ thấy, viết đủ thứ, ngày, giờ để gia sư kiểm lại trước khi giao */
 function DueSummary({ due }: { due: string }) {
   const iso = fromLocalInput(due);
   if (iso && dueError(due)) return null;
@@ -115,7 +115,7 @@ export function AssignFields({ value, onChange }: { value: AssignOptions; onChan
       <DueField value={value.due} onChange={(v) => set('due', v)} />
       <div className="flex flex-wrap justify-between">
         <CheckRow checked={value.allowPause} onChange={(v) => set('allowPause', v)} label={t('Cho phép tạm dừng')} hint={t('Khi tạm dừng, đề bị ẩn và đồng hồ dừng. Nên tắt với bài kiểm tra.')} />
-        <CheckRow checked={value.oralReview} onChange={(v) => set('oralReview', v)} label={t('Hỏi lại một câu')} hint={t('Đầu buổi sau, thầy/cô chọn một câu em đã làm đúng và nhờ em giải thích lại cách làm.')} />
+        <CheckRow checked={value.oralReview} onChange={(v) => set('oralReview', v)} label={t('Hỏi lại một câu')} hint={t('Đầu buổi sau, gia sư chọn một câu em đã làm đúng và nhờ em giải thích lại cách làm.')} />
       </div>
       <TextInput aria-label={t('Lời nhắn cho học sinh')} placeholder={t('Lời nhắn cho học sinh')} value={value.note} onChange={(e) => set('note', e.target.value)} maxLength={500} />
     </>

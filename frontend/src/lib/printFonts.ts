@@ -11,34 +11,41 @@ import '@fontsource/arimo/700.css';
 import '@fontsource/arimo/700-italic.css';
 import '../assets/print-fonts/print-fonts.css';
 import type { MathEngine } from '../components/MathText';
+import { polishMathml } from './mathmlPolish';
 import { OWN_MATH_FAMILY, chooseOwnFont, restoreOwnFont } from './ownMathFont';
 
 interface FontOption {
   id: string;
   label: string;
   family: string;
+  /** Chiều cao chữ x và chữ H so với cỡ chữ: để công thức cao bằng chữ xung quanh */
+  x: number;
+  cap: number;
 }
 
 // Tên quen thuộc cho người dùng; font thật là bản mở tương đương (xem assets/print-fonts/README.md)
 export const TEXT_FONTS: FontOption[] = [
-  { id: 'be-vietnam', label: t('Be Vietnam Pro (mặc định)'), family: 'Be Vietnam Pro' },
-  { id: 'times', label: 'Times New Roman', family: "Print Times', 'Tinos" },
-  { id: 'latex', label: 'LaTeX (Latin Modern)', family: 'Print Latin Modern' },
-  { id: 'arial', label: 'Arial', family: "Print Arial', 'Arimo" },
-  { id: 'palatino', label: 'Palatino', family: 'Print Pagella' },
-  { id: 'schoolbook', label: 'Century Schoolbook', family: 'Print Schola' },
+  { id: 'be-vietnam', label: t('Be Vietnam Pro (mặc định)'), family: 'Be Vietnam Pro', x: 0.53, cap: 0.74 },
+  { id: 'times', label: 'Times New Roman', family: "Print Times', 'Tinos", x: 0.448, cap: 0.662 },
+  { id: 'latex', label: 'LaTeX (Latin Modern)', family: 'Print Latin Modern', x: 0.431, cap: 0.683 },
+  { id: 'arial', label: 'Arial', family: "Print Arial', 'Arimo", x: 0.519, cap: 0.716 },
+  { id: 'palatino', label: 'Palatino', family: 'Print Pagella', x: 0.469, cap: 0.692 },
+  { id: 'schoolbook', label: 'Century Schoolbook', family: 'Print Schola', x: 0.466, cap: 0.722 },
 ];
 
 /** `latex` do KaTeX vẽ; các font còn lại do Temml dựng MathML với font OpenType có bảng MATH */
 export const MATH_FONTS: FontOption[] = [
-  { id: 'latex', label: t('LaTeX (mặc định)'), family: 'KaTeX_Main' },
-  { id: 'termes', label: t('Gần MTPro2, MathTime'), family: 'Print Termes Math' },
-  { id: 'xits', label: 'XITS Math', family: 'Print XITS Math' },
-  { id: 'palatino', label: 'Palatino', family: 'Print Pagella Math' },
-  { id: 'fira', label: t('Không chân (Fira Math)'), family: 'Print Fira Math' },
+  { id: 'latex', label: t('LaTeX (mặc định)'), family: 'KaTeX_Main', x: 0.431, cap: 0.683 },
+  { id: 'termes', label: t('Gần MTPro2, MathTime'), family: 'Print Termes Math', x: 0.45, cap: 0.662 },
+  { id: 'xits', label: 'XITS (STIX Two Math)', family: 'Print STIX Math', x: 0.473, cap: 0.656 },
+  { id: 'palatino', label: 'Palatino', family: 'Print Pagella Math', x: 0.469, cap: 0.692 },
+  { id: 'fira', label: t('Không chân (Fira Math)'), family: 'Print Fira Math', x: 0.527, cap: 0.689 },
 ];
 /** Chỉ hiện với gia sư: cần tệp font có giấy phép trên máy */
-const OWN_FONT: FontOption = { id: 'own', label: t('MTPro2 (tệp trên máy)'), family: OWN_MATH_FAMILY };
+const OWN_FONT: FontOption = { id: 'own', label: t('MTPro2 (tệp trên máy)'), family: OWN_MATH_FAMILY, x: 0.45, cap: 0.662 };
+
+/** Cỡ công thức so với cỡ chữ. LaTeX giữ đúng tỉ lệ như trên website. */
+const mathScale = (text: FontOption, math: FontOption) => (math.id === 'latex' ? 1.05 : Math.min(1.18, Math.max(1, (text.x / math.x + text.cap / math.cap) / 2)));
 
 const KEY = 'toan12.print-fonts';
 interface Choice {
@@ -62,7 +69,7 @@ async function loadTemml(): Promise<MathEngine> {
   const [{ default: temml }] = await Promise.all([import('temml'), import('temml/dist/Temml-Local.css')]);
   return {
     id: 'temml',
-    render: (value, display) => temml.renderToString(value, { displayMode: display, throwOnError: false, trust: false, strict: false }),
+    render: (value, display) => polishMathml(temml.renderToString(value, { displayMode: display, throwOnError: false, trust: false, strict: false, wrap: 'tex' })),
   };
 }
 
@@ -133,7 +140,7 @@ export function usePrintFonts(allowOwn = false) {
     engine: mathml ? engine : null,
     loading: (mathml && !engine && !failed) || (own && ownName === undefined),
     failed: mathml && failed,
-    style: { '--print-text': `'${text.family}', 'Be Vietnam Pro', KaTeX_Main, sans-serif`, '--print-math': `'${math.family}'` } as React.CSSProperties,
+    style: { '--print-text': `'${text.family}', 'Be Vietnam Pro', KaTeX_Main, sans-serif`, '--print-math': `'${math.family}'`, '--print-radical': math.id === 'xits' || math.id === 'fira' ? `'Print Termes Math'` : `'${math.family}'`, '--print-math-size': `${mathScale(text, math).toFixed(3)}em` } as React.CSSProperties,
   };
 }
 

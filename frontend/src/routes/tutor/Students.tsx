@@ -6,7 +6,7 @@ import { ArrowsClockwise, Copy, PencilSimple, Plus, UsersThree, Key, ChartLineUp
 import { matchesSearch, searchNormalize, type ParentInfo, type StudentInfo, t, tMany } from '@toan12/shared';
 import { firstName, fmtPct, fmtScore } from '../../lib/format';
 import { api } from '../../lib/api';
-import { useCopy, useNoScroll } from '../../lib/hooks';
+import { useCopy, useNoScroll, useParamState } from '../../lib/hooks';
 import { Async, Button, Card, Chip, EmptyState, Field, FormErrors, IconButton, LinkButton, ListSkeleton, Switch, TextArea, TextInput } from '../../components/ui';
 import { Dialog } from '../../components/Dialog';
 import { Fit, Page, PanelField, Slicer } from '../../components/layout';
@@ -27,7 +27,8 @@ type Tab = 'student' | 'parent';
 type Person = StudentInfo | ParentInfo;
 
 export function Students() {
-  const [tab, setTab] = useState<Tab>('student');
+  const [view, setTab] = useParamState('xem', 'student');
+  const tab: Tab = view === 'parent' ? 'parent' : 'student';
   const [text, setText] = useState('');
   const [state, setState] = useState<'' | 'on' | 'off'>('');
   const fit = useNoScroll();

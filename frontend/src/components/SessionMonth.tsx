@@ -17,6 +17,11 @@ export interface SessionPlan {
   onAdd: (date: string, cancelled?: boolean) => void;
 }
 
+export interface PickedDay {
+  date: string;
+  id?: string;
+}
+
 const LINE = 22; // chiều cao một buổi viết một dòng
 const LINE2 = 42; // hai dòng: tên và giờ, chủ đề
 
@@ -29,13 +34,22 @@ interface Props {
   empty?: ReactNode;
   stats?: ReactNode;
   plan?: SessionPlan;
+  /** Trang tự giữ ngày đang chọn. `empty`: ngày này chưa có buổi nào (tính cả buổi bị bộ lọc ẩn). */
+  picked?: PickedDay | null;
+  onPicked?: (p: PickedDay, empty: boolean) => void;
+  /** Nội dung thay cho phần chi tiết ngày ở khung bên phải (điện thoại: dưới lịch) */
+  side?: ReactNode;
+  /** Ngày mà `side` đang nói tới, được tô trên lịch */
+  sideDate?: string;
   /** Màu của từng học sinh (trùng với chấm màu trong bộ lọc) */
   colorOf?: (studentId: string) => string;
 }
 
-export function SessionMonth({ month, sessions, showStudent, editor, empty, stats, plan, colorOf = () => 'var(--primary)' }: Props) {
+export function SessionMonth({ month, sessions, showStudent, editor, empty, stats, plan, picked: given, onPicked, side, sideDate, colorOf = () => 'var(--primary)' }: Props) {
   const fit = useNoScroll();
-  const [picked, setPicked] = useState<{ date: string; id?: string } | null>(null);
+  const [own, setOwn] = useState<PickedDay | null>(null);
+  const picked = onPicked ? given : own;
+  const setPicked = (p: PickedDay) => (onPicked ? onPicked(p, !sessions.some((s) => s.date === p.date) && !plan?.busy.has(p.date)) : setOwn(p));
   const today = vnDate();
   const sorted = useMemo(() => [...sessions].sort((a, b) => (a.date + (a.startTime ?? '')).localeCompare(b.date + (b.startTime ?? ''))), [sessions]);
   const weeks = weeksOf(month);
@@ -43,7 +57,7 @@ export function SessionMonth({ month, sessions, showStudent, editor, empty, stat
   // Buổi đang chọn vừa được đổi ngày thì đi theo buổi đó.
   // Đổi tháng thì ngày đang chọn không còn trên lịch: quay về buổi gần nhất của tháng đó
   const kept = sorted.find((s) => s.id === picked?.id && s.date.startsWith(month));
-  const at = kept?.date ?? (picked?.date.startsWith(month) ? picked.date : (latest?.date ?? null));
+  const at = (sideDate?.startsWith(month) ? sideDate : undefined) ?? kept?.date ?? (picked?.date.startsWith(month) ? picked.date : (latest?.date ?? null));
   const sameDay = sorted.filter((s) => s.date === at);
   const cur = sameDay.find((s) => s.id === picked?.id) ?? sameDay[0];
   const keep = (s: Session) => () => setPicked({ date: s.date, id: s.id });
@@ -67,7 +81,9 @@ export function SessionMonth({ month, sessions, showStudent, editor, empty, stat
       {!fit ? (
         <>
           <PhoneGrid weeks={weeks} sorted={sorted} plan={plan} state={state} at={at} today={today} colorOf={colorOf} onPick={(date) => setPicked({ date })} />
-          {sameDay.length > 0 ? (
+          {side ? (
+            <Card raised={false} className="grid gap-2 !p-3">{side}</Card>
+          ) : sameDay.length > 0 ? (
             <section className="grid gap-2" aria-live="polite">
               {!editor && <h2 className="font-semibold">{fmtDayLong(at!)}</h2>}
               {editor && dayTabs}
@@ -101,9 +117,11 @@ export function SessionMonth({ month, sessions, showStudent, editor, empty, stat
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)] gap-3">
           <Card className="flex min-h-0 flex-col !p-2.5">
-            <MonthGrid weeks={weeks} sorted={sorted} plan={plan} state={state} at={at} curId={cur?.id} today={today} showStudent={showStudent} colorOf={colorOf} onPick={(date, id) => setPicked({ date, id })} />
+            <MonthGrid weeks={weeks} sorted={sorted} plan={plan} state={state} at={at} curId={side ? undefined : cur?.id} today={today} showStudent={showStudent} colorOf={colorOf} onPick={(date, id) => setPicked({ date, id })} />
           </Card>
-          {cur ? (
+          {side ? (
+            <Card className="flex min-h-0 flex-col gap-2 overflow-y-auto">{side}</Card>
+          ) : cur ? (
             <Card className="flex min-h-0 flex-col gap-2">
               {!editor && <h2 className="font-semibold">{fmtDayLong(cur.date)}</h2>}
               {dayTabs}

@@ -56,7 +56,7 @@ async function seed() {
   const rnd = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
   const gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.2;
 
-  await (await client())('POST', '/auth/setup', { token: 'mau', username: 'giasu', password: PASSWORD, displayName: 'Cô Lan' });
+  await (await client())('POST', '/auth/setup', { token: 'mau', username: 'giasu', password: PASSWORD, displayName: 'Ngọc Lan' });
   const tutor = await client('giasu');
   const user = async (role, username, displayName, extra = {}) => (await tutor('POST', '/users', { role, username, password: PASSWORD, displayName, ...extra })).user.id;
 

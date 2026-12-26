@@ -91,8 +91,8 @@
   font-display: block;
 }
 @font-face {
-  font-family: 'Print XITS Math';
-  src: url('./xits-math.woff2') format('woff2');
+  font-family: 'Print STIX Math';
+  src: url('./stix-math.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: block;
@@ -169,7 +169,7 @@
 }
 .print-sheet .math-content math {
   font-family: var(--print-math), 'Print Termes Math', math;
-  font-size: 1.05em;
+  font-size: var(--print-math-size, 1.05em);
 }
 /* Chữ tiếng Việt trong công thức (\text{...}) theo font chữ của đề */
 .print-sheet .math-content mtext,
@@ -197,4 +197,32 @@
 }
 .print-sheet .math-content mtd[style*='border-right']:last-child {
   padding-right: 0.4em !important;
+}
+/* Gạch ngang trên (biến cố đối, số trung bình): một gạch, cách chữ vừa phải */
+.print-sheet .print-overline {
+  border-top: 1px solid;
+  padding-top: 0.12em;
+}
+/* Lúc đo bề rộng tự nhiên của từng phương án (ExamSheet) */
+.print-sheet .print-measure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: max-content;
+  white-space: nowrap;
+}
+.print-sheet .print-overhang {
+  padding-left: 0.08em;
+}
+.print-sheet .print-arrow {
+  font-family: 'Print Termes Math', math;
+}
+/* Chrome chừa chỗ theo dấu căn rộng nhất của font nên với STIX và Fira dư một khoảng trống sau căn.
+   Hai font đó mượn dấu căn của Termes (--print-radical); chữ trong căn vẫn là font đang chọn. */
+.print-sheet math msqrt,
+.print-sheet math mroot {
+  font-family: var(--print-radical), 'Print Termes Math', math;
+}
+.print-sheet math :is(msqrt, mroot) > :not(msqrt, mroot, .mathscr) {
+  font-family: var(--print-math), 'Print Termes Math', math;
 }

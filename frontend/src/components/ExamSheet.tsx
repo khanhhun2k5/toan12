@@ -1,9 +1,9 @@
 // Tờ đề khổ A4 dùng chung cho gia sư (/t/print) và phụ huynh (/p/print): thanh công cụ + nội dung in.
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ArrowLeft, Printer } from './icons';
-import { toPlainText, workspaceLines, type Level, type PrintableQuestion, type QuestionType, t } from '@toan12/shared';
-import { Button, Select, cx } from './ui';
+import { workspaceLines, type Level, type PrintableQuestion, type QuestionType, t } from '@toan12/shared';
+import { Button, Select } from './ui';
 import { MathEngineContext, MathText, defaultMathEngine } from './MathText';
 import { TEXT_FONTS, printWhenReady, usePrintFonts } from '../lib/printFonts';
 import { OPTION_LABELS, TF_LABELS } from './QuestionView';
@@ -19,12 +19,50 @@ const SECTIONS: { type: QuestionType; title: string; hint: string }[] = [
   { type: 'short', title: t('PHẦN III. Câu trắc nghiệm trả lời ngắn'), hint: t('Ghi đáp số vào các ô.') },
 ];
 
-/** Số cột phương án theo độ dài: phương án ngắn xếp 4 cột như đề in thật. */
-function optionCols(options: string[]): string {
-  const len = Math.max(...options.map((o) => toPlainText(o).length));
-  if (options.some((o) => o.includes('tikzpicture'))) return 'grid-cols-2';
-  return len <= 22 ? 'grid-cols-4' : len <= 48 ? 'grid-cols-2' : 'grid-cols-1';
+/** Bề rộng chữ của tờ A4 (210mm trừ hai lề 14mm), tính theo điểm ảnh CSS */
+const PAGE_WIDTH = (182 / 25.4) * 96;
+const OPTION_INDENT = 24;
+const OPTION_GAP = 16;
+
+/** Bốn phương án: đo bề rộng thật với font đang chọn rồi xếp 4, 2 hoặc 1 cột sao cho không đè nhau, không bị cắt. */
+function PrintOptions({ q }: { q: SheetQuestion }) {
+  const ref = useRef<HTMLOListElement>(null);
+  const [cols, setCols] = useState(4);
+  const engine = useContext(MathEngineContext);
+  const fontKey = useContext(FontKeyContext);
+  const pictures = q.options.some((o) => o.includes('tikzpicture'));
+  useLayoutEffect(() => {
+    let on = true;
+    const measure = () => {
+      const ol = ref.current;
+      if (!on || !ol) return;
+      ol.classList.add('print-measure');
+      const widest = Math.max(...[...ol.children].map((li) => li.getBoundingClientRect().width));
+      ol.classList.remove('print-measure');
+      const room = PAGE_WIDTH - OPTION_INDENT;
+      const fits = (n: number) => widest <= (room - OPTION_GAP * (n - 1)) / n;
+      setCols(fits(4) && !pictures ? 4 : fits(2) || pictures ? 2 : 1);
+    };
+    measure();
+    // Font tải xong thì bề rộng đổi: đo lại
+    document.fonts.addEventListener('loadingdone', measure);
+    return () => {
+      on = false;
+      document.fonts.removeEventListener('loadingdone', measure);
+    };
+  }, [engine, fontKey, q.options, pictures]);
+  return (
+    <ol ref={ref} className="mt-1.5 grid items-baseline gap-x-4 gap-y-1 pl-6" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+      {q.options.map((o, i) => (
+        <li key={i} className="flex items-baseline gap-1.5">
+          <b className="shrink-0 text-[17px]">{OPTION_LABELS[i]}.</b>
+          <MathText source={o} figures={q.figures} />
+        </li>
+      ))}
+    </ol>
+  );
 }
+const FontKeyContext = createContext('');
 
 interface Props {
   title: string;
@@ -120,6 +158,7 @@ export function ExamSheet({ title, description, durationMin, kicker, studentName
         </p>
       </div>
 
+      <FontKeyContext value={`${fonts.text.id} ${fonts.math.id}`}>
       <MathEngineContext value={fonts.engine ?? defaultMathEngine}>
         <article style={fonts.style} className="print-sheet mx-auto my-6 max-w-[210mm] bg-white p-5 sm:p-[14mm] text-[15px] leading-relaxed text-black shadow-lg print:my-0 print:max-w-none print:p-0 print:shadow-none">
           <header className="mb-5 border-b-2 border-black pb-3">
@@ -143,8 +182,8 @@ export function ExamSheet({ title, description, durationMin, kicker, studentName
 
           {numbered.map((sec) => (
             <section key={sec.type} className="mb-5">
-              <h2 className="font-bold">{sec.title}</h2>
-              <p className="mb-3 text-sm italic">{sec.hint}</p>
+              <h2 className="break-after-avoid font-bold">{sec.title}</h2>
+              <p className="mb-3 break-after-avoid text-sm italic">{sec.hint}</p>
               <ol className="grid grid-cols-1 gap-4">
                 {sec.items.map(({ q, n }) => (
                   <li key={q.id} className="print-avoid">
@@ -158,6 +197,7 @@ export function ExamSheet({ title, description, durationMin, kicker, studentName
           {canShowAnswers && withAnswers && <AnswerKey sections={numbered} />}
         </article>
       </MathEngineContext>
+      </FontKeyContext>
     </div>
   );
 }
@@ -190,14 +230,7 @@ function PrintQuestion({ q, n, workspace }: { q: SheetQuestion; n: number; works
         </div>
       </div>
       {q.type === 'mcq' && (
-        <ol className={cx('mt-1.5 grid gap-x-4 gap-y-1 pl-6', optionCols(q.options))}>
-          {q.options.map((o, i) => (
-            <li key={i} className="flex items-baseline gap-1.5">
-              <b className="shrink-0 text-[17px]">{OPTION_LABELS[i]}.</b>
-              <MathText source={o} figures={q.figures} />
-            </li>
-          ))}
-        </ol>
+        <PrintOptions q={q} />
       )}
       {q.type === 'tf' && (
         <ol className="mt-1.5 grid gap-1 pl-6">

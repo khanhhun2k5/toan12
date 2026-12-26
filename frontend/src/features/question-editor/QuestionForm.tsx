@@ -1,5 +1,5 @@
 // Form soạn một câu hỏi, dùng chung cho trang soạn câu, sửa nhanh trong đề và xem trước khi nhập/AI.
-// Mặc định là soạn trực quan; "Mã LaTeX" dành cho thầy/cô quen gõ mã. Hai chế độ sửa cùng một nội dung.
+// Mặc định là soạn trực quan; "Mã LaTeX" dành cho gia sư quen gõ mã. Hai chế độ sửa cùng một nội dung.
 import { useId, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { LEVEL_LABELS, TYPE_LABELS, collectTikz, isValidShortAnswer, validateQuestion, type Level, type QuestionInput, type QuestionType, t } from '@toan12/shared';
@@ -231,7 +231,7 @@ export function QuestionMeta({ form }: { form: QuestionFormApi }) {
 export function QuestionPreview({ form }: { form: QuestionFormApi }) {
   const { f, input } = form;
   return (
-    <Card className="flex min-w-0 flex-col gap-2 fit:min-h-0">
+    <Card className="flex min-w-0 flex-col gap-2 fit:min-h-0 fit:flex-1">
       <div className="flex shrink-0 items-center justify-between">
         <h2 className="font-semibold">{t('Xem trước')}</h2>
         <Chip>{t('Như học sinh thấy')}</Chip>

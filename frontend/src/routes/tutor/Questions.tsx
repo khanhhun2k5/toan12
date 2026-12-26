@@ -372,7 +372,7 @@ function Tools({ q, onDelete }: { q: Question; onDelete: (q: Question) => void }
   );
 }
 
-/** Các đề đang chứa câu này, để thầy/cô khỏi phải nhớ câu đã dùng chưa. */
+/** Các đề đang chứa câu này, để gia sư khỏi phải nhớ câu đã dùng chưa. */
 function UsageLine({ usedIn }: { usedIn: Question['usedIn'] }) {
   if (!usedIn) return null;
   if (usedIn.length === 0)

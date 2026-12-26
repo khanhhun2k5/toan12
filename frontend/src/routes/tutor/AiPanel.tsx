@@ -90,7 +90,7 @@ export function AiPanel({ defaultTopic, onGenerated }: { defaultTopic: string; o
       </Field>
       <p className="flex gap-2 text-sm text-warn">
         <WarningCircle size={18} weight="fill" className="mt-0.5 shrink-0" aria-hidden />
-        {t('AI có thể ra đáp án sai. Câu sinh ra chưa được lưu: thầy/cô đọc lại từng câu, sửa nếu cần rồi mới lưu.')}
+        {t('AI có thể ra đáp án sai. Câu sinh ra chưa được lưu: gia sư đọc lại từng câu, sửa nếu cần rồi mới lưu.')}
       </p>
       {gen.error && <FormErrors error={gen.error} />}
       <div className="flex flex-wrap items-center gap-3">

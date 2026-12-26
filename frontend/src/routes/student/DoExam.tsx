@@ -137,7 +137,7 @@ function PausedScreen({ data, onResumed }: { data: AttemptStart; onResumed: (d: 
             <dd className="text-xl font-bold tnum">{left === null ? t('Không giới hạn') : fmtClock(left)}</dd>
           </div>
         </dl>
-        <p>{t('Câu trả lời của em đã được lưu. Đồng hồ làm bài đang dừng, còn hạn nộp thầy/cô giao vẫn giữ nguyên.')}</p>
+        <p>{t('Câu trả lời của em đã được lưu. Đồng hồ làm bài đang dừng, còn hạn nộp gia sư giao vẫn giữ nguyên.')}</p>
         <FormErrors error={error} />
         <div className="grid w-full gap-2">
           <Button onClick={() => void resume()} loading={busy}>
@@ -544,7 +544,7 @@ function Runner({ data, onPaused, onStale }: { data: AttemptStart; onPaused: (d:
         title={t('Tạm dừng làm bài?')}
         confirmLabel={t('Tạm dừng')}
         cancelLabel={t('Làm tiếp')}
-        message={<p>{t('Đồng hồ sẽ dừng và đề được ẩn đi cho tới khi em bấm Làm tiếp. Thầy/cô xem được số lần và thời gian em tạm dừng.')}</p>}
+        message={<p>{t('Đồng hồ sẽ dừng và đề được ẩn đi cho tới khi em bấm Làm tiếp. Gia sư xem được số lần và thời gian em tạm dừng.')}</p>}
       />
       <ConfirmDialog
         open={confirm}

@@ -263,10 +263,10 @@ function AddSheetDialog({ session, onClose }: { session: Session; onClose: () =>
 
       {way === 'new' && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <NewWay icon={<MagicWand size={24} aria-hidden />} title={t('Sinh đề mới')} hint={t('26 chủ đề, có ngay, không dùng AI')} onClick={() => navigate(`/t/quick?student=${session.studentId}&${back}`)} />
+          <NewWay icon={<MagicWand size={24} aria-hidden />} title={t('Sinh đề mới')} hint={t('28 chủ đề, có ngay, không dùng AI')} onClick={() => navigate(`/t/quick?student=${session.studentId}&${back}`)} />
           <NewWay icon={<FilePlus size={24} aria-hidden />} title={t('Ghép từ đề cũ')} hint={t('Tự chọn từng câu')} onClick={() => navigate(`/t/exams/new?${back}`)} />
           <NewWay icon={<FileArrowUp size={24} aria-hidden />} title={t('Dán LaTeX')} hint={t('Nhập cả phiếu ex_test')} onClick={() => navigate(`/t/import?mode=exam&${back}`)} />
-          <NewWay icon={<Sparkle size={24} aria-hidden />} title={t('Sinh bằng AI')} hint={t('Gemini soạn, thầy/cô duyệt')} onClick={() => navigate(`/t/import?mode=exam&ai=1&${back}`)} />
+          <NewWay icon={<Sparkle size={24} aria-hidden />} title={t('Sinh bằng AI')} hint={t('Gemini soạn, gia sư duyệt')} onClick={() => navigate(`/t/import?mode=exam&ai=1&${back}`)} />
         </div>
       )}
     </Dialog>

@@ -20,8 +20,8 @@ import {
 } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { renderTikz } from '../../lib/tikz';
-import { Button, Card, Chip, EmptyState, FormErrors, Select, Tabs, TextArea, TextInput, cx } from '../../components/ui';
-import { FILL_SCROLL, NumberStrip, Page, PanelField, Slicer, ScrollItems, scrollToItem } from '../../components/layout';
+import { Button, Card, Chip, EmptyState, Field, FormErrors, Segmented, Select, Tabs, TextArea, TextInput, cx } from '../../components/ui';
+import { FILL_SCROLL, NumberStrip, Page, ScrollItems, scrollToItem } from '../../components/layout';
 import { MathText } from '../../components/MathText';
 import { QuestionView } from '../../components/QuestionView';
 import { useToast } from '../../components/Toast';
@@ -105,8 +105,8 @@ export default function ImportPage() {
       setPane('result');
     }
     if (!title.trim() && qs[0]?.topic) setTitle(qs[0].topic);
-    if (qs.length) toast.success(t('AI đã soạn {0} câu{1}. Thầy/cô kiểm tra từng câu trước khi lưu.', qs.length, dropped ? t(', bỏ {0} câu sai định dạng', dropped) : ''));
-    else toast.error(t('AI chưa soạn được câu hợp lệ, thầy/cô bấm sinh lại.'));
+    if (qs.length) toast.success(t('AI đã soạn {0} câu{1}. Gia sư kiểm tra từng câu trước khi lưu.', qs.length, dropped ? t(', bỏ {0} câu sai định dạng', dropped) : ''));
+    else toast.error(t('AI chưa soạn được câu hợp lệ, gia sư bấm sinh lại.'));
   };
 
   // Các hình cần render (không trùng hash) trên toàn bộ danh sách
@@ -250,58 +250,6 @@ export default function ImportPage() {
           </Button>
         </>
       }
-      panel={{
-        title: t('Thông tin'),
-        icon: Info,
-        open: true,
-        children: (
-          <>
-            {!sheet && (
-              <Slicer
-                label={t('Lưu thành')}
-                value={mode}
-                onChange={setMode}
-                options={[
-                  { value: 'exam', label: t('Đề và ngân hàng') },
-                  { value: 'bank', label: t('Chỉ ngân hàng') },
-                ]}
-              />
-            )}
-            {mode === 'exam' && (
-              <>
-                <PanelField label={t('Tên đề')}>
-                  <TextInput value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('Kiểm tra mặt cầu')} />
-                </PanelField>
-                <PanelField label={t('Ghi chú cho học sinh')}>
-                  <TextInput value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('Không bắt buộc')} />
-                </PanelField>
-              </>
-            )}
-            <PanelField label={t('Chủ đề mặc định')}>
-              <TextInput value={topic} onChange={(e) => setTopic(e.target.value)} />
-            </PanelField>
-            <PanelField label={t('Dạng bài mặc định')}>
-              <TextInput value={subtopic} onChange={(e) => setSubtopic(e.target.value)} />
-            </PanelField>
-            <div className={cx('grid items-end gap-2', mode === 'exam' && 'grid-cols-[72px_minmax(0,1fr)]')}>
-              {mode === 'exam' && (
-                <PanelField label={t('Số phút')}>
-                  <TextInput inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder={t('Tự do')} title={t('Để trống nếu không giới hạn')} />
-                </PanelField>
-              )}
-            <PanelField label={t('Mức độ')}>
-              <Select value={level} onChange={(e) => setLevel(Number(e.target.value) as Level)}>
-                {([1, 2, 3, 4] as Level[]).map((l) => (
-                  <option key={l} value={l}>
-                    {LEVEL_LABELS[l]}
-                  </option>
-                ))}
-              </Select>
-            </PanelField>
-            </div>
-          </>
-        ),
-      }}
     >
       {sheet && <SheetTargetBanner />}
       {save.error && <FormErrors error={save.error} />}
@@ -322,7 +270,52 @@ export default function ImportPage() {
           </div>
         </Card>
 
-        <Card className="flex min-w-0 flex-col gap-2 fit:min-h-0">
+        <div className="flex min-w-0 flex-col gap-3 fit:min-h-0">
+        <Card className="grid shrink-0 grid-cols-2 items-end gap-2 sm:grid-cols-6">
+          {!sheet && (
+            <Field label={t('Lưu thành')} group className="col-span-2 sm:col-span-6">
+              <Segmented
+                small
+                label={t('Lưu thành')}
+                value={mode}
+                onChange={setMode}
+                options={[
+                  { value: 'exam', label: t('Đề và ngân hàng') },
+                  { value: 'bank', label: t('Chỉ ngân hàng') },
+                ]}
+              />
+            </Field>
+          )}
+          {mode === 'exam' && (
+            <>
+              <Field label={t('Tên đề')} className="col-span-2 sm:col-span-3">
+                <TextInput value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('Kiểm tra mặt cầu')} />
+              </Field>
+              <Field label={t('Ghi chú cho học sinh')} className="sm:col-span-2">
+                <TextInput value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t('Không bắt buộc')} />
+              </Field>
+              <Field label={t('Số phút')}>
+                <TextInput inputMode="numeric" value={duration} onChange={(e) => setDuration(e.target.value)} placeholder={t('Tự do')} title={t('Để trống nếu không giới hạn')} />
+              </Field>
+            </>
+          )}
+          <Field label={t('Chủ đề mặc định')} className="sm:col-span-2">
+            <TextInput value={topic} onChange={(e) => setTopic(e.target.value)} />
+          </Field>
+          <Field label={t('Dạng bài mặc định')} className="sm:col-span-2">
+            <TextInput value={subtopic} onChange={(e) => setSubtopic(e.target.value)} />
+          </Field>
+          <Field label={t('Mức độ')} className="col-span-2">
+            <Select value={level} onChange={(e) => setLevel(Number(e.target.value) as Level)}>
+              {([1, 2, 3, 4] as Level[]).map((l) => (
+                <option key={l} value={l}>
+                  {LEVEL_LABELS[l]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </Card>
+        <Card className="flex min-w-0 flex-col gap-2 fit:min-h-0 fit:flex-1">
           <div className="shrink-0">
             <Tabs
               label={t('Khung bên phải')}
@@ -343,7 +336,7 @@ export default function ImportPage() {
               <p><code className="font-mono">\shortans{'{-1,5}'}</code>{t(' câu trả lời ngắn, tối đa 4 ký tự.')}</p>
               <p><code className="font-mono">\loigiai{'{...}'}</code>{t(' lời giải (không bắt buộc).')}</p>
               <p className="text-muted">{t('Mức độ và chủ đề có thể ghi ngay sau \\begin{ex} dạng ')}<code className="font-mono">%[Mức độ: 3]</code>{t(' hoặc ')}<code className="font-mono">%[Chủ đề: Đạo hàm]</code>{t(', dạng bài ')}<code className="font-mono">%[Dạng: Tính đạo hàm]</code>.</p>
-              {mode === 'exam' && <p className="text-muted">{t('Điểm mặc định: trắc nghiệm 0,25, đúng/sai 1, trả lời ngắn 0,5. Tạo đề xong, thầy/cô chỉnh điểm, đổi thứ tự và giao bài ngay trong trang sửa đề.')}</p>}
+              {mode === 'exam' && <p className="text-muted">{t('Điểm mặc định: trắc nghiệm 0,25, đúng/sai 1, trả lời ngắn 0,5. Tạo đề xong, gia sư chỉnh điểm, đổi thứ tự và giao bài ngay trong trang sửa đề.')}</p>}
             </div>
           )}
           <div className={cx(FILL_SCROLL, pane !== 'prompt' && 'hidden')}>
@@ -413,6 +406,7 @@ export default function ImportPage() {
               </>
             ))}
         </Card>
+        </div>
       </div>
       <Suspense fallback={null}>
         {editing !== null && items[editing] && (
@@ -422,7 +416,7 @@ export default function ImportPage() {
             onClose={() => setEditing(null)}
             onSave={(input) => {
               setItems((l) => l.map((x, j) => (j === editing ? input : x)));
-              // Thầy/cô vừa tự xem và sửa câu này: chỉ còn nhắc nếu vẫn thiếu lời giải
+              // Gia sư vừa tự xem và sửa câu này: chỉ còn nhắc nếu vẫn thiếu lời giải
               const warnings = input.solution.trim() ? [] : [t('Chưa có lời giải.')];
               setParsed((r) => (r ? { ...r, questions: r.questions.map((x, j) => (j === editing ? { ...x, warnings } : x)) } : r));
             }}

@@ -16,7 +16,7 @@ import { SessionSheets } from './SessionSheets';
 const TYPING_PAUSE = 1200;
 const inputOf = (s: Session): SessionInput => ({ studentId: s.studentId, date: s.date, startTime: s.startTime, durationMin: s.durationMin, topic: s.topic, content: s.content, tutorNote: s.tutorNote, rating: s.rating, status: s.status });
 
-export function SessionEditor({ s, onSaved, onDelete }: { s: Session; /** open = false: thầy/cô đã rời buổi này, chỉ cập nhật dữ liệu, không kéo trang quay lại */ onSaved: (n: Session, open: boolean) => void | Promise<void>; onDelete: () => void }) {
+export function SessionEditor({ s, onSaved, onDelete }: { s: Session; /** open = false: gia sư đã rời buổi này, chỉ cập nhật dữ liệu, không kéo trang quay lại */ onSaved: (n: Session, open: boolean) => void | Promise<void>; onDelete: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   const students = useQuery({ queryKey: ['students'], queryFn: api.users.students });

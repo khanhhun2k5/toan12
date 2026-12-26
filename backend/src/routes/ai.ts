@@ -58,7 +58,7 @@ aiRoutes.post('/generate', async (c) => {
   )
     .bind(day, limit)
     .run();
-  if (res.meta.changes === 0) throw rateLimited(`Hôm nay đã dùng hết ${limit} lượt sinh câu hỏi. Ngày mai thầy/cô dùng tiếp nhé.`);
+  if (res.meta.changes === 0) throw rateLimited(`Hôm nay đã dùng hết ${limit} lượt sinh câu hỏi. Ngày mai gia sư dùng tiếp nhé.`);
 
   try {
     const out = await generateQuestions(key, c.env.GEMINI_MODEL || DEFAULT_MODEL, req);

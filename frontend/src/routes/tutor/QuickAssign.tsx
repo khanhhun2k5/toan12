@@ -1,4 +1,4 @@
-// Ra đề nhanh: chọn học sinh và nội dung, thầy/cô xem / đổi / sửa từng câu rồi giao ngay trên cùng một trang.
+// Ra đề nhanh: chọn học sinh và nội dung, gia sư xem / đổi / sửa từng câu rồi giao ngay trên cùng một trang.
 // Hai nguồn câu: "Câu mới" sinh tức thì ngay trên trình duyệt (shared/generator, không dùng AI) và "Ngân hàng" câu đã có.
 // Chưa có gì được tạo cho tới khi bấm Giao bài hoặc Chỉ lưu đề; câu mới lúc đó mới vào ngân hàng.
 import { lazy, Suspense, useRef, useState } from 'react';
@@ -11,7 +11,7 @@ import { api } from '../../lib/api';
 import { fmtScore, fmtYmd, fromLocalInput } from '../../lib/format';
 import { useUnsavedGuard } from '../../lib/unsaved';
 import { Button, Card, Chip, EmptyState, Field, FormErrors, LinkButton, Segmented, Select, TextInput } from '../../components/ui';
-import { NumberStrip, Page, PanelField, ScrollItems, scrollToItem } from '../../components/layout';
+import { NumberStrip, Page, ScrollItems, scrollToItem } from '../../components/layout';
 import { QuestionView, TYPE_SHORT } from '../../components/QuestionView';
 import { useToast } from '../../components/Toast';
 import { SheetTargetBanner, useSheetTarget } from './SessionSheets';
@@ -169,83 +169,15 @@ export default function QuickAssign() {
           </Button>
         </>
       }
-      panel={{
-        title: t('Nội dung đề'),
-        icon: MagicWand,
-        open: true,
-        children: (
-          <>
-            <PanelField label={t('Nguồn câu')}>
-              <Segmented label={t('Nguồn câu')} small value={source} onChange={changeSource} options={[{ value: 'new', label: t('Câu mới') }, { value: 'bank', label: t('Ngân hàng') }]} />
-            </PanelField>
-            <PanelField label={t('Chủ đề')}>
-              <Select value={topic} onChange={(e) => { setTopic(e.target.value); setSubtopic(''); }}>
-                <option value="">{fresh ? t('Tổng hợp thi tốt nghiệp') : t('Chọn chủ đề')}</option>
-                {fresh
-                  ? GRADES.map((g) => (
-                      <optgroup key={g.grade} label={t(g.grade)}>
-                        {g.topics.map((x) => <option key={x} value={x}>{t(x)}</option>)}
-                      </optgroup>
-                    ))
-                  : topics.data?.topics.map((x) => <option key={x.topic} value={x.topic}>{t(x.topic)} ({x.count})</option>)}
-              </Select>
-            </PanelField>
-            <div className="grid grid-cols-2 gap-2 fit:contents">
-            <PanelField label={t('Dạng bài')}>
-              <Select value={subtopic} onChange={(e) => setSubtopic(e.target.value)} disabled={fresh ? !topic : !info?.subtopics.length}>
-                <option value="">{t('Mọi dạng')}</option>
-                {fresh ? topic && subtopicsOf(topic).map((s) => <option key={s} value={s}>{t(s)}</option>) : info?.subtopics.map((s) => <option key={s.subtopic} value={s.subtopic}>{t(s.subtopic)} ({s.count})</option>)}
-              </Select>
-            </PanelField>
-            <PanelField label={t('Mức độ')}>
-              <Select value={level} onChange={(e) => setLevel(e.target.value ? (Number(e.target.value) as Level) : '')}>
-                <option value="">{t('Mọi mức độ')}</option>
-                {([1, 2, 3, 4] as Level[]).map((l) => <option key={l} value={l}>{LEVEL_LABELS[l]}</option>)}
-              </Select>
-            </PanelField>
-            </div>
-            <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('Số câu')}>
-              <p className="text-xs font-semibold text-muted col-span-3">{t('Số câu')}</p>
-              {TYPES.map((t) => (
-                <label key={t} className="grid content-end gap-1 text-sm fit:text-xs">
-                  {TYPE_SHORT[t]}
-                  <span>
-                    <TextInput type="number" min={0} max={50} inputMode="numeric" value={counts[t]} onChange={(e) => setCounts((c) => ({ ...c, [t]: e.target.value }))} className="fit:!min-h-9 fit:!px-2" />
-                  </span>
-                </label>
-              ))}
-            </div>
-            {fresh ? (
-              <>
-                <Button small variant={items.length ? 'secondary' : 'primary'} onClick={() => make(counts, { topic, subtopic })} disabled={!wanted || wanted > MAX_NEW}>
-                  <MagicWand size={18} aria-hidden /> {items.length ? t('Sinh đề khác') : t('Sinh {0} câu mới', wanted)}
-                </Button>
-                <Button small variant="secondary" onClick={mock} title={t('12 trắc nghiệm, 4 đúng/sai, 6 trả lời ngắn, 90 phút')}>
-                  <Lightning size={18} aria-hidden />{t(' Đề thi thử 22 câu')}
-                </Button>
-                <p className="text-xs text-muted">{wanted > MAX_NEW ? t('Mỗi đề tối đa {0} câu mới.', MAX_NEW) : t('Miễn phí, không dùng AI. Đáp án tính bằng công thức.')}</p>
-              </>
-            ) : (
-              <>
-                <Button small variant={items.length ? 'secondary' : 'primary'} onClick={() => suggest.mutate()} loading={suggest.isPending} disabled={!topic || !wanted}>
-                  <MagicWand size={18} aria-hidden /> {items.length ? t('Chọn lại câu') : t('Gợi ý {0} câu', wanted)}
-                </Button>
-                <p className="text-xs text-muted">{topic ? t('Ưu tiên câu các em được chọn chưa từng làm.') : t('Chọn chủ đề để bắt đầu.')}</p>
-              </>
-            )}
-            <FormErrors error={suggest.error} />
-          </>
-        ),
-      }}
     >
       {sheet && <SheetTargetBanner />}
       <FormErrors error={finish.error} />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 fit:min-h-0 fit:flex-1 fit:grid-cols-[minmax(0,1fr)_360px] min-[1240px]:fit:grid-cols-[minmax(0,1fr)_272px_352px]">
         <Card className="flex min-w-0 flex-col fit:min-h-0">
           {!cur && !fresh && topics.data?.topics.length === 0 ? (
             <EmptyState title={t('Ngân hàng chưa có câu hỏi')} hint={t('Chuyển sang Câu mới để sinh đề ngay, hoặc nhập đề có sẵn.')} action={<LinkButton to="/t/import?mode=exam" variant="primary">{t('Nhập cả đề')}</LinkButton>} />
           ) : !cur ? (
-            <EmptyState title={t('Chưa có câu nào')} hint={t('Chọn nội dung đề rồi bấm {0}. Câu sẽ hiện ở đây để thầy/cô xem, đổi hoặc sửa trước khi giao.', fresh ? t('Sinh câu mới') : t('Gợi ý'))} />
+            <EmptyState title={t('Chưa có câu nào')} hint={t('Chọn nội dung đề rồi bấm {0}. Câu sẽ hiện ở đây để gia sư xem, đổi hoặc sửa trước khi giao.', fresh ? t('Sinh câu mới') : t('Gợi ý'))} />
           ) : (
             <>
               <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2">
@@ -284,7 +216,72 @@ export default function QuickAssign() {
             </>
           )}
         </Card>
-        <Card className="grid content-start gap-2 short:gap-1 fit:min-h-0 fit:overflow-y-auto">
+        {/* Màn hình vừa: hai thẻ chồng nhau và cuộn chung; đủ rộng thì đứng cạnh nhau, không phải cuộn */}
+        <div className="contents fit:grid fit:min-h-0 fit:content-start fit:gap-3 fit:overflow-y-auto min-[1240px]:fit:contents">
+        <Card className="grid content-start gap-2.5 phone:order-first min-[1240px]:fit:min-h-0 min-[1240px]:fit:overflow-y-auto">
+          <h2 className="font-semibold">{t('Nội dung đề')}</h2>
+          <Field label={t('Nguồn câu')} group>
+            <Segmented label={t('Nguồn câu')} small value={source} onChange={changeSource} options={[{ value: 'new', label: t('Câu mới') }, { value: 'bank', label: t('Ngân hàng') }]} />
+          </Field>
+          <Field label={t('Chủ đề')}>
+            <Select value={topic} onChange={(e) => { setTopic(e.target.value); setSubtopic(''); }}>
+              <option value="">{fresh ? t('Tổng hợp thi tốt nghiệp') : t('Chọn chủ đề')}</option>
+              {fresh
+                ? GRADES.map((g) => (
+                    <optgroup key={g.grade} label={t(g.grade)}>
+                      {g.topics.map((x) => <option key={x} value={x}>{t(x)}</option>)}
+                    </optgroup>
+                  ))
+                : topics.data?.topics.map((x) => <option key={x.topic} value={x.topic}>{t(x.topic)} ({x.count})</option>)}
+            </Select>
+          </Field>
+          <div className="grid grid-cols-2 gap-2 min-[1240px]:fit:grid-cols-1">
+          <Field label={t('Dạng bài')}>
+            <Select value={subtopic} onChange={(e) => setSubtopic(e.target.value)} disabled={fresh ? !topic : !info?.subtopics.length}>
+              <option value="">{t('Mọi dạng')}</option>
+              {fresh ? topic && subtopicsOf(topic).map((s) => <option key={s} value={s}>{t(s)}</option>) : info?.subtopics.map((s) => <option key={s.subtopic} value={s.subtopic}>{t(s.subtopic)} ({s.count})</option>)}
+            </Select>
+          </Field>
+          <Field label={t('Mức độ')}>
+            <Select value={level} onChange={(e) => setLevel(e.target.value ? (Number(e.target.value) as Level) : '')}>
+              <option value="">{t('Mọi mức độ')}</option>
+              {([1, 2, 3, 4] as Level[]).map((l) => <option key={l} value={l}>{LEVEL_LABELS[l]}</option>)}
+            </Select>
+          </Field>
+          </div>
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('Số câu')}>
+            <p className="text-xs font-semibold text-muted col-span-3">{t('Số câu')}</p>
+            {TYPES.map((t) => (
+              <label key={t} className="grid content-end gap-1 text-sm fit:text-xs">
+                {TYPE_SHORT[t]}
+                <span>
+                  <TextInput type="number" min={0} max={50} inputMode="numeric" value={counts[t]} onChange={(e) => setCounts((c) => ({ ...c, [t]: e.target.value }))} className="fit:!min-h-9 fit:!px-2" />
+                </span>
+              </label>
+            ))}
+          </div>
+          {fresh ? (
+            <>
+              <Button small variant={items.length ? 'secondary' : 'primary'} onClick={() => make(counts, { topic, subtopic })} disabled={!wanted || wanted > MAX_NEW}>
+                <MagicWand size={18} aria-hidden /> {items.length ? t('Sinh đề khác') : t('Sinh {0} câu mới', wanted)}
+              </Button>
+              <Button small variant="secondary" onClick={mock} title={t('12 trắc nghiệm, 4 đúng/sai, 6 trả lời ngắn, 90 phút')}>
+                <Lightning size={18} aria-hidden />{t(' Đề thi thử 22 câu')}
+              </Button>
+              <p className="text-xs text-muted">{wanted > MAX_NEW ? t('Mỗi đề tối đa {0} câu mới.', MAX_NEW) : t('Miễn phí, không dùng AI. Đáp án tính bằng công thức.')}</p>
+            </>
+          ) : (
+            <>
+              <Button small variant={items.length ? 'secondary' : 'primary'} onClick={() => suggest.mutate()} loading={suggest.isPending} disabled={!topic || !wanted}>
+                <MagicWand size={18} aria-hidden /> {items.length ? t('Chọn lại câu') : t('Gợi ý {0} câu', wanted)}
+              </Button>
+              <p className="text-xs text-muted">{topic ? t('Ưu tiên câu các em được chọn chưa từng làm.') : t('Chọn chủ đề để bắt đầu.')}</p>
+            </>
+          )}
+          <FormErrors error={suggest.error} />
+        </Card>
+        <Card className="grid content-start gap-2 short:gap-1 min-[1240px]:fit:min-h-0 min-[1240px]:fit:overflow-y-auto">
+          <h2 className="font-semibold">{t('Giao bài')}</h2>
           <StudentPicker picked={picked} onChange={setPicked} />
           <div className="grid grid-cols-[minmax(0,1fr)_92px] gap-2">
             <Field label={t('Tên đề')}>
@@ -296,6 +293,7 @@ export default function QuickAssign() {
           </div>
           <AssignFields value={opts} onChange={setOpts} />
         </Card>
+        </div>
       </div>
       <Suspense fallback={null}>
         {editing && (

@@ -122,7 +122,7 @@ async function call(url: string, key: string, body: unknown): Promise<Response> 
       body: JSON.stringify(body),
     });
   } catch {
-    throw new HttpError(502, 'Không kết nối được tới Gemini, thầy/cô thử lại sau.', 'AI_UNAVAILABLE');
+    throw new HttpError(502, 'Không kết nối được tới Gemini, gia sư thử lại sau.', 'AI_UNAVAILABLE');
   }
 }
 
@@ -144,20 +144,20 @@ export async function generateQuestions(
       res = await call(url, key, { ...base, generationConfig: { responseMimeType: 'application/json', responseJsonSchema: SCHEMA } });
     }
   }
-  if (res.status === 429) throw new HttpError(429, 'Gemini báo đã hết lượt (gói miễn phí giới hạn theo phút/ngày). Thầy/cô thử lại sau ít phút hoặc ngày mai.', 'AI_QUOTA');
+  if (res.status === 429) throw new HttpError(429, 'Gemini báo đã hết lượt (gói miễn phí giới hạn theo phút/ngày). Gia sư thử lại sau ít phút hoặc ngày mai.', 'AI_QUOTA');
   if (res.status === 400 || res.status === 401 || res.status === 403) {
     const t = await res.text();
     if (/API key|API_KEY|permission|PERMISSION_DENIED|UNAUTHENTICATED/i.test(t))
       throw new HttpError(502, 'Khoá Gemini không hợp lệ hoặc chưa được cấp quyền. Kiểm tra lại GEMINI_API_KEY.', 'AI_KEY');
     throw new HttpError(502, 'Gemini từ chối yêu cầu (có thể tên model không đúng). Kiểm tra biến GEMINI_MODEL.', 'AI_BAD_REQUEST');
   }
-  if (!res.ok) throw new HttpError(502, 'Gemini đang lỗi, thầy/cô thử lại sau.', 'AI_UNAVAILABLE');
+  if (!res.ok) throw new HttpError(502, 'Gemini đang lỗi, gia sư thử lại sau.', 'AI_UNAVAILABLE');
 
   let parsed: { questions?: RawQuestion[] };
   try {
     parsed = JSON.parse(extractText(await res.json())) as { questions?: RawQuestion[] };
   } catch {
-    throw new HttpError(502, 'Gemini trả về dữ liệu không đọc được, thầy/cô bấm sinh lại.', 'AI_BAD_OUTPUT');
+    throw new HttpError(502, 'Gemini trả về dữ liệu không đọc được, gia sư bấm sinh lại.', 'AI_BAD_OUTPUT');
   }
   const raws = Array.isArray(parsed.questions) ? parsed.questions.slice(0, MAX_PER_CALL) : [];
   const questions = raws.map((q) => toQuestionInput(q, r)).filter((q): q is QuestionInput => q !== null);

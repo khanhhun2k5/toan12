@@ -1,6 +1,11 @@
 # Font cho bản in đề
 
-Các tệp `.woff2` ở đây chỉ được đổi định dạng nén từ `.otf` gốc trên CTAN, không sửa nét chữ hay bớt ký tự.
+Các tệp `.woff2` ở đây được tạo từ font gốc bằng [`scripts/print_fonts.py`](../../../../scripts/print_fonts.py):
+
+- Đổi nét CFF sang TrueType. Trình duyệt nhúng font CFF vào PDF dưới dạng Type 3 nên chữ in bị nhoè; TrueType thì nhúng đúng.
+- Font công thức (`*-math`) bỏ bớt ký tự không dùng trong đề Toán để tải nhanh.
+- Pagella Math và Termes Math tăng cỡ dấu tích phân, tổng ở công thức riêng dòng.
+- Đổi tên trong tệp thành "Toan12 ..." vì giấy phép không cho bản sửa dùng tên gốc.
 
 | Tệp | Font gốc | Giấy phép |
 | --- | --- | --- |
@@ -8,8 +13,8 @@ Các tệp `.woff2` ở đây chỉ được đổi định dạng nén từ `.o
 | `pagella-*`, `pagella-math` | TeX Gyre Pagella, TeX Gyre Pagella Math | [GUST Font License](GUST-FONT-LICENSE.txt) |
 | `schola-*` | TeX Gyre Schola | [GUST Font License](GUST-FONT-LICENSE.txt) |
 | `termes-math` | TeX Gyre Termes Math | [GUST Font License](GUST-FONT-LICENSE.txt) |
-| `xits-math` | XITS Math | [SIL OFL 1.1](XITS-OFL.txt) |
-| `fira-math` | Fira Math | SIL OFL 1.1, cùng nội dung với [XITS-OFL.txt](XITS-OFL.txt), bản quyền ghi trong tệp font |
+| `stix-math` | STIX Two Math (thay cho XITS Math, cùng kiểu chữ, bản mới hơn) | [SIL OFL 1.1](OFL.txt) |
+| `fira-math` | Fira Math | SIL OFL 1.1, cùng nội dung với [OFL.txt](OFL.txt), bản quyền ghi trong tệp font |
 
 Tinos, Arimo và Be Vietnam Pro (đều SIL OFL 1.1) lấy từ gói `@fontsource/*`.
 

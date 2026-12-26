@@ -8,11 +8,36 @@ import { ArrowLeft, CaretLeft, CaretRight, DownloadSimple, Printer, QrCode } fro
 import { STATUS_LABELS, formatVnd, monthLabel, searchNormalize, type FeeReport as Report, type LearningData, type SessionSheet, t } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { fmtDateTime, fmtScore, fmtYmd, shiftMonth } from '../../lib/format';
-import { Button, ErrorState, IconButton, PageSkeleton, cx } from '../../components/ui';
+import { Button, ErrorState, IconButton, PageSkeleton, Select, cx } from '../../components/ui';
 import { Dialog } from '../../components/Dialog';
 import { useToast } from '../../components/Toast';
 import { MonthReport } from '../../features/learning/MonthReport';
 import { PaymentQrForm } from '../../features/paymentQr';
+import { TEXT_FONTS, printWhenReady } from '../../lib/printFonts';
+
+const FONT_KEY = 'toan12.report-font';
+/** Font của báo cáo, nhớ trên trình duyệt; tách riêng với font in đề */
+function useReportFont() {
+  const [id, setId] = useState(() => {
+    try {
+      return localStorage.getItem(FONT_KEY) ?? '';
+    } catch {
+      return ''; // bị chặn lưu: dùng mặc định
+    }
+  });
+  const font = TEXT_FONTS.find((f) => f.id === id) ?? TEXT_FONTS[0]!;
+  const set = (next: string) => {
+    setId(next);
+    try {
+      localStorage.setItem(FONT_KEY, next);
+    } catch {
+      /* không lưu được thì vẫn dùng cho lần này */
+    }
+  };
+  // Font có chân có chữ thường thấp hơn: chỉnh để mọi font đọc to bằng nhau, không phải đổi từng cỡ chữ
+  const style = font === TEXT_FONTS[0] ? undefined : { fontFamily: `'${font.family}', 'Be Vietnam Pro', sans-serif`, fontSizeAdjust: 0.5 };
+  return { font, set, style };
+}
 
 export default function FeeReport() {
   const { studentId = '', month = '' } = useParams();
@@ -23,6 +48,7 @@ export default function FeeReport() {
   const q = useQuery({ queryKey: ['fee-report', studentId, month], queryFn: () => api.salary.report(studentId, month) });
   const learning = useQuery({ queryKey: ['stats', studentId], queryFn: () => api.stats.student(studentId) });
   const [qr, setQr] = useState(false);
+  const { font, set: setFont, style } = useReportFont();
   const ready = !!q.data && !!learning.data;
 
   const savePng = async () => {
@@ -32,7 +58,7 @@ export default function FeeReport() {
     const sheet = ref.current;
     sheet.style.width = '728px';
     try {
-      const { domToPng } = await import('modern-screenshot');
+      const [{ domToPng }] = await Promise.all([import('modern-screenshot'), document.fonts.ready]);
       const url = await domToPng(sheet, { scale: 2, backgroundColor: '#ffffff' });
       const a = document.createElement('a');
       a.href = url;
@@ -40,7 +66,7 @@ export default function FeeReport() {
       a.click();
       toast.success(t('Đã tải ảnh báo cáo.'));
     } catch {
-      toast.error(t('Chưa tạo được ảnh, thầy/cô thử "In / Lưu PDF" nhé.'));
+      toast.error(t('Chưa tạo được ảnh, gia sư thử "In / Lưu PDF" nhé.'));
     } finally {
       sheet.style.width = '';
       setBusy(false);
@@ -50,7 +76,7 @@ export default function FeeReport() {
   return (
     <div className="min-h-dvh bg-bg print:bg-white">
       <div className="no-print sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[760px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+        <div className="mx-auto flex max-w-[1140px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
           <Link to={`/t/salary`} className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline">
             <ArrowLeft size={18} aria-hidden />{t(' Học phí')}
           </Link>
@@ -63,6 +89,16 @@ export default function FeeReport() {
               <CaretRight size={20} aria-hidden />
             </IconButton>
           </div>
+          <label className="flex items-center gap-2 text-sm font-medium">
+            {t('Font')}
+            <Select value={font.id} onChange={(e) => setFont(e.target.value)} className="!w-auto !min-h-10">
+              {TEXT_FONTS.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.label}
+                </option>
+              ))}
+            </Select>
+          </label>
           <div className="ml-auto flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => setQr(true)}>
               <QrCode size={20} aria-hidden /> {q.data && !q.data.paymentQr ? t('Thêm mã QR') : t('Mã QR')}
@@ -70,7 +106,7 @@ export default function FeeReport() {
             <Button variant="secondary" onClick={() => void savePng()} loading={busy} disabled={!ready}>
               <DownloadSimple size={20} aria-hidden />{t(' Tải ảnh')}
             </Button>
-            <Button onClick={() => window.print()} disabled={!ready}>
+            <Button onClick={() => void printWhenReady()} disabled={!ready}>
               <Printer size={20} aria-hidden />{t(' In / Lưu PDF')}
             </Button>
           </div>
@@ -85,7 +121,7 @@ export default function FeeReport() {
         ) : learning.isError ? (
           <ErrorState message={learning.error.message} onRetry={() => void learning.refetch()} />
         ) : (
-          <div ref={ref} className="@container bg-white text-neutral-900 shadow-lg [print-color-adjust:exact] print:shadow-none">
+          <div ref={ref} style={style} className="@container bg-white text-neutral-900 shadow-lg [print-color-adjust:exact] print:shadow-none">
             <ReportBody r={q.data} learning={learning.data} />
           </div>
         )}

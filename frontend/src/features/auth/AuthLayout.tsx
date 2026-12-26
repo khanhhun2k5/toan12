@@ -1,112 +1,83 @@
-// Khung trang đăng nhập và thiết lập lần đầu: trái là form, phải là câu hỏi mẫu (chỉ hiện trên máy tính).
+// Khung trang đăng nhập và thiết lập lần đầu: một thẻ ở giữa, nền giấy kẻ ô và dải đồ thị hình sin.
+// Hình nền là SVG tính tại chỗ: không tải ảnh ngoài, vào trang nhanh và không lộ lượt truy cập cho bên thứ ba.
 import { LangButton } from '../../components/LangButton';
 import { t } from '@toan12/shared';
 import { useEffect, useId, useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
-import { CheckCircle, Eye, EyeSlash, GraduationCap, Moon, Notebook, Sun, UsersThree, WarningCircle, type Icon } from '../../components/icons';
-import { CARD_SHADOW, IconButton, TextInput, cx } from '../../components/ui';
+import { Eye, EyeSlash, GraduationCap, Moon, Sun, WarningCircle, type Icon } from '../../components/icons';
+import { IconButton, TextInput, cx } from '../../components/ui';
 import { useTheme } from '../../lib/hooks';
 
-const ROLES: { icon: Icon; name: string; does: string }[] = [
-  { icon: Notebook, name: t('Gia sư'), does: t('Ra đề, chấm bài, ghi buổi học') },
-  { icon: GraduationCap, name: t('Học sinh'), does: t('Làm bài, xem điểm và lời giải') },
-  { icon: UsersThree, name: t('Phụ huynh'), does: t('Theo dõi kết quả, học phí') },
-];
-
-export function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+/** `footer`: dải nhạt ở đáy thẻ, dành cho chỉ dẫn phụ */
+export function AuthLayout({ title, subtitle, footer, wide, children }: { title: string; subtitle: string; footer?: ReactNode; wide?: boolean; children: ReactNode }) {
   const { dark, toggle } = useTheme();
   useEffect(() => {
     document.title = t('{0} | Toán 12', title);
   }, [title]);
   return (
-    <div className="grid min-h-dvh bg-surface lg:grid-cols-2">
-      <div className="flex min-w-0 flex-col">
-        {/* Điện thoại: cùng màu với thanh trên của ứng dụng */}
-        <header className="flex items-center justify-between gap-3 bg-nav px-5 py-2.5 text-nav-ink lg:bg-transparent lg:px-8 lg:pt-5 lg:text-ink">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex size-9 items-center justify-center rounded-xl bg-white/15 lg:bg-primary lg:text-on-primary">
-              <GraduationCap size={22} aria-hidden />
-            </span>
-            <span className="font-bold tracking-tight">{t('Toán 12 cùng gia sư')}</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <LangButton className="inline-flex size-11 items-center justify-center rounded-xl hover:bg-white/15 lg:hover:bg-primary-soft" />
-            <IconButton label={dark ? t('Chuyển sang giao diện sáng') : t('Chuyển sang giao diện tối')} onClick={toggle} className="text-nav-ink! hover:bg-white/15 lg:text-ink! lg:hover:bg-primary-soft">
-              {dark ? <Sun size={22} aria-hidden /> : <Moon size={22} aria-hidden />}
-            </IconButton>
-          </div>
-        </header>
-        <main className="flex flex-1 justify-center px-5 py-8 lg:items-center lg:py-4">
-          <div className="w-full max-w-sm">
-            <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{title}</h1>
-            <p className="mt-1.5 mb-6 text-muted fit:mb-5">{subtitle}</p>
+    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-bg">
+      <Backdrop />
+      <header className="flex items-center justify-between gap-3 px-5 py-3 lg:px-8 lg:py-5">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex size-9 items-center justify-center rounded-xl bg-primary text-on-primary">
+            <GraduationCap size={22} aria-hidden />
+          </span>
+          <span className="font-bold tracking-tight">{t('Toán 12 cùng gia sư')}</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <LangButton className="inline-flex size-11 items-center justify-center rounded-xl hover:bg-primary-soft" />
+          <IconButton label={dark ? t('Chuyển sang giao diện sáng') : t('Chuyển sang giao diện tối')} onClick={toggle}>
+            {dark ? <Sun size={22} aria-hidden /> : <Moon size={22} aria-hidden />}
+          </IconButton>
+        </div>
+      </header>
+      <main className="flex flex-1 items-start justify-center px-4 pb-8 pt-4 sm:items-center sm:pb-20 sm:pt-0 short:pb-6">
+        <div className={cx('w-full overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_2px_4px_rgb(15_27_51/0.06),0_24px_60px_-20px_rgb(20_38_79/0.35)]', wide ? 'max-w-lg' : 'max-w-md')}>
+          <div className="px-6 py-7 sm:px-10 sm:py-9 short:py-6">
+            <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+            <p className="mb-6 mt-1.5 text-muted short:mb-4">{subtitle}</p>
             {children}
           </div>
-        </main>
-      </div>
-      <Showcase />
-    </div>
-  );
-}
-
-/** Hình vẽ tại chỗ: không tải ảnh ngoài, vào trang nhanh và không lộ lượt truy cập cho bên thứ ba */
-function Showcase() {
-  return (
-    <div className="hidden p-3 lg:block" aria-hidden>
-      <div className="hero flex h-full max-h-[calc(100dvh-1.5rem)] flex-col justify-center overflow-hidden rounded-2xl px-8 py-6 xl:px-14">
-        <div className="mx-auto grid w-full max-w-xl gap-7 short:gap-5">
-          <p className="text-3xl font-bold leading-snug tracking-tight text-balance short:text-2xl">{t('Ra đề, làm bài và chấm\u00a0điểm ở cùng một nơi')}</p>
-          <SampleQuestion />
-          <ul className="grid grid-cols-3 gap-5">
-            {ROLES.map((r) => (
-              <li key={r.name} className="border-t border-white/25 pt-3 text-sm leading-snug">
-                <span className="flex items-center gap-2 font-semibold">
-                  <r.icon size={20} className="shrink-0" /> {r.name}
-                </span>
-                <span className="mt-1 block text-balance text-white/80">{r.does}</span>
-              </li>
-            ))}
-          </ul>
+          {footer && <div className="border-t border-line bg-bg px-6 py-4 text-sm leading-relaxed text-muted sm:px-10">{footer}</div>}
         </div>
-      </div>
+      </main>
     </div>
   );
 }
 
-const V = ({ children }: { children: ReactNode }) => <i className="font-serif text-[1.08em]">{children}</i>;
+const LINES = 46;
+const W = 1440;
+const H = 900;
+/** Họ đường cong y = tổng hai hàm sin, tham số u chạy từ 0 đến 1: các đường nối nhau thành một dải lụa */
+const RIBBON = Array.from({ length: LINES }, (_, i) => {
+  const u = i / (LINES - 1);
+  const points: string[] = [];
+  for (let x = -40; x <= W + 40; x += 20) {
+    const y = 700 - 0.2 * x + (60 + 150 * u) * Math.sin(x / 260 + 2.2 * u) + 70 * Math.sin(x / 520 - 1.8 * u) + 90 * u;
+    points.push(`${x} ${y.toFixed(1)}`);
+  }
+  return { u, d: `M${points.join('L')}` };
+});
 
-/** Câu hỏi mẫu sau khi chấm. Đáp án đúng: tích phân của x² từ 0 đến 3 bằng 9. */
-function SampleQuestion() {
+function Backdrop() {
+  const id = useId();
   return (
-    <div className={cx('rounded-2xl bg-surface p-5 text-ink short:p-4', CARD_SHADOW)}>
-      <p className="leading-relaxed">
-        <b>{t('Câu {0}.', 3)}</b>{t(' Diện tích hình phẳng giới hạn bởi đồ thị ')}<V>y</V> = <V>x</V>²{t(', trục hoành và hai đường thẳng ')}<V>x</V> = 0, <V>x</V>{t(' = 3 bằng')}
-      </p>
-      <div className="mt-3 grid grid-cols-[1.1fr_1fr] items-center gap-5">
-        {/* Tỉ lệ thật: 1 đơn vị x = 42px, 1 đơn vị y = 12,5px; parabol là đúng một đường Bézier bậc hai */}
-        <svg viewBox="0 0 200 178" className="w-full text-muted">
-          <path d="M30 150Q93 150 156 37.5V150Z" className="fill-primary" opacity={0.18} />
-          <path d="M0 150H190M30 174V10" fill="none" stroke="currentColor" strokeWidth={1.5} />
-          <path d="M185 146l6 4-6 4M26 15l4-6 4 6" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M156 150V37.5" fill="none" stroke="currentColor" strokeWidth={1.5} strokeDasharray="4 4" />
-          <path d="M4.8 145.5Q83.6 173.6 162.3 26" pathLength={1} fill="none" className="draw-curve stroke-primary" strokeWidth={3} strokeLinecap="round" />
-          <g fill="currentColor" fontSize={14} fontFamily="Georgia, serif">
-            <text x={17} y={166}>O</text>
-            <text x={152} y={167}>3</text>
-            <text x={184} y={167} fontStyle="italic">x</text>
-            <text x={14} y={18} fontStyle="italic">y</text>
-            <text x={80} y={62} fontStyle="italic" className="fill-ink">y = x²</text>
-          </g>
-        </svg>
-        <ul className="grid gap-2 short:gap-1.5">
-          {['3', '6', '9', '27'].map((v, i) => (
-            <li key={v} className={cx('flex min-h-10 items-center gap-2.5 rounded-xl border px-3 short:min-h-9', v === '9' ? 'border-good bg-good-soft font-semibold' : 'border-line')}>
-              <span className={v === '9' ? 'text-good' : 'text-muted'}>{'ABCD'[i]}.</span>
-              <span className="flex-1">{v}</span>
-              {v === '9' && <CheckCircle size={20} weight="fill" className="text-good" />}
-            </li>
+    <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
+      <div className="graph-paper absolute inset-0" />
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
+        <defs>
+          <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={0} y1={0} x2={W} y2={0}>
+            <stop offset="0" stopColor="#1f5fd6" />
+            <stop offset="0.35" stopColor="#16a3d8" />
+            <stop offset="0.65" stopColor="#7b61e8" />
+            <stop offset="1" stopColor="#f2b705" />
+          </linearGradient>
+        </defs>
+        <g fill="none" stroke={`url(#${id})`} strokeWidth={1.6}>
+          {RIBBON.map((l) => (
+            <path key={l.u} d={l.d} opacity={0.25 + 0.6 * Math.sin(Math.PI * l.u)} />
           ))}
-        </ul>
-      </div>
+        </g>
+      </svg>
     </div>
   );
 }
