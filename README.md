@@ -8,12 +8,15 @@
 
 <p align="center">
   Website dạy kèm Toán 12 dành cho một gia sư, các học sinh và phụ huynh.<br>
-  Ra đề, chấm tự động, theo dõi kết quả và học phí ở cùng một nơi.
+  Ra đề, chấm tự động, tìm chủ đề yếu, ghi buổi học, tính học phí và báo cáo phụ huynh ở cùng một nơi.<br>
+  Miễn phí, mã nguồn mở, chạy trên tài khoản Cloudflare của bạn.
 </p>
 
 <p align="center">
   <a href="#bắt-đầu-nhanh"><b>Bắt đầu nhanh</b></a> |
+  <a href="#điểm-nổi-bật">Điểm nổi bật</a> |
   <a href="#tính-năng">Tính năng</a> |
+  <a href="#hình-ảnh">Hình ảnh</a> |
   <a href="#kiến-trúc">Kiến trúc</a> |
   <a href="#đưa-lên-mạng">Đưa lên mạng</a> |
   <a href="#tài-liệu">Tài liệu</a>
@@ -33,30 +36,52 @@
   <img src="docs/images/ket-qua.webp" alt="Trang kết quả học tập: điểm từng bài, điểm mất theo chủ đề, dạng câu và mức độ, nhịp học">
 </picture>
 
+## Điểm nổi bật
+
+Dạy kèm một mình thường phải dùng nhiều thứ cùng lúc: chỗ ra đề, sổ ghi buổi học, bảng tính học phí, tin nhắn cho phụ huynh. Website này gom lại một nơi, và số liệu nối với nhau: bài học sinh vừa nộp cho biết chủ đề đang yếu, chủ đề yếu dẫn tới đề ôn tiếp theo, và tất cả vào báo cáo tháng gửi phụ huynh.
+
+- **Có ngay đề mới, không tốn phí AI.** 179 mẫu câu thuộc 28 chủ đề lớp 10, 11, 12 và chuyên đề. Số liệu ngẫu nhiên, đáp án và lời giải tính bằng công thức. Một nút tạo đề thi thử 22 câu.
+- **Biết em mất điểm ở đâu.** Điểm mất theo từng chủ đề, theo dạng câu và mức độ, kèm nút mở đề ôn đúng phần yếu.
+- **Thấy ngay em nào cần chú ý.** Trang chủ báo em có bài quá hạn, điểm đang giảm, dưới 5 điểm hoặc lâu chưa nộp bài.
+- **Toán viết đúng chuẩn.** Đọc LaTeX `ex_test` và hình TikZ, có khung soạn công thức trực quan, in A4 với 6 font chữ và 5 font công thức.
+- **Học phí và báo cáo trong vài lần bấm.** Tiền tính theo buổi đã dạy; báo cáo tháng xuất thành ảnh hoặc PDF, có mã QR nhận tiền.
+- **Dữ liệu là của bạn.** Mã nguồn mở, giấy phép MIT, chạy trên tài khoản Cloudflare của chính bạn. Quy mô một gia sư nằm trong gói miễn phí.
+
+**Phù hợp với:** gia sư dạy Toán THPT một mình, dạy kèm hoặc nhóm nhỏ. **Chưa phù hợp với:** trung tâm có nhiều giáo viên, vì mỗi bản cài chỉ có một gia sư.
+
 ## Tính năng
 
 | Gia sư | Học sinh | Phụ huynh |
 |---|---|---|
-| Ngân hàng câu hỏi LaTeX, hình TikZ, nhập từ `ex_test` | Làm bài cuộn cả đề hoặc xem từng câu, tự lưu nháp, tạm dừng khi được phép | Kết quả học tập của con |
-| Ra đề nhanh: sinh câu mới hoặc lấy từ ngân hàng, đổi từng câu, giao bài | Xem điểm, đáp án và lời giải ngay sau khi nộp | Bài đã giao, bài quá hạn |
-| Trình chiếu khi dạy; in đề ra A4 hoặc PDF, chọn 6 font chữ và 5 font công thức | Biết chủ đề nào mất nhiều điểm nhất | Lịch và nhận xét từng buổi học |
-| Lịch dạy cố định; ghi và sửa buổi học ngay cạnh lịch, kèm phiếu | XP, 149 thành tựu và lời khen của gia sư | Học phí từng tháng |
-| Học phí 12 tháng; báo cáo tháng gửi phụ huynh (ảnh hoặc PDF) có mã QR nhận tiền, chọn được font | | In đề của con |
-| Tìm nhanh học sinh, đề, bài đã giao, buổi học, câu hỏi trên thanh tiêu đề (Ctrl K) | | |
+| Ra đề nhanh: sinh câu mới hoặc lấy từ ngân hàng, đổi từng câu, giao bài | Làm bài cuộn cả đề hoặc xem từng câu, tự lưu nháp, tạm dừng khi được phép | Kết quả học tập của con |
+| Ngân hàng câu hỏi, nhập từ `ex_test`, tải toàn bộ về file `.tex` | Xem điểm, đáp án và lời giải ngay sau khi nộp | Bài đã giao, bài quá hạn |
+| Lịch dạy cố định; ghi và sửa buổi học ngay cạnh lịch, kèm phiếu | Biết chủ đề nào mất nhiều điểm nhất | Lịch và nhận xét từng buổi học |
+| Trình chiếu từng câu khi dạy, có bấm giờ, ẩn hiện đáp án và lời giải | XP, 149 thành tựu và lời khen của gia sư | Học phí từng tháng |
+| Học phí 12 tháng, khoản nợ từ các tháng trước, tin nhắn học phí soạn sẵn để sao chép | | In đề của con |
+| Tìm học sinh, đề, bài đã giao, buổi học, câu hỏi bằng Ctrl K | | |
 
-**Ba dạng câu trắc nghiệm, chấm tự động:** bốn phương án, Đúng/Sai, trả lời ngắn 4 ô.
+### Ra đề và chấm bài
 
-**Giám sát khi làm bài:** gia sư thấy các lần học sinh chuyển tab, mở ứng dụng khác hoặc sao chép đề.
+- **Ba dạng câu của đề thi tốt nghiệp, chấm tự động:** bốn phương án, Đúng/Sai, trả lời ngắn 4 ô. Câu Đúng/Sai tính điểm từng phần: đúng 1, 2, 3, 4 ý được 10%, 25%, 50%, 100% số điểm.
+- **Sinh đề không cần AI:** 104 dạng bài với 179 mẫu câu, chọn được chủ đề, dạng bài, mức độ và số câu.
+- **Dùng AI nếu muốn:** sinh câu bằng Google Gemini, hoặc sao chép prompt mẫu gửi ChatGPT, Gemini, Claude rồi dán kết quả vào trang Nhập từ LaTeX. Gia sư luôn duyệt trước khi lưu. Xem [Prompt sinh đề](docs/PROMPT-SINH-DE.md).
+- **Giao bài nhanh:** chọn hạn bằng một lần bấm, ví dụ "Trước buổi tới"; được báo nếu em đã có đề này.
 
-**Sinh đề tự động, miễn phí, không cần AI:** 28 chủ đề của lớp 10, 11, 12 và chuyên đề, 104 dạng bài, 179 mẫu câu. Số liệu ngẫu nhiên, đáp án và lời giải tính bằng công thức. Có nút tạo ngay đề thi thử 22 câu.
+### Kiểm tra học thật
 
-**Sinh câu hỏi bằng AI (tuỳ chọn):** dùng Google Gemini; gia sư luôn duyệt trước khi lưu.
+- **Giám sát khi làm bài:** gia sư thấy các lần học sinh chuyển tab, mở ứng dụng khác hoặc sao chép đề. Học sinh được báo trước.
+- **Hỏi lại một câu:** đầu buổi sau, gia sư chọn một câu em đã làm đúng và nhờ em giải thích lại cách làm.
 
-**Prompt mẫu cho AI bên ngoài:** tạo câu prompt để gửi ChatGPT, Gemini hoặc Claude, sinh cả đề hoặc một câu, rồi dán kết quả vào trang Nhập từ LaTeX. Xem [Prompt sinh đề](docs/PROMPT-SINH-DE.md).
+### Phân tích kết quả
 
-**Hai ngôn ngữ:** giao diện tiếng Việt và tiếng Anh, đổi bằng nút EN/VI ở góc trên. Nội dung câu hỏi vẫn là tiếng Việt.
+- Điểm từng bài kèm xu hướng và mục tiêu, phân phối điểm, tỉ lệ nộp đúng hạn, nhịp học theo tuần.
+- Lọc theo kỳ, loại bài và chủ đề. Học sinh, phụ huynh và gia sư cùng xem một bộ số liệu.
 
-**Vừa một màn hình:** trên máy tính hầu hết các trang không phải cuộn, trừ lúc làm đề, xem đề và báo cáo gửi phụ huynh; trên điện thoại có bố cục riêng, có giao diện sáng và tối.
+### Dễ dùng
+
+- **Vừa một màn hình:** trên máy tính hầu hết các trang không phải cuộn, trừ lúc làm đề, xem đề và báo cáo gửi phụ huynh. Điện thoại có bố cục riêng.
+- **Khó làm mất dữ liệu:** hoàn tác khi soạn đề, hỏi lại khi rời trang chưa lưu, báo khi ghi trùng buổi học.
+- **Hai ngôn ngữ, hai giao diện:** tiếng Việt và tiếng Anh, sáng và tối. Nội dung câu hỏi vẫn là tiếng Việt.
 
 ## Hình ảnh
 
@@ -67,8 +92,12 @@ Mọi tên và số liệu trong ảnh là dữ liệu mẫu.
 | ![Trang chủ gia sư](docs/images/gia-su.webp) | ![Ra đề nhanh](docs/images/ra-de-nhanh.webp) |
 | **Lịch buổi học** | **Học sinh làm bài** |
 | ![Lịch buổi học](docs/images/buoi-hoc.webp) | ![Học sinh làm bài](docs/images/lam-bai.webp) |
-| **Prompt mẫu cho AI** | |
-| ![Prompt mẫu cho AI](docs/images/prompt.webp) | |
+| **Học phí** | **Báo cáo tháng gửi phụ huynh** |
+| ![Học phí](docs/images/hoc-phi.webp) | ![Báo cáo tháng gửi phụ huynh](docs/images/bao-cao.webp) |
+| **Trình chiếu khi dạy** | **In đề ra A4 hoặc PDF** |
+| ![Trình chiếu khi dạy](docs/images/trinh-chieu.webp) | ![In đề ra A4 hoặc PDF](docs/images/in-de.webp) |
+| **Thành tựu của học sinh** | **Prompt mẫu cho AI** |
+| ![Thành tựu của học sinh](docs/images/thanh-tuu.webp) | ![Prompt mẫu cho AI](docs/images/prompt.webp) |
 
 <details>
 <summary><b>Trang đăng nhập và bản điện thoại</b></summary>
