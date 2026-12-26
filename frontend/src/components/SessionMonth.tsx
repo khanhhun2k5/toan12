@@ -109,7 +109,7 @@ export function SessionMonth({ month, sessions, showStudent, editor, empty, stat
               ))}
             </section>
           ) : plan && at ? (
-            <EmptyDay date={at} state={state(at)} today={today} plan={plan} hidden={plan.busy.has(at)} />
+            <EmptyDay date={at} state={state(at)} plan={plan} hidden={plan.busy.has(at)} />
           ) : (
             noSessions
           )}
@@ -140,7 +140,7 @@ export function SessionMonth({ month, sessions, showStudent, editor, empty, stat
               </div>}
             </Card>
           ) : plan && at ? (
-            <EmptyDay date={at} state={state(at)} today={today} plan={plan} hidden={plan.busy.has(at)} />
+            <EmptyDay date={at} state={state(at)} plan={plan} hidden={plan.busy.has(at)} />
           ) : (
             <div>{noSessions}</div>
           )}
@@ -321,7 +321,7 @@ function Entry({ s, name, sub, two, wide, on, color }: { s: Session; name: strin
 }
 
 /** Ngày không có buổi nào: nói rõ vì sao trống và làm gì tiếp */
-function EmptyDay({ date, state, today, plan, hidden }: { date: string; state: 'missing' | 'planned' | null; today: string; plan: SessionPlan; hidden: boolean }) {
+function EmptyDay({ date, state, plan, hidden }: { date: string; state: 'missing' | 'planned' | null; plan: SessionPlan; hidden: boolean }) {
   const time = teachingOn(plan.days, date)?.time;
   const text = hidden ? t('Buổi học ngày này đang bị bộ lọc ẩn') : state === 'missing' ? t('Ngày dạy này chưa ghi buổi học') : state === 'planned' ? t('Lịch dạy cố định{0}', time ? `, ${time}` : '') : t('Không có buổi học');
   return (
@@ -329,11 +329,9 @@ function EmptyDay({ date, state, today, plan, hidden }: { date: string; state: '
       <h2 className="font-semibold">{fmtDayLong(date)}</h2>
       <p className={cx('text-sm', state === 'missing' ? 'font-medium text-warn' : 'text-muted')}>{text}</p>
       <div className="flex flex-wrap gap-2">
-        {date <= today && (
-          <Button small onClick={() => plan.onAdd(date)}>
-            <Plus size={18} aria-hidden />{t(' Ghi buổi học')}
-          </Button>
-        )}
+        <Button small onClick={() => plan.onAdd(date)}>
+          <Plus size={18} aria-hidden />{t(' Ghi buổi học')}
+        </Button>
         {state && (
           <Button small variant="secondary" onClick={() => plan.onAdd(date, true)}>
             <XCircle size={18} aria-hidden />{t(' Báo huỷ buổi')}

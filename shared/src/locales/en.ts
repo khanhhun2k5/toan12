@@ -331,6 +331,7 @@ export const EN: Dictionary = {
     'Không có buổi học': 'No sessions',
     'Ghi buổi học': 'Record session',
     'Báo huỷ buổi': 'Mark as cancelled',
+    'Buổi này chưa diễn ra, lưu là tính học phí ngay.': 'This session has not happened yet. Saving it charges the fee right away.',
     'Đóng thông báo': 'Close notification',
     'Một phần': 'Partly correct',
     'Chưa trả lời': 'Not answered',

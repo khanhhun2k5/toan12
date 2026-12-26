@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarStats, Plus, CalendarCheck, X } from '../../components/icons';
-import { teachingOn, vnDate, vnMonth, type Session, type SessionInput, t, tMany } from '@toan12/shared';
+import { teachingOn, vnMonth, type Session, type SessionInput, t, tMany } from '@toan12/shared';
 import { api } from '../../lib/api';
 import { useClearParams, useParamState } from '../../lib/hooks';
 import { Async, Button, EmptyState, IconButton, ListSkeleton } from '../../components/ui';
@@ -71,8 +71,8 @@ export function Sessions() {
   };
   const pick = (p: PickedDay, empty: boolean) => {
     setPicked(p);
-    // Ngày đã qua còn trống: ghi luôn, không phải bấm thêm
-    if (empty && p.date <= vnDate()) create(p.date);
+    // Ngày còn trống, kể cả ngày sắp tới: mở khung ghi luôn, không phải bấm thêm
+    if (empty) create(p.date);
     else setSide(null);
   };
   const names = [...new Map(all.map((s) => [s.studentId, s.studentName]))];

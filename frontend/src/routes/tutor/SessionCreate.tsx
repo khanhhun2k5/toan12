@@ -114,6 +114,12 @@ export function SessionCreate({ value: f, onChange, onClose, onCreated, onOpen, 
             </button>
           </div>
         )}
+        {!twin && f.status === 'done' && f.date > vnDate() && (
+          <p role="status" className="col-span-2 flex items-center gap-2 rounded-lg bg-warn-soft px-2.5 py-1.5 text-sm text-warn">
+            <WarningCircle size={18} className="shrink-0" aria-hidden />
+            {t('Buổi này chưa diễn ra, lưu là tính học phí ngay.')}
+          </p>
+        )}
         {students.isError && (
           <div className="col-span-2">
             <ErrorState message={students.error.message} onRetry={() => void students.refetch()} />
