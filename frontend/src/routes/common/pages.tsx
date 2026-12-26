@@ -1,6 +1,6 @@
 // Trang chung: đăng nhập, thiết lập lần đầu, chuyển hướng theo vai trò, 404.
 import { t } from '@toan12/shared';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { lazy, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Key, Lock, User } from '../../components/icons';
@@ -14,6 +14,8 @@ export function RootRedirect() {
   if (loading) return <div className="mx-auto max-w-6xl p-6"><PageSkeleton /></div>;
   return <Navigate to={user ? homeFor(user.role) : '/login'} replace />;
 }
+
+const DemoLogin = import.meta.env.MODE === 'demo' ? lazy(() => import('../../demo/DemoLogin')) : null;
 
 export function LoginPage() {
   const { user, login, loading } = useAuth();
@@ -36,6 +38,8 @@ export function LoginPage() {
     return from && (from === home || from.startsWith(home + '/') || from.startsWith(home + '?')) ? from : home;
   };
   if (!loading && user) return <Navigate to={target(homeFor(user.role))} replace />;
+
+  if (DemoLogin) return <DemoLogin />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

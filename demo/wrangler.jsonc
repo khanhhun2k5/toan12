@@ -1,0 +1,7 @@
+{
+  // Bản dùng thử công khai: chỉ có tệp tĩnh, KHÔNG gắn database, secret hay API. Triển khai: npm run deploy:demo
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "toan12-demo",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "../frontend/dist-demo", "not_found_handling": "single-page-application" }
+}

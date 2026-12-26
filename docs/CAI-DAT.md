@@ -36,6 +36,15 @@ Sao lưu: D1 tự giữ lịch sử 7 ngày (`wrangler d1 time-travel`); nên xu
 
 `wrangler d1 export` không chạy được với database này vì có bảng tìm kiếm FTS5 (`questions_fts`). Muốn sao lưu đầy đủ: đọc từng bảng bằng `wrangler d1 execute --remote --json`, bỏ các bảng `questions_fts*`, khi khôi phục thì chạy lại `INSERT INTO questions_fts(questions_fts) VALUES('rebuild')`.
 
+## Bản dùng thử công khai
+
+`npm run deploy:demo` đưa bản dùng thử lên Worker riêng tên `toan12-demo` (cấu hình ở `demo/wrangler.jsonc`). Worker này chỉ có tệp tĩnh: không gắn database, secret hay API.
+
+- Backend và SQLite (WebAssembly) chạy ngay trong trình duyệt của khách, mã ở `frontend/src/demo/`. Dữ liệu lưu trong IndexedDB của từng người, nên khách không ảnh hưởng tới nhau hay tới web thật.
+- Dữ liệu mẫu lấy từ `scripts/demo-data.mjs`, dùng chung với `npm run demo`, và tự tạo lại sau 3 ngày để ngày tháng luôn mới.
+- Bản thật (`npm run build`) không chứa mã này.
+- Sửa giao diện hay backend xong, chạy lại `npm run deploy:demo` để bản dùng thử có thay đổi. Đổi địa chỉ thì sửa `DEMO_URL` trong `frontend/vite.config.ts` và link trong README.
+
 ## Bật AI sinh câu hỏi (Google Gemini, tuỳ chọn)
 
 1. Tạo khoá miễn phí ở Google AI Studio (mục API keys).

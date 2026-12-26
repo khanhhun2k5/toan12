@@ -5,6 +5,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } fr
 import { useQueryClient } from '@tanstack/react-query';
 import { CaretDown, DotsThreeCircle, GraduationCap, Moon, SignOut, Sun, type IconProps } from './icons';
 import { useAuth } from '../lib/auth';
+import { IS_DEMO } from '../lib/demo';
 import { useTheme } from '../lib/hooks';
 import { firstName, fmtDayLong } from '../lib/format';
 
@@ -212,12 +213,13 @@ export function AppShell({ nav, roleLabel, search }: { nav: NavItem[]; roleLabel
           </button>
           <button
             type="button"
-            className={TOP_BUTTON}
-            aria-label={t('Đăng xuất')}
-            title={t('Đăng xuất')}
+            className={cx(TOP_BUTTON, IS_DEMO && 'min-[1440px]:w-auto min-[1440px]:gap-2 min-[1440px]:px-3')}
+            aria-label={IS_DEMO ? t('Đổi vai dùng thử') : t('Đăng xuất')}
+            title={IS_DEMO ? t('Đổi vai dùng thử') : t('Đăng xuất')}
             onClick={() => (hasUnsaved() ? setAskOut(true) : void leave())}
           >
             <SignOut size={20} aria-hidden />
+            {IS_DEMO && <span className="whitespace-nowrap text-sm font-medium max-[1439px]:hidden">{t('Đổi vai')}</span>}
           </button>
         </div>
       </header>

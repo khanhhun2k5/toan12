@@ -13,7 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="#bắt-đầu-nhanh"><b>Bắt đầu nhanh</b></a> |
+  <a href="https://toan12-demo.toan12-backend.workers.dev"><b>Dùng thử ngay</b></a> |
+  <a href="#bắt-đầu-nhanh">Bắt đầu nhanh</a> |
   <a href="#điểm-nổi-bật">Điểm nổi bật</a> |
   <a href="#tính-năng">Tính năng</a> |
   <a href="#hình-ảnh">Hình ảnh</a> |
@@ -113,6 +114,10 @@ Mọi tên và số liệu trong ảnh là dữ liệu mẫu.
 </p>
 </details>
 
+## Dùng thử trên web
+
+Mở **[bản dùng thử](https://toan12-demo.toan12-backend.workers.dev)**, chọn vai gia sư, học sinh hoặc phụ huynh, không cần tài khoản. Mọi thay đổi chỉ nằm trong trình duyệt của bạn: bản này chạy nguyên phần backend trên SQLite ngay trong trang, không gọi về máy chủ nào. Mở hai tab với hai vai để thấy bài học sinh vừa nộp hiện bên gia sư.
+
 ## Bắt đầu nhanh
 
 Cần [Node.js](https://nodejs.org) 22.12 trở lên.
@@ -156,6 +161,7 @@ Mở http://localhost:5173/setup và nhập `SETUP_TOKEN` để tạo tài kho�
 | `npm run build` | Đóng gói website vào `frontend/dist` |
 | `npm run demo -- --reset` | Tạo lại dữ liệu mẫu từ đầu |
 | `npm run deploy` | Đóng gói, cập nhật database và đưa lên Cloudflare |
+| `npm run deploy:demo` | Đưa bản dùng thử công khai lên một Worker riêng, không có database |
 
 ## Kiến trúc
 
@@ -177,7 +183,8 @@ toan12/
 ├─ backend/      Worker (Hono), migration của D1
 ├─ shared/       Luật chấm điểm, phân tích kết quả, đọc LaTeX, bản dịch; dùng ở cả hai phía
 ├─ exams/        Đề soạn sẵn
-├─ scripts/      Bản dùng thử, nạp đề, chuẩn bị font in
+├─ demo/         Cấu hình bản dùng thử công khai
+├─ scripts/      Dữ liệu mẫu, nạp đề, chuẩn bị font in
 ├─ docs/         Tài liệu
 └─ graphify-out/ Đồ thị tri thức của mã nguồn
 ```

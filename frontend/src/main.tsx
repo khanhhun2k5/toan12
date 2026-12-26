@@ -6,4 +6,6 @@ import '@fontsource/be-vietnam-pro/700.css';
 import './index.css';
 import { initLanguage } from './lib/lang';
 
-void initLanguage().then(() => import('./app'));
+void initLanguage()
+  .then(() => (import.meta.env.MODE === 'demo' ? import('./demo/start').then((m) => m.startDemo()) : undefined))
+  .then(() => import('./app'));

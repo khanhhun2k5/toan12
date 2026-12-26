@@ -13,7 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="#quick-start"><b>Quick start</b></a> |
+  <a href="https://toan12-demo.toan12-backend.workers.dev"><b>Try the demo</b></a> |
+  <a href="#quick-start">Quick start</a> |
   <a href="#highlights">Highlights</a> |
   <a href="#features">Features</a> |
   <a href="#screenshots">Screenshots</a> |
@@ -94,6 +95,10 @@ All names and figures are sample data.
 | **Student achievements** | **Prompts for AI tools** |
 | ![Student achievements](docs/images/en/achievements.webp) | ![Prompts for AI tools](docs/images/en/ai-prompt.webp) |
 
+## Online demo
+
+Open the **[demo](https://toan12-demo.toan12-backend.workers.dev)**, press **EN** for English, and choose the tutor, student or parent role. No account is needed. Your changes stay in your browser: the demo runs the whole backend on SQLite inside the page and calls no server. Open two tabs with two roles to see a student's submission appear on the tutor's side.
+
 ## Quick start
 
 You need [Node.js](https://nodejs.org) 22.12 or later.
@@ -137,6 +142,7 @@ Open http://localhost:5173/setup and enter `SETUP_TOKEN` to create the tutor acc
 | `npm run build` | Build the website into `frontend/dist` |
 | `npm run demo -- --reset` | Recreate the sample data from scratch |
 | `npm run deploy` | Build, update the database and deploy to Cloudflare |
+| `npm run deploy:demo` | Deploy the public demo to its own Worker, with no database |
 
 ## Architecture
 
@@ -158,7 +164,8 @@ toan12/
 ├─ backend/      Worker (Hono), D1 migrations
 ├─ shared/       Marking rules, result analysis, LaTeX parsing, translations; used on both sides
 ├─ exams/        Ready-made exams
-├─ scripts/      Demo, exam loading, print font preparation
+├─ demo/         Public demo configuration
+├─ scripts/      Sample data, exam loading, print font preparation
 ├─ docs/         Documentation
 └─ graphify-out/ Knowledge graph of the source code
 ```
